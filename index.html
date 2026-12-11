@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Caleb Style</title>
+<meta name="apple-mobile-web-app-title" content="Caleb Style">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1f4d3a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1512);--ink:light-dark(#141815,#eef2ee);--muted:light-dark(#5c665f,#9aa69e);--line:light-dark(#e3e8e4,#24302a);--card:light-dark(#f5f7f5,#16201b);--green:#1f4d3a;--mint:#bfe9d0;--gum:#c98a4b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip}
+h1,h2{font-family:Archivo,Inter,system-ui,sans-serif;line-height:1.05;margin:0}
+button,input{font:inherit}
+button{min-height:44px;border:0;border-radius:12px;padding:0 16px;font-weight:600;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--gum);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#top{background:var(--green);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 16px 22px}
+#top .wrap{max-width:720px;margin:0 auto;display:grid;gap:14px}
+#top h1{font-size:34px;font-weight:800}
+#top p{margin:0;color:#d7eadf;font-size:15px}
+#stage{position:relative;background:#173a2c;border-radius:16px;min-height:260px;display:grid;place-items:center;overflow:hidden;touch-action:none}
+#stage img{display:block;max-width:100%;max-height:62vh;user-select:none;-webkit-user-select:none;pointer-events:none}
+#pickBig{background:#fff;color:var(--green);font-size:17px;padding:0 22px;min-height:52px}
+#box{position:absolute;border:2px solid var(--mint);box-shadow:0 0 0 9999px rgba(0,0,0,.45);display:none;touch-action:none}
+.h{position:absolute;width:28px;height:28px;background:var(--mint);border-radius:50%;border:3px solid var(--green)}
+.h[data-c=nw]{left:-14px;top:-14px}.h[data-c=ne]{right:-14px;top:-14px}.h[data-c=sw]{left:-14px;bottom:-14px}.h[data-c=se]{right:-14px;bottom:-14px}
+#tools{display:flex;flex-wrap:wrap;gap:10px}
+#tools button{background:rgba(255,255,255,.14);color:#fff}
+#tools #scoreBtn{background:var(--mint);color:var(--green);flex:1 1 160px}
+#status{font-size:14px;color:#d7eadf;min-height:20px}
+</style>
+<header id="top"><div class="wrap">
+  <h1>Caleb Style</h1>
+  <p>Pick a product photo or screenshot, crop it to just the item, and score it.</p>
+  <div id="stage">
+    <button id="pickBig" type="button">Pick a photo</button>
+    <img id="photo" alt="" hidden>
+    <div id="box"><span class="h" data-c="nw"></span><span class="h" data-c="ne"></span><span class="h" data-c="sw"></span><span class="h" data-c="se"></span></div>
+  </div>
+  <div id="tools">
+    <button id="scoreBtn" type="button" disabled>Score this</button>
+    <button id="pickAgain" type="button">New photo</button>
+    <button id="fullBtn" type="button">Use whole photo</button>
+  </div>
+  <div id="status" role="status">Getting the scorer ready…</div>
+  <input id="file" type="file" accept="image/*" hidden>
+</div></header>
+
+<style>
+#result{max-width:720px;margin:0 auto;padding:18px 16px 4px;display:none}
+#result .row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+#big{font-family:Archivo,sans-serif;font-weight:800;font-size:56px;line-height:1;color:var(--green)}
+:root[data-theme=dark] #big{color:var(--mint)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #big{color:var(--mint)}}
+#topline{color:var(--muted);font-size:15px}
+.bar{display:grid;grid-template-columns:7em minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:14px;margin-top:8px}
+.bar i{display:block;height:10px;border-radius:6px;background:var(--line);overflow:hidden}
+.bar i b{display:block;height:100%;background:var(--gum)}
+#save{margin-top:14px;display:grid;gap:10px}
+#save input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);color:var(--ink);font-size:16px}
+#saveBtn{background:var(--green);color:#fff}
+#saved{color:var(--muted);font-size:14px;min-height:20px}
+</style>
+<section id="result" aria-live="polite">
+  <div class="row"><div id="big"></div><div><div id="verdict" style="font-weight:600"></div><div id="topline"></div></div></div>
+  <div class="bar"><span>Face fit</span><i><b id="fBar"></b></i><span id="fVal"></span></div>
+  <div class="bar"><span>Favorites</span><i><b id="vBar"></b></i><span id="vVal"></span></div>
+  <form id="save">
+    <input id="name" placeholder="Name it (e.g. Samba OG Aurora Ink)" autocomplete="off">
+    <input id="store" placeholder="Store (optional)" autocomplete="off">
+    <input id="link" placeholder="Link to the product (optional)" inputmode="url" autocomplete="off">
+    <button id="saveBtn" type="submit">Save to My picks</button>
+    <div id="saved"></div>
+  </form>
+</section>
+
+<style>
+#picks{max-width:720px;margin:0 auto;padding:22px 16px calc(40px + env(safe-area-inset-bottom))}
+#picks h2{font-size:28px;font-weight:800;margin-bottom:6px}
+#pickMeta{color:var(--muted);font-size:14px;margin-bottom:12px}
+#list{display:grid;gap:10px}
+.pk{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border-radius:14px;padding:10px}
+.pk img{width:64px;height:64px;object-fit:contain;background:#fff;border-radius:10px}
+.pk .t{font-weight:600;overflow-wrap:anywhere}
+.pk .s{font-size:13px;color:var(--muted)}
+.pk .p{font-family:Archivo,sans-serif;font-weight:800;font-size:22px;text-align:right}
+.pk .x{background:transparent;color:var(--muted);min-height:32px;padding:0 6px;font-size:13px}
+.pk a{color:inherit}
+#backup{margin-top:18px;display:flex;flex-wrap:wrap;gap:10px}
+#backup button{background:var(--card);color:var(--ink)}
+#restoreBox{display:none;margin-top:10px;gap:8px}
+#restoreBox textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);color:var(--ink);font:14px/1.4 Inter,sans-serif}
+</style>
+<section id="picks">
+  <h2>My picks</h2>
+  <div id="pickMeta">Your saved items, best match first.</div>
+  <div id="list"></div>
+  <div id="backup"><button id="copyBtn" type="button">Copy backup</button><button id="restoreBtn" type="button">Restore from backup</button></div>
+  <div id="restoreBox"><textarea id="restoreText" placeholder="Paste a backup here"></textarea><button id="restoreGo" type="button" style="background:var(--green);color:#fff">Restore</button></div>
+</section>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const say = (t) => ($("status").textContent = t);
+
+// ---------- scorer (runs in a worker) ----------
+let ready = false, nextId = 1; const waiting = new Map();
+let worker = null;
+try {
+  worker = new Worker("worker.js");
+  worker.onmessage = (e) => {
+    const m = e.data;
+    if (m.kind === "ready") { ready = true; say(photoLoaded ? "Drag the box around the item, then tap Score this." : "Ready. Pick a photo to start."); $("scoreBtn").disabled = !photoLoaded; }
+    if (m.kind === "fail") say("The scorer couldn't start: " + m.error);
+    if (m.kind === "result" && waiting.has(m.id)) { waiting.get(m.id)(m); waiting.delete(m.id); }
+  };
+  worker.onerror = () => say("The scorer couldn't start on this device.");
+} catch (e) { say("The scorer couldn't start on this device."); }
+function scorePixels(d) {
+  return new Promise((res) => { const id = nextId++; waiting.set(id, res); worker.postMessage({ id, buf: d.data.buffer, w: d.width, h: d.height }, [d.data.buffer]); });
+}
+
+// ---------- photo + crop box ----------
+let photoLoaded = false, imgBmp = null, crop = { x: .1, y: .1, w: .8, h: .8 };
+const photo = $("photo"), box = $("box"), stage = $("stage");
+function pick() { $("file").value = ""; $("file").click(); }
+$("pickBig").onclick = pick; $("pickAgain").onclick = pick;
+$("file").onchange = async () => {
+  const f = $("file").files[0]; if (!f) return;
+  const url = URL.createObjectURL(f);
+  photo.onload = () => {
+    photoLoaded = true; photo.hidden = false; $("pickBig").hidden = true; box.style.display = "block";
+    crop = { x: .08, y: .08, w: .84, h: .84 }; place();
+    $("scoreBtn").disabled = !ready;
+    say(ready ? "Drag the box around the item, then tap Score this." : "Getting the scorer ready…");
+  };
+  photo.src = url;
+  imgBmp = f;
+};
+function place() {
+  const r = photo.getBoundingClientRect(), s = stage.getBoundingClientRect();
+  Object.assign(box.style, { left: (r.left - s.left + crop.x * r.width) + "px", top: (r.top - s.top + crop.y * r.height) + "px", width: crop.w * r.width + "px", height: crop.h * r.height + "px" });
+}
+addEventListener("resize", () => photoLoaded && place());
+let drag = null;
+box.addEventListener("pointerdown", (e) => {
+  e.preventDefault(); box.setPointerCapture(e.pointerId);
+  drag = { c: e.target.dataset.c || "move", x0: e.clientX, y0: e.clientY, start: { ...crop } };
+});
+box.addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  const r = photo.getBoundingClientRect(), dx = (e.clientX - drag.x0) / r.width, dy = (e.clientY - drag.y0) / r.height, s = drag.start, min = .08;
+  let { x, y, w, h } = s;
+  if (drag.c === "move") { x = Math.min(Math.max(0, s.x + dx), 1 - s.w); y = Math.min(Math.max(0, s.y + dy), 1 - s.h); }
+  else {
+    if (drag.c.includes("w")) { x = Math.min(Math.max(0, s.x + dx), s.x + s.w - min); w = s.x + s.w - x; }
+    if (drag.c.includes("e")) { w = Math.min(Math.max(min, s.w + dx), 1 - s.x); }
+    if (drag.c.includes("n")) { y = Math.min(Math.max(0, s.y + dy), s.y + s.h - min); h = s.y + s.h - y; }
+    if (drag.c.includes("s")) { h = Math.min(Math.max(min, s.h + dy), 1 - s.y); }
+  }
+  crop = { x, y, w, h }; place();
+});
+const endDrag = () => (drag = null); box.addEventListener("pointerup", endDrag); box.addEventListener("pointercancel", endDrag);
+$("fullBtn").onclick = () => { if (!photoLoaded) return pick(); crop = { x: 0, y: 0, w: 1, h: 1 }; place(); };
+
+// ---------- scoring ----------
+let last = null;
+function verdict(s) { return s >= 85 ? "Top match" : s >= 80 ? "Strong match" : s >= 75 ? "Good match" : s >= 65 ? "So-so for you" : "Not your look"; }
+$("scoreBtn").onclick = async () => {
+  if (!photoLoaded || !ready) return;
+  say("Scoring…"); $("scoreBtn").disabled = true;
+  try {
+    const bmp = await createImageBitmap(imgBmp);
+    const sx = Math.round(crop.x * bmp.width), sy = Math.round(crop.y * bmp.height), sw = Math.max(40, Math.round(crop.w * bmp.width)), sh = Math.max(40, Math.round(crop.h * bmp.height));
+    const c = document.createElement("canvas"); c.width = sw; c.height = sh;
+    const ctx = c.getContext("2d", { willReadFrequently: true }); ctx.drawImage(bmp, sx, sy, sw, sh, 0, 0, sw, sh);
+    const t = document.createElement("canvas"); const k = 160 / Math.max(sw, sh); t.width = Math.round(sw * k); t.height = Math.round(sh * k);
+    t.getContext("2d").drawImage(c, 0, 0, t.width, t.height);
+    const thumb = t.toDataURL("image/jpeg", .82);
+    const r = await scorePixels(ctx.getImageData(0, 0, sw, sh));
+    if (r.error) { say("Couldn't score that photo: " + r.error); return; }
+    last = { s: r.s, f: r.f, v: r.v, top: r.top, thumb };
+    $("result").style.display = "block";
+    $("big").textContent = r.s.toFixed(1) + "%";
+    $("verdict").textContent = verdict(r.s);
+    $("topline").textContent = `Top ${r.top}% of the 849 items it was tuned on`;
+    $("fBar").style.width = Math.max(0, Math.min(100, r.f)) + "%"; $("fVal").textContent = Math.round(r.f);
+    $("vBar").style.width = Math.max(0, Math.min(100, r.v)) + "%"; $("vVal").textContent = Math.round(r.v);
+    $("saved").textContent = ""; $("saveBtn").disabled = false; $("saveBtn").textContent = "Save to My picks";
+    say("Done. Crop differently and score again to compare.");
+    $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) { say("Couldn't read that photo. Try a screenshot instead."); }
+  finally { $("scoreBtn").disabled = false; }
+};
+
+// ---------- My picks (saved on this phone) ----------
+let picks = [];
+const LKEY = "calebstyle.picks.v1";
+const readLocal = () => { try { return JSON.parse(localStorage.getItem(LKEY) || "[]"); } catch { return []; } };
+const writeLocal = (arr) => { try { localStorage.setItem(LKEY, JSON.stringify(arr)); return true; } catch { return false; } };
+function render() {
+  const arr = [...picks].sort((a, b) => b.s - a.s);
+  $("pickMeta").textContent = arr.length ? `${arr.length} saved, best match first.` : "Nothing saved yet. Score something and tap Save to My picks.";
+  $("list").innerHTML = arr.map((p, i) => {
+    const link = /^https:\/\//.test(p.link || "") ? `<a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.name || "Untitled item")}</a>` : esc(p.name || "Untitled item");
+    return `<div class="pk"><img src="${p.thumb && String(p.thumb).startsWith("data:image/") ? esc(p.thumb) : ""}" alt="">
+      <div><div class="t">#${i + 1} · ${link}</div><div class="s">${esc(p.store || "")}${p.store ? " · " : ""}face ${Math.round(p.f)} · favorites ${Math.round(p.v)} · top ${esc(p.top)}%</div></div>
+      <div><div class="p">${Number(p.s).toFixed(1)}%</div><button class="x" type="button" data-id="${esc(p.id)}">Remove</button></div></div>`;
+  }).join("");
+}
+picks = readLocal(); render();
+async function savePick(p) {
+  const arr = readLocal().filter((x) => x.id !== p.id); arr.push(p);
+  if (!writeLocal(arr)) throw new Error("phone storage is full");
+  picks = arr; render();
+}
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
+$("save").addEventListener("submit", async (e) => {
+  e.preventDefault(); if (!last) return;
+  const p = { id: "p" + Date.now().toString(36), name: $("name").value.trim() || "Untitled item", store: $("store").value.trim(), link: $("link").value.trim(),
+              s: last.s, f: last.f, v: last.v, top: last.top, thumb: last.thumb, saved: Date.now() };
+  $("saveBtn").disabled = true;
+  try { await savePick(p); $("saveBtn").textContent = "Saved ✓"; $("saved").textContent = "Added to My picks."; $("name").value = ""; $("link").value = ""; }
+  catch (err) { $("saveBtn").disabled = false; $("saved").textContent = "Couldn't save: " + (err.message || err); }
+});
+$("list").addEventListener("click", async (e) => {
+  const id = e.target.dataset && e.target.dataset.id; if (!id) return;
+  if (e.target.dataset.sure !== "1") { e.target.dataset.sure = "1"; e.target.textContent = "Tap again"; return; }
+  const arr = readLocal().filter((x) => x.id !== id); writeLocal(arr); picks = arr; render();
+});
+$("copyBtn").onclick = async () => {
+  const text = JSON.stringify({ app: "Caleb Style", kind: "my-picks", version: 1, picks });
+  try { await navigator.clipboard.writeText(text); $("copyBtn").textContent = "Copied ✓"; } catch { $("copyBtn").textContent = "Couldn't copy"; }
+  setTimeout(() => ($("copyBtn").textContent = "Copy backup"), 2500);
+};
+$("restoreBtn").onclick = () => ($("restoreBox").style.display = "grid");
+$("restoreGo").onclick = async () => {
+  try {
+    const data = JSON.parse($("restoreText").value);
+    if (!data || data.kind !== "my-picks" || !Array.isArray(data.picks)) throw new Error("not a Caleb Style backup");
+    let n = 0; const have = new Set(picks.map((p) => p.id));
+    for (const p of data.picks) if (p && p.id && !have.has(p.id) && typeof p.s === "number") { await savePick(p); n++; }
+    $("restoreGo").textContent = `Restored ${n}`; $("restoreText").value = "";
+  } catch (err) { $("restoreGo").textContent = "Couldn't restore"; }
+  setTimeout(() => ($("restoreGo").textContent = "Restore"), 2500);
+};
+}
+</script>
+<script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
+</body>
+</html>
