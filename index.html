@@ -4,116 +4,139 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Caleb Style</title>
-<meta name="apple-mobile-web-app-title" content="Caleb Style">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#1f4d3a">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<meta name="apple-mobile-web-app-title" content="Caleb Style">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#FBF3E6">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1512);--ink:light-dark(#141815,#eef2ee);--muted:light-dark(#5c665f,#9aa69e);--line:light-dark(#e3e8e4,#24302a);--card:light-dark(#f5f7f5,#16201b);--green:#1f4d3a;--mint:#bfe9d0;--gum:#c98a4b}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+@font-face{font-family:"Instrument Serif";src:url(fonts/instrument-serif-latin-400-normal.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Instrument Serif";src:url(fonts/instrument-serif-latin-400-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:"Alegreya Sans";src:url(fonts/alegreya-sans-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Alegreya Sans";src:url(fonts/alegreya-sans-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Alegreya Sans";src:url(fonts/alegreya-sans-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{color-scheme:light;--cream:#FBF3E6;--card:rgba(255,250,243,.84);--plum:#4B2A46;--ink:#3A2236;--muted:#7C5E72;--line:rgba(75,42,70,.16);--coral:#EC9C86;--dusk:#A889B0;
+  --serif:"Instrument Serif",Georgia,serif;--sans:"Alegreya Sans",system-ui,-apple-system,sans-serif}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip}
-h1,h2{font-family:Archivo,Inter,system-ui,sans-serif;line-height:1.05;margin:0}
-button,input{font:inherit}
-button{min-height:44px;border:0;border-radius:12px;padding:0 16px;font-weight:600;cursor:pointer}
-button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--gum);outline-offset:2px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+[hidden]{display:none!important}
+html{background:var(--cream)}
+body{margin:0;color:var(--ink);font:18px/1.45 var(--sans);overflow-x:clip;-webkit-tap-highlight-color:transparent}
+/* the sunset sits behind everything and stays put while you scroll */
+#sky{position:fixed;inset:0;z-index:-2;background:linear-gradient(180deg,#FBF3E6 0%,#F9E4CF 24%,#F4C4A6 50%,#EBA18F 72%,#C795A6 88%,#A889B0 100%)}
+#grain{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.22;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .2 0 0 0 0 .25 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+h1,h2{font-family:var(--serif);font-weight:400;line-height:1;margin:0;color:var(--plum)}
+em{font-style:italic}
+button,input,textarea{font:inherit}
+button{min-height:48px;border:0;border-radius:999px;padding:0 20px;font-weight:500;font-size:17px;cursor:pointer;transition:transform .15s ease,opacity .15s ease}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.45}
+.solid{background:var(--plum);color:var(--cream)}
+.soft{background:rgba(255,255,255,.55);color:var(--plum);box-shadow:inset 0 0 0 1px var(--line)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--plum);outline-offset:3px}
+.card{position:relative;background:var(--card);border-radius:28px;padding:20px;box-shadow:0 14px 40px rgba(75,42,70,.13);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.card::after{content:"";position:absolute;inset:7px;border-radius:22px;border:1px solid rgba(255,255,255,.95);pointer-events:none}
+main{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 52px) 18px calc(env(safe-area-inset-bottom) + 48px);display:grid;gap:22px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
+<div id="sky"></div><div id="grain"></div>
+<main>
 
 <style>
-#top{background:var(--green);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 16px 22px}
-#top .wrap{max-width:720px;margin:0 auto;display:grid;gap:14px}
-#top h1{font-size:34px;font-weight:800}
-#top p{margin:0;color:#d7eadf;font-size:15px}
-#stage{position:relative;background:#173a2c;border-radius:16px;min-height:260px;display:grid;place-items:center;overflow:hidden;touch-action:none}
-#stage img{display:block;max-width:100%;max-height:62vh;user-select:none;-webkit-user-select:none;pointer-events:none}
-#pickBig{background:#fff;color:var(--green);font-size:17px;padding:0 22px;min-height:52px}
-#box{position:absolute;border:2px solid var(--mint);box-shadow:0 0 0 9999px rgba(0,0,0,.45);display:none;touch-action:none}
-.h{position:absolute;width:28px;height:28px;background:var(--mint);border-radius:50%;border:3px solid var(--green)}
-.h[data-c=nw]{left:-14px;top:-14px}.h[data-c=ne]{right:-14px;top:-14px}.h[data-c=sw]{left:-14px;bottom:-14px}.h[data-c=se]{right:-14px;bottom:-14px}
-#tools{display:flex;flex-wrap:wrap;gap:10px}
-#tools button{background:rgba(255,255,255,.14);color:#fff}
-#tools #scoreBtn{background:var(--mint);color:var(--green);flex:1 1 160px}
-#status{font-size:14px;color:#d7eadf;min-height:20px}
+#top{display:grid;gap:10px;padding:0 4px 6px}
+#top h1{font-size:58px;letter-spacing:-.01em}
+#top p{margin:0;color:var(--muted);font-size:19px;max-width:30ch}
+#stageCard{padding:12px;display:grid;gap:14px}
+#stage{position:relative;border-radius:20px;background:linear-gradient(180deg,#F6EADB,#F1DCCB);min-height:300px;display:grid;place-items:center;overflow:hidden;touch-action:none}
+#stage img{display:block;max-width:100%;max-height:60vh;border-radius:16px;user-select:none;-webkit-user-select:none;pointer-events:none;box-shadow:0 0 34px rgba(236,156,134,.45)}
+#pickBig{display:grid;place-items:center;align-content:center;gap:4px;background:transparent;color:var(--plum);min-height:220px;width:100%;border-radius:20px;font-family:var(--serif);font-size:30px;font-weight:400}
+#pickBig small{font-family:var(--sans);font-size:16px;color:var(--muted)}
+#box{position:absolute;border:1.5px solid #fff;border-radius:12px;box-shadow:0 0 0 9999px rgba(58,34,54,.38),0 0 18px rgba(255,240,225,.7);display:none;touch-action:none}
+.h{position:absolute;width:30px;height:30px;background:var(--cream);border-radius:50%;border:2px solid var(--plum)}
+.h[data-c=nw]{left:-15px;top:-15px}.h[data-c=ne]{right:-15px;top:-15px}.h[data-c=sw]{left:-15px;bottom:-15px}.h[data-c=se]{right:-15px;bottom:-15px}
+#tools{display:flex;flex-wrap:wrap;gap:10px;padding:0 6px}
+#scoreBtn{flex:1 1 100%}
+#tools .soft{flex:1 1 0}
+#status{font-size:15px;color:var(--muted);min-height:20px;padding:0 10px 6px}
 </style>
-<header id="top"><div class="wrap">
-  <h1>Caleb Style</h1>
-  <p>Pick a product photo or screenshot, crop it to just the item, and score it.</p>
+<header id="top">
+  <h1>Caleb <em>Style</em></h1>
+  <p>Pick a photo or screenshot, crop it to the item, and see how well it fits you.</p>
+</header>
+<section class="card" id="stageCard">
   <div id="stage">
-    <button id="pickBig" type="button">Pick a photo</button>
+    <button id="pickBig" type="button">Pick a photo<small>Screenshots work great</small></button>
     <img id="photo" alt="" hidden>
     <div id="box"><span class="h" data-c="nw"></span><span class="h" data-c="ne"></span><span class="h" data-c="sw"></span><span class="h" data-c="se"></span></div>
   </div>
   <div id="tools">
-    <button id="scoreBtn" type="button" disabled>Score this</button>
-    <button id="pickAgain" type="button">New photo</button>
-    <button id="fullBtn" type="button">Use whole photo</button>
+    <button id="scoreBtn" class="solid" type="button" disabled>Score this</button>
+    <button id="pickAgain" class="soft" type="button">New photo</button>
+    <button id="fullBtn" class="soft" type="button">Whole photo</button>
   </div>
   <div id="status" role="status">Getting the scorer ready…</div>
   <input id="file" type="file" accept="image/*" hidden>
-</div></header>
+</section>
 
 <style>
-#result{max-width:720px;margin:0 auto;padding:18px 16px 4px;display:none}
-#result .row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
-#big{font-family:Archivo,sans-serif;font-weight:800;font-size:56px;line-height:1;color:var(--green)}
-:root[data-theme=dark] #big{color:var(--mint)}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #big{color:var(--mint)}}
-#topline{color:var(--muted);font-size:15px}
-.bar{display:grid;grid-template-columns:7em minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:14px;margin-top:8px}
-.bar i{display:block;height:10px;border-radius:6px;background:var(--line);overflow:hidden}
-.bar i b{display:block;height:100%;background:var(--gum)}
-#save{margin-top:14px;display:grid;gap:10px}
-#save input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);color:var(--ink);font-size:16px}
-#saveBtn{background:var(--green);color:#fff}
-#saved{color:var(--muted);font-size:14px;min-height:20px}
+#result{display:none}
+#result .row{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+#big{font-family:var(--serif);font-size:84px;line-height:.9;color:var(--plum)}
+#verdict{font-family:var(--serif);font-style:italic;font-size:30px;line-height:1.05;color:var(--plum)}
+#topline{color:var(--muted);font-size:16px;margin-top:6px}
+.bar{display:grid;grid-template-columns:5.6em minmax(0,1fr) 2.2em;gap:10px;align-items:center;font-size:16px;margin-top:10px}
+.bar i{display:block;height:8px;border-radius:99px;background:rgba(75,42,70,.1);overflow:hidden}
+.bar i b{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--coral),var(--dusk))}
+.bar span:last-child{text-align:right;font-weight:500}
+#save{margin-top:18px;display:grid;gap:10px}
+#save input{width:100%;min-height:48px;border:0;box-shadow:inset 0 0 0 1px var(--line);border-radius:16px;padding:0 14px;background:rgba(255,255,255,.7);color:var(--ink);font-size:17px}
+#save input::placeholder{color:#a08896}
+#saved{color:var(--muted);font-size:15px;min-height:20px;text-align:center}
 </style>
-<section id="result" aria-live="polite">
-  <div class="row"><div id="big"></div><div><div id="verdict" style="font-weight:600"></div><div id="topline"></div></div></div>
+<section class="card" id="result" aria-live="polite">
+  <div class="row"><div id="big"></div><div id="verdict"></div></div>
+  <div id="topline"></div>
   <div class="bar"><span>Face fit</span><i><b id="fBar"></b></i><span id="fVal"></span></div>
   <div class="bar"><span>Favorites</span><i><b id="vBar"></b></i><span id="vVal"></span></div>
   <form id="save">
     <input id="name" placeholder="Name it (e.g. Samba OG Aurora Ink)" autocomplete="off">
     <input id="store" placeholder="Store (optional)" autocomplete="off">
     <input id="link" placeholder="Link to the product (optional)" inputmode="url" autocomplete="off">
-    <button id="saveBtn" type="submit">Save to My picks</button>
+    <button id="saveBtn" class="solid" type="submit">Save to My picks</button>
     <div id="saved"></div>
   </form>
 </section>
 
 <style>
-#picks{max-width:720px;margin:0 auto;padding:22px 16px calc(40px + env(safe-area-inset-bottom))}
-#picks h2{font-size:28px;font-weight:800;margin-bottom:6px}
-#pickMeta{color:var(--muted);font-size:14px;margin-bottom:12px}
+#picks h2{font-size:44px}
+#pickMeta{color:var(--muted);font-size:16px;margin:4px 0 14px}
 #list{display:grid;gap:10px}
-.pk{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border-radius:14px;padding:10px}
-.pk img{width:64px;height:64px;object-fit:contain;background:#fff;border-radius:10px}
-.pk .t{font-weight:600;overflow-wrap:anywhere}
-.pk .s{font-size:13px;color:var(--muted)}
-.pk .p{font-family:Archivo,sans-serif;font-weight:800;font-size:22px;text-align:right}
-.pk .x{background:transparent;color:var(--muted);min-height:32px;padding:0 6px;font-size:13px}
-.pk a{color:inherit}
+.pk{display:grid;grid-template-columns:68px minmax(0,1fr) auto;gap:12px;align-items:center;background:rgba(255,255,255,.55);border-radius:20px;padding:9px 10px 9px 9px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.9)}
+.pk img{width:68px;height:68px;object-fit:contain;background:#fff;border-radius:14px;box-shadow:0 0 0 2px #fff,0 4px 12px rgba(75,42,70,.12)}
+.pk .t{font-weight:500;overflow-wrap:anywhere;line-height:1.25}
+.pk .t a{color:var(--plum);text-decoration-color:rgba(75,42,70,.3)}
+.pk .s{font-size:14px;color:var(--muted);margin-top:2px}
+.pk .p{font-family:var(--serif);font-size:30px;line-height:1;text-align:right;color:var(--plum)}
+.pk .x{background:transparent;color:var(--muted);min-height:32px;padding:0 4px;font-size:14px;font-weight:400}
 #backup{margin-top:18px;display:flex;flex-wrap:wrap;gap:10px}
-#backup button{background:var(--card);color:var(--ink)}
-#restoreBox{display:none;margin-top:10px;gap:8px}
-#restoreBox textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);color:var(--ink);font:14px/1.4 Inter,sans-serif}
+#backup button{flex:1 1 0}
+#restoreBox{display:none;margin-top:10px;gap:10px}
+#restoreBox textarea{width:100%;min-height:96px;border:0;box-shadow:inset 0 0 0 1px var(--line);border-radius:16px;padding:12px;background:rgba(255,255,255,.7);color:var(--ink);font-size:15px}
 </style>
-<section id="picks">
-  <h2>My picks</h2>
+<section class="card" id="picks">
+  <h2>My <em>picks</em></h2>
   <div id="pickMeta">Your saved items, best match first.</div>
   <div id="list"></div>
-  <div id="backup"><button id="copyBtn" type="button">Copy backup</button><button id="restoreBtn" type="button">Restore from backup</button></div>
-  <div id="restoreBox"><textarea id="restoreText" placeholder="Paste a backup here"></textarea><button id="restoreGo" type="button" style="background:var(--green);color:#fff">Restore</button></div>
+  <div id="backup"><button id="copyBtn" class="soft" type="button">Copy backup</button><button id="restoreBtn" class="soft" type="button">Restore backup</button></div>
+  <div id="restoreBox"><textarea id="restoreText" placeholder="Paste a backup here"></textarea><button id="restoreGo" class="solid" type="button">Restore</button></div>
 </section>
 
+</main>
 <script>
 {
 const $ = (id) => document.getElementById(id);

@@ -1,6 +1,6 @@
 // Caleb Style offline cache: keeps the app and scorer on the phone so it opens without internet.
-const CACHE = "caleb-style-v1";
-const FILES = ["./", "index.html", "worker.js", "scorer.js", "profile.json", "opencv-noeval.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
+const CACHE = "caleb-style-v2";
+const FILES = ["./", "index.html", "worker.js", "scorer.js", "profile.json", "opencv-noeval.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "fonts/instrument-serif-latin-400-normal.woff2", "fonts/instrument-serif-latin-400-italic.woff2", "fonts/alegreya-sans-latin-400-normal.woff2", "fonts/alegreya-sans-latin-500-normal.woff2", "fonts/alegreya-sans-latin-700-normal.woff2"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
