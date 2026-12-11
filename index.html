@@ -11,23 +11,23 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Caleb Style">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#FBF3E6">
+<meta name="theme-color" content="#F6F3EC">
 <style>
 @font-face{font-family:"Instrument Serif";src:url(fonts/instrument-serif-latin-400-normal.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:"Instrument Serif";src:url(fonts/instrument-serif-latin-400-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap}
 @font-face{font-family:"Alegreya Sans";src:url(fonts/alegreya-sans-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"Alegreya Sans";src:url(fonts/alegreya-sans-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
 @font-face{font-family:"Alegreya Sans";src:url(fonts/alegreya-sans-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
-:root{color-scheme:light;--cream:#FBF3E6;--card:rgba(255,250,243,.84);--plum:#4B2A46;--ink:#3A2236;--muted:#7C5E72;--line:rgba(75,42,70,.16);--coral:#EC9C86;--dusk:#A889B0;
+:root{color-scheme:light;--cream:#F6F3EC;--card:rgba(252,251,248,.84);--plum:#1F3354;--ink:#1B2A44;--muted:#5D6F88;--line:rgba(31,51,84,.16);--coral:#9DBEDD;--dusk:#4F72A8;
   --serif:"Instrument Serif",Georgia,serif;--sans:"Alegreya Sans",system-ui,-apple-system,sans-serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{background:var(--cream)}
 body{margin:0;color:var(--ink);font:18px/1.45 var(--sans);overflow-x:clip;-webkit-tap-highlight-color:transparent}
 /* the sunset sits behind everything and stays put while you scroll */
-#sky{position:fixed;inset:0;z-index:-2;background:linear-gradient(180deg,#FBF3E6 0%,#F9E4CF 24%,#F4C4A6 50%,#EBA18F 72%,#C795A6 88%,#A889B0 100%)}
+#sky{position:fixed;inset:0;z-index:-2;background:linear-gradient(180deg,#F6F3EC 0%,#E4EAEE 22%,#C6D7E6 46%,#9DBBD8 68%,#7497C6 86%,#56769F 100%)}
 #grain{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.22;mix-blend-mode:multiply;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .2 0 0 0 0 .25 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .15 0 0 0 0 .2 0 0 0 0 .3 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 h1,h2{font-family:var(--serif);font-weight:400;line-height:1;margin:0;color:var(--plum)}
 em{font-style:italic}
 button,input,textarea{font:inherit}
@@ -37,7 +37,7 @@ button:disabled{opacity:.45}
 .solid{background:var(--plum);color:var(--cream)}
 .soft{background:rgba(255,255,255,.55);color:var(--plum);box-shadow:inset 0 0 0 1px var(--line)}
 button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--plum);outline-offset:3px}
-.card{position:relative;background:var(--card);border-radius:28px;padding:20px;box-shadow:0 14px 40px rgba(75,42,70,.13);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.card{position:relative;background:var(--card);border-radius:28px;padding:20px;box-shadow:0 14px 40px rgba(31,51,84,.14);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .card::after{content:"";position:absolute;inset:7px;border-radius:22px;border:1px solid rgba(255,255,255,.95);pointer-events:none}
 main{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 52px) 18px calc(env(safe-area-inset-bottom) + 48px);display:grid;gap:22px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
@@ -52,11 +52,11 @@ main{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 52px)
 #top h1{font-size:58px;letter-spacing:-.01em}
 #top p{margin:0;color:var(--muted);font-size:19px;max-width:30ch}
 #stageCard{padding:12px;display:grid;gap:14px}
-#stage{position:relative;border-radius:20px;background:linear-gradient(180deg,#F6EADB,#F1DCCB);min-height:300px;display:grid;place-items:center;overflow:hidden;touch-action:none}
-#stage img{display:block;max-width:100%;max-height:60vh;border-radius:16px;user-select:none;-webkit-user-select:none;pointer-events:none;box-shadow:0 0 34px rgba(236,156,134,.45)}
+#stage{position:relative;border-radius:20px;background:linear-gradient(180deg,#EEF1F2,#DCE5EC);min-height:300px;display:grid;place-items:center;overflow:hidden;touch-action:none}
+#stage img{display:block;max-width:100%;max-height:60vh;border-radius:16px;user-select:none;-webkit-user-select:none;pointer-events:none;box-shadow:0 0 34px rgba(143,176,209,.5)}
 #pickBig{display:grid;place-items:center;align-content:center;gap:4px;background:transparent;color:var(--plum);min-height:220px;width:100%;border-radius:20px;font-family:var(--serif);font-size:30px;font-weight:400}
 #pickBig small{font-family:var(--sans);font-size:16px;color:var(--muted)}
-#box{position:absolute;border:1.5px solid #fff;border-radius:12px;box-shadow:0 0 0 9999px rgba(58,34,54,.38),0 0 18px rgba(255,240,225,.7);display:none;touch-action:none}
+#box{position:absolute;border:1.5px solid #fff;border-radius:12px;box-shadow:0 0 0 9999px rgba(27,42,68,.38),0 0 18px rgba(230,240,250,.7);display:none;touch-action:none}
 .h{position:absolute;width:30px;height:30px;background:var(--cream);border-radius:50%;border:2px solid var(--plum)}
 .h[data-c=nw]{left:-15px;top:-15px}.h[data-c=ne]{right:-15px;top:-15px}.h[data-c=sw]{left:-15px;bottom:-15px}.h[data-c=se]{right:-15px;bottom:-15px}
 #tools{display:flex;flex-wrap:wrap;gap:10px;padding:0 6px}
@@ -90,12 +90,12 @@ main{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 52px)
 #verdict{font-family:var(--serif);font-style:italic;font-size:30px;line-height:1.05;color:var(--plum)}
 #topline{color:var(--muted);font-size:16px;margin-top:6px}
 .bar{display:grid;grid-template-columns:5.6em minmax(0,1fr) 2.2em;gap:10px;align-items:center;font-size:16px;margin-top:10px}
-.bar i{display:block;height:8px;border-radius:99px;background:rgba(75,42,70,.1);overflow:hidden}
+.bar i{display:block;height:8px;border-radius:99px;background:rgba(31,51,84,.1);overflow:hidden}
 .bar i b{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--coral),var(--dusk))}
 .bar span:last-child{text-align:right;font-weight:500}
 #save{margin-top:18px;display:grid;gap:10px}
 #save input{width:100%;min-height:48px;border:0;box-shadow:inset 0 0 0 1px var(--line);border-radius:16px;padding:0 14px;background:rgba(255,255,255,.7);color:var(--ink);font-size:17px}
-#save input::placeholder{color:#a08896}
+#save input::placeholder{color:#8a98ab}
 #saved{color:var(--muted);font-size:15px;min-height:20px;text-align:center}
 </style>
 <section class="card" id="result" aria-live="polite">
@@ -117,9 +117,9 @@ main{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 52px)
 #pickMeta{color:var(--muted);font-size:16px;margin:4px 0 14px}
 #list{display:grid;gap:10px}
 .pk{display:grid;grid-template-columns:68px minmax(0,1fr) auto;gap:12px;align-items:center;background:rgba(255,255,255,.55);border-radius:20px;padding:9px 10px 9px 9px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.9)}
-.pk img{width:68px;height:68px;object-fit:contain;background:#fff;border-radius:14px;box-shadow:0 0 0 2px #fff,0 4px 12px rgba(75,42,70,.12)}
+.pk img{width:68px;height:68px;object-fit:contain;background:#fff;border-radius:14px;box-shadow:0 0 0 2px #fff,0 4px 12px rgba(31,51,84,.12)}
 .pk .t{font-weight:500;overflow-wrap:anywhere;line-height:1.25}
-.pk .t a{color:var(--plum);text-decoration-color:rgba(75,42,70,.3)}
+.pk .t a{color:var(--plum);text-decoration-color:rgba(31,51,84,.3)}
 .pk .s{font-size:14px;color:var(--muted);margin-top:2px}
 .pk .p{font-family:var(--serif);font-size:30px;line-height:1;text-align:right;color:var(--plum)}
 .pk .x{background:transparent;color:var(--muted);min-height:32px;padding:0 4px;font-size:14px;font-weight:400}
