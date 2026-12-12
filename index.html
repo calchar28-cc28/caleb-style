@@ -148,16 +148,12 @@ details.more[open]{display:grid;gap:10px}
 #filters{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;margin:0 -2px 8px;scrollbar-width:none}
 #filters::-webkit-scrollbar{display:none}
 #filters .chip{flex:none}
-#topWrap h3,#restHead{font-family:var(--serif);font-weight:400;color:var(--plum);margin:10px 2px 10px}
-#topWrap h3{font-size:28px}#topWrap h3 em{font-style:italic}
-#restHead{font-size:22px;margin-top:20px}
-#top5{display:grid;grid-auto-flow:column;grid-auto-columns:148px;gap:12px;overflow-x:auto;padding:8px 10px 22px;margin:0 -10px -8px;scroll-padding:0 10px;scroll-snap-type:x mandatory;scrollbar-width:none}
-#top5::-webkit-scrollbar{display:none}
-.tp{scroll-snap-align:start;display:grid;gap:6px;text-align:left;background:rgba(255,255,255,.6);border-radius:20px;padding:10px;min-height:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.9),0 4px 10px rgba(31,51,84,.08);color:var(--ink);font-weight:400}
-.tp img{width:100%;aspect-ratio:1;object-fit:contain;background:#fff;border-radius:14px}
-.tp .r{font-size:13px;color:var(--muted)}
-.tp .p{font-family:var(--serif);font-size:32px;line-height:1;color:var(--plum)}
-.tp .t{font-size:15px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sec{font-family:var(--serif);font-weight:400;color:var(--plum);margin:14px 2px 2px;font-size:28px;line-height:1}
+.sec em{font-style:italic}
+.sec.rest{font-size:22px;margin-top:22px}
+.pk.top{background:rgba(255,255,255,.88);box-shadow:inset 0 0 0 1.5px rgba(79,114,168,.55),0 6px 16px rgba(31,51,84,.12)}
+.pk.top .p{font-size:34px}
+.pk.top .t{color:var(--plum)}
 #list{display:grid;gap:10px}
 .pk{cursor:pointer;display:grid;grid-template-columns:68px minmax(0,1fr) auto;gap:12px;align-items:center;background:rgba(255,255,255,.55);border-radius:20px;padding:9px 10px 9px 9px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.9)}
 .pk img{width:68px;height:68px;object-fit:contain;background:#fff;border-radius:14px;box-shadow:0 0 0 2px #fff,0 4px 12px rgba(31,51,84,.12)}
@@ -183,7 +179,7 @@ details.more[open]{display:grid;gap:10px}
 .ph button{min-height:36px;font-size:15px;background:transparent;color:#B0605A;padding:0 8px}
 .sheet .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .sheet label{font-size:14px;color:var(--muted);margin-bottom:-6px}
-.sheet .hd img,.tp img{cursor:zoom-in}
+.sheet .hd img{cursor:zoom-in}
 .viewer{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:rgba(10,16,28,.94)}
 .viewer::backdrop{background:rgba(10,16,28,.94)}
 .viewer img{display:block;width:100%;height:100%;object-fit:contain;padding:calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 12px)}
@@ -195,8 +191,6 @@ details.more[open]{display:grid;gap:10px}
   <div id="pickMeta">Your saved items, best match first.</div>
   <button type="button" id="sync"></button>
   <div id="filters" role="toolbar" aria-label="Filter picks"></div>
-  <div id="topWrap" hidden><h3>Top <em>picks</em></h3><div id="top5"></div></div>
-  <div id="restHead" hidden></div>
   <div id="list"></div>
   <div id="backup"><button id="saveFileBtn" class="soft" type="button">Save backup file</button><button id="restoreBtn" class="soft" type="button">Restore backup</button></div>
   <button id="pasteLink" type="button">Paste a backup instead</button>
@@ -455,17 +449,17 @@ function render() {
   $("pickMeta").textContent = all.length ? `${picks.length} saved, best match first.` : "Nothing saved yet. Score something and tap Save to My picks.";
   syncLabel(); $("sync").hidden = false;   // always reachable, so a fresh install can reconnect and pull picks back
   const nTop = shown.length >= 6 ? 5 : 0;
-  $("topWrap").hidden = !nTop;
-  $("top5").innerHTML = shown.slice(0, nTop).map((g, i) => `<button type="button" class="tp" data-g="${esc(g.id)}"><img src="${thumbSrc(g.thumb)}" alt=""${g.hd ? ` data-hd="${esc(g.hdId)}"` : ""}><span class="r">#${i + 1}${g.ps.length > 1 ? " · " + g.ps.length + " photos" : ""}</span><span class="p">${g.s.toFixed(1)}%</span><span class="t">${esc(g.name)}</span></button>`).join("");
-  $("restHead").hidden = !nTop; $("restHead").textContent = filter === "All" ? "Everything else" : "More " + filter.toLowerCase();
-  $("list").innerHTML = shown.slice(nTop).map((g, j) => {
-    const i = j + nTop;
+  const row = (g, i) => {
     const link = /^https:\/\//.test(g.link) ? `<a href="${esc(g.link)}" target="_blank" rel="noopener">${esc(g.name)}</a>` : esc(g.name);
     const extra = g.ps.length > 1 ? `${g.ps.length} photos (${g.ps[g.ps.length - 1].s.toFixed(1)} to ${g.ps[0].s.toFixed(1)}) · ` : "";
-    return `<div class="pk" data-g="${esc(g.id)}"><img src="${thumbSrc(g.thumb)}" alt=""${g.hd ? ` data-hd="${esc(g.hdId)}"` : ""}>
+    return `<div class="pk${i < nTop ? " top" : ""}" data-g="${esc(g.id)}"><img src="${thumbSrc(g.thumb)}" alt=""${g.hd ? ` data-hd="${esc(g.hdId)}"` : ""}>
       <div><div class="t">#${i + 1} · ${link}</div><div class="s">${esc(g.store)}${g.store ? " · " : ""}${extra}face ${Math.round(g.f)} · favorites ${Math.round(g.v)} · top ${esc(g.top)}%</div></div>
       <div><div class="p">${g.s.toFixed(1)}%</div>${g.ps.length === 1 ? `<button class="x" type="button" data-id="${esc(g.id)}">Remove</button>` : ""}</div></div>`;
-  }).join("");
+  };
+  $("list").innerHTML = (nTop ? `<h3 class="sec">Top <em>picks</em></h3>` : "")
+    + shown.slice(0, nTop).map((g, i) => row(g, i)).join("")
+    + (nTop ? `<h3 class="sec rest">${filter === "All" ? "Everything else" : "More " + filter.toLowerCase()}</h3>` : "")
+    + shown.slice(nTop).map((g, j) => row(g, j + nTop)).join("");
   sharpen($("picks"));
 }
 $("filters").onclick = (e) => { const b = e.target.closest("[data-f]"); if (b) { filter = b.dataset.f; render(); } };
@@ -530,7 +524,6 @@ function openSheet(gid) {
   };
   if (!$("sheet").open) $("sheet").showModal();
 }
-$("top5").onclick = (e) => { const b = e.target.closest("[data-g]"); if (b) openSheet(b.dataset.g); };
 $("viewer").addEventListener("close", () => { if (!$("sheet").open) $("viewImg").removeAttribute("src"); });
 $("list").addEventListener("click", async (e) => {
   if (e.target.closest("a")) return;
