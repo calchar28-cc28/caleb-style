@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Caleb Style</title>
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
@@ -22,7 +22,7 @@
   --serif:"Instrument Serif",Georgia,serif;--sans:"Alegreya Sans",system-ui,-apple-system,sans-serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html{background:var(--cream);overflow-x:hidden;overscroll-behavior-x:none;touch-action:manipulation;-webkit-text-size-adjust:100%}
+html{background:var(--cream);overflow-x:hidden;overscroll-behavior-x:none;touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 body{margin:0;color:var(--ink);font:18px/1.45 var(--sans);overflow-x:clip;overscroll-behavior-x:none;-webkit-tap-highlight-color:transparent}
 /* the sunset sits behind everything and stays put while you scroll */
 #sky{position:fixed;inset:0;z-index:-2;background:linear-gradient(180deg,#F6F3EC 0%,#E4EAEE 22%,#C6D7E6 46%,#9DBBD8 68%,#7497C6 86%,#56769F 100%)}
@@ -694,6 +694,11 @@ $("restoreGo").onclick = async () => {
   catch { flash($("restoreGo"), "Couldn't restore", "Restore"); }
 };
 }
+</script>
+<script>
+// No zooming: block iPhone pinch gestures (Safari partly ignores the viewport setting on its own)
+for (const ev of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 </script>
 <script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
 </body>
