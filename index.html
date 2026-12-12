@@ -168,7 +168,8 @@ details.more[open]{display:grid;gap:10px}
 #pasteLink{background:none;color:var(--muted);min-height:36px;font-size:15px;font-weight:400;padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 .sheet{border:0;padding:0;margin:auto auto 0;width:100%;max-width:640px;max-height:92vh;border-radius:28px 28px 0 0;background:#FAF8F3;color:var(--ink);box-shadow:0 -10px 40px rgba(31,51,84,.25)}
 .sheet::backdrop{background:rgba(27,42,68,.4)}
-.sheet form{display:grid;gap:12px;padding:20px 18px calc(env(safe-area-inset-bottom) + 20px)}
+.sheet form{display:grid;gap:12px;padding:20px 18px 0}
+.sheet .foot{position:sticky;bottom:0;z-index:1;margin:4px -18px 0;padding:14px 18px calc(env(safe-area-inset-bottom) + 16px);background:linear-gradient(rgba(250,248,243,0),#FAF8F3 26%)}
 .sheet .hd{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:center}
 .sheet .hd img{width:96px;height:96px;object-fit:contain;background:#fff;border-radius:16px}
 .sheet .hd .p{font-family:var(--serif);font-size:44px;line-height:1;color:var(--plum)}
@@ -403,6 +404,7 @@ async function photoURL(id) {
 function sharpen(root) { root.querySelectorAll("img[data-hd]").forEach(async (im) => { const u = await photoURL(im.dataset.hd); if (u) im.src = u; }); }
 async function view(id, fallback) { const u = (id && (await photoURL(id))) || fallback; if (!u) return; $("viewImg").src = u; $("viewer").showModal(); }
 $("viewer").onclick = () => $("viewer").close();
+$("sheet").addEventListener("click", (e) => { if (e.target === $("sheet")) $("sheet").close(); });   // tap the dimmed area above to close
 const blobToB64 = (b) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = () => rej(r.error); r.readAsDataURL(b); });
 const b64ToBlob = (b64) => { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type: "image/jpeg" }); };
 
@@ -505,7 +507,7 @@ function openSheet(gid) {
     <label for="eLink">Link</label><input id="eLink" value="${esc(g.link)}" placeholder="Optional" inputmode="url" autocomplete="off">
     <h3>Why</h3>${g.why ? whyHTML(g.why) : `<p style="margin:0;color:var(--muted)">Saved before reasons existed. Score this item again to see why.</p>`}
     <h3>${g.ps.length > 1 ? "Photos" : "Photo"}</h3><div class="photos">${g.ps.map((p) => `<div class="ph"><img src="${thumbSrc(p.thumb)}" alt=""${p.hd ? ` data-hd="${esc(p.id)}"` : ""} data-view="${esc(p.id)}"><span>${Number(p.s).toFixed(1)}% · ${fmtDate(p.saved || Date.now())}</span><button type="button" data-rm="${esc(p.id)}">Remove</button></div>`).join("")}</div>
-    <div class="btns"><button type="button" class="soft" id="eClose">Close</button><button type="button" class="solid" id="eSave">Save changes</button></div>`;
+    <div class="btns foot"><button type="button" class="soft" id="eClose">Close</button><button type="button" class="solid" id="eSave">Save changes</button></div>`;
   catChips($("eCats"), cat, (c) => (cat = c));
   sharpen(f);
   $("eImg").onclick = () => view(g.hd ? g.hdId : null, g.thumb);
@@ -631,7 +633,7 @@ function openSync() {
       <p class="note" id="sMsg"></p>
       <button type="button" class="solid" id="sGo">Connect</button>`}
     <h3>Backup file</h3><p class="note">A file copy of your picks you can keep anywhere.</p>
-    <div class="btns"><button type="button" class="soft" id="sSave">Save backup file</button><button type="button" class="soft" id="sClose">Close</button></div>`;
+    <div class="btns foot"><button type="button" class="soft" id="sSave">Save backup file</button><button type="button" class="soft" id="sClose">Close</button></div>`;
   $("sClose").onclick = () => $("sheet").close();
   $("sSave").onclick = () => $("saveFileBtn").click();
   if (SYNC) {
