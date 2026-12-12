@@ -22,8 +22,8 @@
   --serif:"Instrument Serif",Georgia,serif;--sans:"Alegreya Sans",system-ui,-apple-system,sans-serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html{background:var(--cream)}
-body{margin:0;color:var(--ink);font:18px/1.45 var(--sans);overflow-x:clip;-webkit-tap-highlight-color:transparent}
+html{background:var(--cream);overflow-x:hidden;overscroll-behavior-x:none;touch-action:manipulation;-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--ink);font:18px/1.45 var(--sans);overflow-x:clip;overscroll-behavior-x:none;-webkit-tap-highlight-color:transparent}
 /* the sunset sits behind everything and stays put while you scroll */
 #sky{position:fixed;inset:0;z-index:-2;background:linear-gradient(180deg,#F6F3EC 0%,#E4EAEE 22%,#C6D7E6 46%,#9DBBD8 68%,#7497C6 86%,#56769F 100%)}
 #grain{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.22;mix-blend-mode:multiply;
@@ -188,7 +188,7 @@ details.more[open]{display:grid;gap:10px}
 .viewer::backdrop{background:rgba(10,16,28,.94)}
 .viewer img{display:block;width:100%;height:100%;object-fit:contain;padding:calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 12px)}
 .viewer span{position:fixed;top:calc(env(safe-area-inset-top) + 12px);right:16px;color:#fff;font-size:15px;opacity:.8}
-#restoreBox textarea{width:100%;min-height:96px;border:0;box-shadow:inset 0 0 0 1px var(--line);border-radius:16px;padding:12px;background:rgba(255,255,255,.7);color:var(--ink);font-size:15px}
+#restoreBox textarea{width:100%;min-height:96px;border:0;box-shadow:inset 0 0 0 1px var(--line);border-radius:16px;padding:12px;background:rgba(255,255,255,.7);color:var(--ink);font-size:16px}
 </style>
 <section class="card" id="picks">
   <h2>My <em>picks</em></h2>
