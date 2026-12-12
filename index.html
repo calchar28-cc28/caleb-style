@@ -183,6 +183,11 @@ details.more[open]{display:grid;gap:10px}
 .ph button{min-height:36px;font-size:15px;background:transparent;color:#B0605A;padding:0 8px}
 .sheet .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .sheet label{font-size:14px;color:var(--muted);margin-bottom:-6px}
+.sheet .hd img,.tp img{cursor:zoom-in}
+.viewer{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:rgba(10,16,28,.94)}
+.viewer::backdrop{background:rgba(10,16,28,.94)}
+.viewer img{display:block;width:100%;height:100%;object-fit:contain;padding:calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 12px)}
+.viewer span{position:fixed;top:calc(env(safe-area-inset-top) + 12px);right:16px;color:#fff;font-size:15px;opacity:.8}
 #restoreBox textarea{width:100%;min-height:96px;border:0;box-shadow:inset 0 0 0 1px var(--line);border-radius:16px;padding:12px;background:rgba(255,255,255,.7);color:var(--ink);font-size:15px}
 </style>
 <section class="card" id="picks">
@@ -200,6 +205,7 @@ details.more[open]{display:grid;gap:10px}
 </section>
 
 <dialog class="sheet" id="sheet"><form method="dialog" id="sheetForm"></form></dialog>
+<dialog class="viewer" id="viewer"><img id="viewImg" alt=""><span>Tap to close</span></dialog>
 
 </main>
 <script>
@@ -213,7 +219,7 @@ const hint = (t) => { $("hint").textContent = t || ""; $("hint").hidden = !t; };
 let ready = false, nextId = 1; const waiting = new Map();
 let worker = null;
 try {
-  worker = new Worker("worker.js?v=5");
+  worker = new Worker("worker.js?v=6");
   worker.onmessage = (e) => {
     const m = e.data;
     if (m.kind === "ready") { ready = true; $("scoreBtn").disabled = !photoLoaded; if (photoLoaded) autoCrop(); else say("Ready. Pick a photo to start."); }
@@ -363,13 +369,16 @@ $("scoreBtn").onclick = async () => {
     const sx = Math.round(crop.x * bmp.width), sy = Math.round(crop.y * bmp.height), sw = Math.max(40, Math.round(crop.w * bmp.width)), sh = Math.max(40, Math.round(crop.h * bmp.height));
     const c = document.createElement("canvas"); c.width = sw; c.height = sh;
     const ctx = c.getContext("2d", { willReadFrequently: true }); ctx.drawImage(bmp, sx, sy, sw, sh, 0, 0, sw, sh);
-    const t = document.createElement("canvas"); const k = 160 / Math.max(sw, sh); t.width = Math.round(sw * k); t.height = Math.round(sh * k);
+    const t = document.createElement("canvas"); const k = Math.min(1, 240 / Math.max(sw, sh)); t.width = Math.round(sw * k); t.height = Math.round(sh * k);
     t.getContext("2d").drawImage(c, 0, 0, t.width, t.height);
-    const thumb = t.toDataURL("image/jpeg", .82);
+    const thumb = t.toDataURL("image/jpeg", .8);
+    const hc = document.createElement("canvas"), hk = Math.min(1, 1080 / Math.max(sw, sh)); hc.width = Math.round(sw * hk); hc.height = Math.round(sh * hk);
+    const hx = hc.getContext("2d"); hx.imageSmoothingQuality = "high"; hx.drawImage(c, 0, 0, hc.width, hc.height);
+    const hd = await new Promise((res) => hc.toBlob(res, "image/jpeg", .86));
     const r = await ask("score", ctx.getImageData(0, 0, sw, sh));
     if (r.error || !isFinite(r.s)) { say("Couldn't score that photo" + (r.error ? ": " + r.error : ". Try a different crop.")); return; }
     const why = reasons(r);
-    last = { s: r.s, f: r.f, v: r.v, top: r.top, thumb, why };
+    last = { s: r.s, f: r.f, v: r.v, top: r.top, thumb, why, hd };
     $("result").style.display = "block";
     $("big").textContent = r.s.toFixed(1) + "%";
     $("verdict").textContent = verdict(r.s);
@@ -384,14 +393,33 @@ $("scoreBtn").onclick = async () => {
   finally { $("scoreBtn").disabled = false; }
 };
 
+// ---------- sharp photos: kept in the phone's larger storage (IndexedDB), since the picks list has room for only small thumbnails ----------
+const idb = (() => {
+  let dbp = null;
+  const open = () => dbp || (dbp = new Promise((res, rej) => { const r = indexedDB.open("calebstyle", 1); r.onupgradeneeded = () => r.result.createObjectStore("photos"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
+  const run = async (mode, fn) => { const db = await open(); return new Promise((res, rej) => { const t = db.transaction("photos", mode), q = fn(t.objectStore("photos")); t.oncomplete = () => res(q.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); }); };
+  return { get: (k) => run("readonly", (st) => st.get(k)), put: (k, v) => { urls.delete(k); return run("readwrite", (st) => st.put(v, k)); }, del: (k) => { const u = urls.get(k); if (u) URL.revokeObjectURL(u); urls.delete(k); return run("readwrite", (st) => st.delete(k)); }, keys: () => run("readonly", (st) => st.getAllKeys()) };
+})();
+const urls = new Map();
+async function photoURL(id) {
+  if (urls.has(id)) return urls.get(id);
+  let u = null; try { const b = await idb.get(id); if (b) u = URL.createObjectURL(b); } catch {}
+  if (u) urls.set(id, u); return u;
+}
+function sharpen(root) { root.querySelectorAll("img[data-hd]").forEach(async (im) => { const u = await photoURL(im.dataset.hd); if (u) im.src = u; }); }
+async function view(id, fallback) { const u = (id && (await photoURL(id))) || fallback; if (!u) return; $("viewImg").src = u; $("viewer").showModal(); }
+$("viewer").onclick = () => $("viewer").close();
+const blobToB64 = (b) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = () => rej(r.error); r.readAsDataURL(b); });
+const b64ToBlob = (b64) => { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type: "image/jpeg" }); };
+
 // ---------- My picks (saved on this phone) ----------
 let picks = [], filter = "All";
 const LKEY = "calebstyle.picks.v1", BKEY = "calebstyle.lastBackup";
 const SKEY = "calebstyle.sync", STATE = "calebstyle.syncState";
 let SYNC = null; try { SYNC = JSON.parse(localStorage.getItem(SKEY) || "null"); } catch {}
-let dirty = new Set(), removed = new Set(), known = new Set(), lastSync = 0, syncing = false, syncErr = "", timer = null;
-try { const st = JSON.parse(localStorage.getItem(STATE) || "{}"); dirty = new Set(st.dirty || []); removed = new Set(st.removed || []); known = new Set(st.known || []); lastSync = st.lastSync || 0; } catch {}
-function keepSyncState() { try { localStorage.setItem(STATE, JSON.stringify({ dirty: [...dirty], removed: [...removed], known: [...known], lastSync })); } catch {} }
+let dirty = new Set(), removed = new Set(), known = new Set(), photoUp = new Set(), lastSync = 0, syncing = false, syncErr = "", timer = null;
+try { const st = JSON.parse(localStorage.getItem(STATE) || "{}"); dirty = new Set(st.dirty || []); removed = new Set(st.removed || []); known = new Set(st.known || []); photoUp = new Set(st.photoUp || []); lastSync = st.lastSync || 0; } catch {}
+function keepSyncState() { try { localStorage.setItem(STATE, JSON.stringify({ dirty: [...dirty], removed: [...removed], known: [...known], photoUp: [...photoUp], lastSync })); } catch {} }
 const fmtTime = (ms) => new Date(ms).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 const readLocal = () => { try { return JSON.parse(localStorage.getItem(LKEY) || "[]"); } catch { return []; } };
 const writeLocal = (arr) => { try { localStorage.setItem(LKEY, JSON.stringify(arr)); return true; } catch { return false; } };
@@ -410,7 +438,8 @@ function groups() {
     const avg = (f) => ps.reduce((t, p) => t + Number(p[f] || 0), 0) / ps.length;
     const s = Math.round(avg("s") * 10) / 10;
     return { ps, id: ps[0].id, name: ps[0].name || "Untitled item", store: ps.find((p) => p.store)?.store || "", link: ps.find((p) => p.link)?.link || "",
-             cat: catOf(ps[0]), s, f: avg("f"), v: avg("v"), top: ps.length > 1 ? topOf(s, ps[0].top) : ps[0].top, thumb: ps[0].thumb, why: ps[0].why };
+             cat: catOf(ps[0]), s, f: avg("f"), v: avg("v"), top: ps.length > 1 ? topOf(s, ps[0].top) : ps[0].top, thumb: ps[0].thumb, why: ps[0].why,
+             hd: ps.some((p) => p.hd), hdId: (ps.find((p) => p.hd) || ps[0]).id };
   }).sort((a, b) => b.s - a.s);
 }
 const thumbSrc = (t) => (t && String(t).startsWith("data:image/") ? esc(t) : "");
@@ -424,19 +453,20 @@ function render() {
   $("filters").innerHTML = ["All", ...cats].map((c) => `<button type="button" class="chip" data-f="${c}" aria-pressed="${c === filter}">${c}<span class="n">${c === "All" ? all.length : counts[c]}</span></button>`).join("");
   const shown = filter === "All" ? all : all.filter((g) => g.cat === filter);
   $("pickMeta").textContent = all.length ? `${picks.length} saved, best match first.` : "Nothing saved yet. Score something and tap Save to My picks.";
-  syncLabel(); $("sync").hidden = !all.length && !SYNC;
+  syncLabel(); $("sync").hidden = false;   // always reachable, so a fresh install can reconnect and pull picks back
   const nTop = shown.length >= 6 ? 5 : 0;
   $("topWrap").hidden = !nTop;
-  $("top5").innerHTML = shown.slice(0, nTop).map((g, i) => `<button type="button" class="tp" data-g="${esc(g.id)}"><img src="${thumbSrc(g.thumb)}" alt=""><span class="r">#${i + 1}${g.ps.length > 1 ? " · " + g.ps.length + " photos" : ""}</span><span class="p">${g.s.toFixed(1)}%</span><span class="t">${esc(g.name)}</span></button>`).join("");
+  $("top5").innerHTML = shown.slice(0, nTop).map((g, i) => `<button type="button" class="tp" data-g="${esc(g.id)}"><img src="${thumbSrc(g.thumb)}" alt=""${g.hd ? ` data-hd="${esc(g.hdId)}"` : ""}><span class="r">#${i + 1}${g.ps.length > 1 ? " · " + g.ps.length + " photos" : ""}</span><span class="p">${g.s.toFixed(1)}%</span><span class="t">${esc(g.name)}</span></button>`).join("");
   $("restHead").hidden = !nTop; $("restHead").textContent = filter === "All" ? "Everything else" : "More " + filter.toLowerCase();
   $("list").innerHTML = shown.slice(nTop).map((g, j) => {
     const i = j + nTop;
     const link = /^https:\/\//.test(g.link) ? `<a href="${esc(g.link)}" target="_blank" rel="noopener">${esc(g.name)}</a>` : esc(g.name);
     const extra = g.ps.length > 1 ? `${g.ps.length} photos (${g.ps[g.ps.length - 1].s.toFixed(1)} to ${g.ps[0].s.toFixed(1)}) · ` : "";
-    return `<div class="pk" data-g="${esc(g.id)}"><img src="${thumbSrc(g.thumb)}" alt="">
+    return `<div class="pk" data-g="${esc(g.id)}"><img src="${thumbSrc(g.thumb)}" alt=""${g.hd ? ` data-hd="${esc(g.hdId)}"` : ""}>
       <div><div class="t">#${i + 1} · ${link}</div><div class="s">${esc(g.store)}${g.store ? " · " : ""}${extra}face ${Math.round(g.f)} · favorites ${Math.round(g.v)} · top ${esc(g.top)}%</div></div>
       <div><div class="p">${g.s.toFixed(1)}%</div>${g.ps.length === 1 ? `<button class="x" type="button" data-id="${esc(g.id)}">Remove</button>` : ""}</div></div>`;
   }).join("");
+  sharpen($("picks"));
 }
 $("filters").onclick = (e) => { const b = e.target.closest("[data-f]"); if (b) { filter = b.dataset.f; render(); } };
 // One-time safety copy: the first time this version opens, keep an untouched copy of your picks under a separate name.
@@ -448,7 +478,7 @@ function saveAll(arr) {
   if (!writeLocal(arr)) throw new Error("phone storage is full");
   const after = new Set(arr.map((p) => p.id));
   for (const p of arr) { const b = before.get(p.id); if (!b || b.updated !== p.updated) dirty.add(p.id); }
-  for (const id of before.keys()) if (!after.has(id)) { removed.add(id); dirty.delete(id); }
+  for (const id of before.keys()) if (!after.has(id)) { removed.add(id); dirty.delete(id); photoUp.delete(id); idb.del(id).catch(() => {}); }
   keepSyncState(); picks = arr; render(); syncSoon();
 }
 async function savePick(p) { const arr = readLocal().filter((x) => x.id !== p.id); arr.push(p); saveAll(arr); }
@@ -462,6 +492,7 @@ $("save").addEventListener("submit", async (e) => {
               s: last.s, f: last.f, v: last.v, top: last.top, thumb: last.thumb, why: last.why, saved: Date.now() };
   $("saveBtn").disabled = true;
   try {
+    if (last.hd) { try { await idb.put(p.id, last.hd); p.hd = true; photoUp.add(p.id); } catch {} }
     await savePick(p); $("saveBtn").textContent = "Saved ✓";
     $("saved").textContent = same ? "Added as another photo of " + same.name + ". Its score is now the average." : "Added to My picks.";
     $("name").value = ""; $("store").value = ""; $("link").value = ""; saveCatTouched = false; saveCat = null; catChips($("saveCats"), null, (c) => { saveCat = c; saveCatTouched = true; });
@@ -473,15 +504,18 @@ function openSheet(gid) {
   const g = groups().find((x) => x.id === gid || x.ps.some((p) => p.id === gid)); if (!g) return;
   let cat = g.cat;
   const f = $("sheetForm");
-  f.innerHTML = `<div class="hd"><img src="${thumbSrc(g.thumb)}" alt=""><div><div class="p">${g.s.toFixed(1)}%</div><div class="s">${verdict(g.s)} · top ${esc(g.top)}%${g.ps.length > 1 ? " · average of " + g.ps.length + " photos" : ""}</div></div></div>
+  f.innerHTML = `<div class="hd"><img id="eImg" src="${thumbSrc(g.thumb)}" alt="Open full screen"${g.hd ? ` data-hd="${esc(g.hdId)}"` : ""}><div><div class="p">${g.s.toFixed(1)}%</div><div class="s">${verdict(g.s)} · top ${esc(g.top)}%${g.ps.length > 1 ? " · average of " + g.ps.length + " photos" : ""}</div></div></div>
     <label for="eName">Name</label><input id="eName" value="${esc(g.name)}" autocomplete="off">
     <div class="chips" id="eCats"></div>
     <label for="eStore">Store</label><input id="eStore" value="${esc(g.store)}" placeholder="Optional" autocomplete="off">
     <label for="eLink">Link</label><input id="eLink" value="${esc(g.link)}" placeholder="Optional" inputmode="url" autocomplete="off">
     <h3>Why</h3>${g.why ? whyHTML(g.why) : `<p style="margin:0;color:var(--muted)">Saved before reasons existed. Score this item again to see why.</p>`}
-    <h3>${g.ps.length > 1 ? "Photos" : "Photo"}</h3><div class="photos">${g.ps.map((p) => `<div class="ph"><img src="${thumbSrc(p.thumb)}" alt=""><span>${Number(p.s).toFixed(1)}% · ${fmtDate(p.saved || Date.now())}</span><button type="button" data-rm="${esc(p.id)}">Remove</button></div>`).join("")}</div>
+    <h3>${g.ps.length > 1 ? "Photos" : "Photo"}</h3><div class="photos">${g.ps.map((p) => `<div class="ph"><img src="${thumbSrc(p.thumb)}" alt=""${p.hd ? ` data-hd="${esc(p.id)}"` : ""} data-view="${esc(p.id)}"><span>${Number(p.s).toFixed(1)}% · ${fmtDate(p.saved || Date.now())}</span><button type="button" data-rm="${esc(p.id)}">Remove</button></div>`).join("")}</div>
     <div class="btns"><button type="button" class="soft" id="eClose">Close</button><button type="button" class="solid" id="eSave">Save changes</button></div>`;
   catChips($("eCats"), cat, (c) => (cat = c));
+  sharpen(f);
+  $("eImg").onclick = () => view(g.hd ? g.hdId : null, g.thumb);
+  f.querySelectorAll("[data-view]").forEach((im) => (im.onclick = () => view(im.dataset.hd || null, im.src)));
   $("eClose").onclick = () => $("sheet").close();
   $("eSave").onclick = () => {
     const name = $("eName").value.trim() || g.name, ids = new Set(g.ps.map((p) => p.id));
@@ -497,6 +531,7 @@ function openSheet(gid) {
   if (!$("sheet").open) $("sheet").showModal();
 }
 $("top5").onclick = (e) => { const b = e.target.closest("[data-g]"); if (b) openSheet(b.dataset.g); };
+$("viewer").addEventListener("close", () => { if (!$("sheet").open) $("viewImg").removeAttribute("src"); });
 $("list").addEventListener("click", async (e) => {
   if (e.target.closest("a")) return;
   const id = e.target.dataset && e.target.dataset.id;
@@ -528,16 +563,40 @@ async function api(method, body) {
   if (!out.ok) throw new Error(out.error || "the sheet said no");
   return out;
 }
+const setLocal = (id, patch) => { const arr = readLocal().map((p) => (p.id === id ? { ...p, ...patch } : p)); writeLocal(arr); picks = arr; };
+async function pushPhotos() {
+  for (const id of [...photoUp]) {
+    if (!readLocal().some((p) => p.id === id)) { photoUp.delete(id); continue; }
+    const blob = await idb.get(id).catch(() => null);
+    if (!blob) { photoUp.delete(id); keepSyncState(); continue; }
+    const out = await api("POST", { photo: { id, data: await blobToB64(blob) } });
+    if (out.file) setLocal(id, { photoFile: out.file });
+    photoUp.delete(id); keepSyncState();
+  }
+}
+async function pullPhotos() {   // sharp photos saved from another phone or before a reinstall
+  const have = new Set(await idb.keys().catch(() => []));
+  const need = readLocal().filter((p) => p.photoFile && !have.has(p.id)).slice(0, 8);
+  for (const p of need) {
+    try {
+      const url = SYNC.url + (SYNC.url.includes("?") ? "&" : "?") + "key=" + encodeURIComponent(SYNC.key) + "&photo=" + encodeURIComponent(p.photoFile);
+      const out = await (await fetch(url, { cache: "no-store" })).json();
+      if (out.ok && out.data) { await idb.put(p.id, b64ToBlob(out.data)); setLocal(p.id, { hd: true }); }
+    } catch {}
+  }
+  return need.length;
+}
 async function push() {
   const byId = new Map(readLocal().map((p) => [p.id, p]));
   const up = [...dirty].map((id) => byId.get(id)).filter(Boolean), rm = [...removed];
-  if (!up.length && !rm.length) return;
+  if (!up.length && !rm.length) return pushPhotos();
   for (let i = 0; i < up.length || (i === 0 && rm.length); i += 25) {   // small batches so a big first upload doesn't time out
     await api("POST", { upsert: up.slice(i, i + 25), remove: i === 0 ? rm : [] });
     up.slice(i, i + 25).forEach((p) => { dirty.delete(p.id); known.add(p.id); });
     if (i === 0) rm.forEach((id) => { removed.delete(id); known.delete(id); });
     keepSyncState();
   }
+  await pushPhotos();
 }
 async function syncNow() {
   if (!SYNC || syncing) return;
@@ -550,8 +609,8 @@ async function syncNow() {
     const merged = [];
     for (const p of local) {
       const r = rm.get(p.id), lt = p.updated || p.saved || 0;
-      if (r) { const rt = r.updated || r.saved || 0; merged.push(rt > lt ? { ...p, ...r, thumb: r.thumb || p.thumb, why: r.why || p.why } : p); if (lt > rt) dirty.add(p.id); }
-      else if (known.has(p.id)) known.delete(p.id);             // deleted in the sheet: drop it here too
+      if (r) { const rt = r.updated || r.saved || 0; merged.push(rt > lt ? { ...p, ...r, thumb: r.thumb || p.thumb, why: r.why || p.why, photoFile: r.photoFile || p.photoFile } : { ...p, photoFile: p.photoFile || r.photoFile }); if (lt > rt) dirty.add(p.id); }
+      else if (known.has(p.id)) { known.delete(p.id); idb.del(p.id).catch(() => {}); }   // deleted in the sheet: drop it here too
       else { merged.push(p); dirty.add(p.id); }                 // new on this phone: send it up
     }
     for (const r of remote) if (!lm.has(r.id) && !removed.has(r.id)) merged.push(r);   // added from somewhere else
@@ -559,6 +618,7 @@ async function syncNow() {
     writeLocal(merged); picks = merged;
     await push();
     lastSync = Date.now(); keepSyncState();
+    if (await pullPhotos()) render();
   } catch (e) { syncErr = /fetch|network|load/i.test(String(e.message)) ? "can't reach the sheet, will retry" : String(e.message || e); }
   finally { syncing = false; render(); }
 }
@@ -585,14 +645,14 @@ function openSync() {
     $("sNow").onclick = async () => { $("sNow").textContent = "Syncing…"; await syncNow(); openSync(); };
     $("sDisc").onclick = (e) => {
       if (e.target.dataset.sure !== "1") { e.target.dataset.sure = "1"; e.target.textContent = "Tap again"; return; }
-      SYNC = null; localStorage.removeItem(SKEY); known.clear(); dirty.clear(); removed.clear(); keepSyncState(); render(); openSync();
+      SYNC = null; localStorage.removeItem(SKEY); known.clear(); dirty.clear(); removed.clear(); photoUp.clear(); keepSyncState(); render(); openSync();
     };
   } else $("sGo").onclick = async () => {
     const url = $("sUrl").value.trim(), key = $("sKey").value.trim();
     if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(url) || !key) { $("sMsg").textContent = "Paste the web app URL and the key."; return; }
     $("sGo").textContent = "Connecting…"; SYNC = { url, key };
     try { await api("GET"); } catch (e) { SYNC = null; $("sGo").textContent = "Connect"; $("sMsg").textContent = "Couldn't connect: " + (e.message || e); return; }
-    localStorage.setItem(SKEY, JSON.stringify(SYNC)); known.clear(); readLocal().forEach((p) => dirty.add(p.id)); keepSyncState();
+    localStorage.setItem(SKEY, JSON.stringify(SYNC)); known.clear(); readLocal().forEach((p) => { dirty.add(p.id); if (p.hd) photoUp.add(p.id); }); keepSyncState();
     await syncNow(); openSync();
   };
   if (!$("sheet").open) $("sheet").showModal();
@@ -602,7 +662,9 @@ $("sync").onclick = openSync;
 // ---------- backup as a file ----------
 const flash = (el, t, back) => { el.textContent = t; setTimeout(() => (el.textContent = back), 2500); };
 $("saveFileBtn").onclick = async () => {
-  const text = JSON.stringify({ app: "Caleb Style", kind: "my-picks", version: 1, saved: Date.now(), picks });
+  const photos = {};
+  for (const p of picks) if (p.hd) { const b = await idb.get(p.id).catch(() => null); if (b) photos[p.id] = await blobToB64(b); }
+  const text = JSON.stringify({ app: "Caleb Style", kind: "my-picks", version: 1, saved: Date.now(), picks, photos });
   const name = `Caleb Style backup ${new Date().toISOString().slice(0, 10)}.json`;
   const file = new File([text], name, { type: "application/json" });
   try {
@@ -615,6 +677,9 @@ async function restoreText(text) {
   const data = JSON.parse(text);
   if (!data || data.kind !== "my-picks" || !Array.isArray(data.picks)) throw new Error("not a Caleb Style backup");
   const have = new Set(picks.map((p) => p.id)), add = data.picks.filter((p) => p && p.id && !have.has(p.id) && typeof p.s === "number");
+  const ph = data.photos || {};
+  for (const p of add) { if (ph[p.id]) { try { await idb.put(p.id, b64ToBlob(ph[p.id])); p.hd = true; photoUp.add(p.id); } catch { p.hd = false; } } else p.hd = false; }
+  for (const p of picks) if (ph[p.id] && !p.hd) { try { await idb.put(p.id, b64ToBlob(ph[p.id])); setLocal(p.id, { hd: true }); } catch {} }
   saveAll([...readLocal(), ...add]); return add.length;
 }
 $("restoreBtn").onclick = () => { $("restoreFile").value = ""; $("restoreFile").click(); };

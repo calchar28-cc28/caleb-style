@@ -1,5 +1,5 @@
 // Caleb Style scorer worker: loads OpenCV (no-eval build) and scores photo pixels sent from the page.
-importScripts("opencv-noeval.js", "scorer.js?v=5");   // version tag so a phone never mixes a new page with an old cached scorer
+importScripts("opencv-noeval.js", "scorer.js?v=6");   // version tag so a phone never mixes a new page with an old cached scorer
 let PROFILE = null;
 const cvReady = new Promise((res) => { const t = () => (self.cv && self.cv.Mat ? res() : setTimeout(t, 40)); t(); });
 const profReady = fetch("profile.json").then((r) => r.json()).then((p) => (PROFILE = p));
