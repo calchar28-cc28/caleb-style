@@ -51,9 +51,9 @@
       if (y < y0) y0 = y; if (y > y1) y1 = y; if (x < x0) x0 = x; if (x > x1) x1 = x; }
     if (y1 < 0) { filled.delete(); return { crop: im.clone(), mask: null }; }
     const rect = new cv.Rect(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
-    const crop = im.roi(rect).clone(); const mm = filled.roi(rect).clone(); filled.delete();
+    const rv = im.roi(rect), crop = rv.clone(); rv.delete(); const fv = filled.roi(rect), mm = fv.clone(); fv.delete(); filled.delete();   // free the roi views so photos don't pile up in memory
     const mask = new Uint8Array(mm.data); mm.delete();
-    return { crop, mask };
+    return { crop, mask, rect: { x: x0 / W, y: y0 / H, w: (x1 - x0 + 1) / W, h: (y1 - y0 + 1) / H } };
   }
 
   function gray(cv, im) { const g = new cv.Mat(); cv.cvtColor(im, g, cv.COLOR_BGR2GRAY); return g; }
@@ -61,8 +61,8 @@
   function houghLen(cv, edges, thr, minLen, gap) {
     const lines = new cv.Mat();
     cv.HoughLinesP(edges, lines, 1, Math.PI / 180, thr, minLen, gap);
-    let s = 0; const L = lines.data32S;
-    for (let i = 0; i < lines.rows; i++) { const a = L[i * 4], b = L[i * 4 + 1], c = L[i * 4 + 2], d = L[i * 4 + 3]; s += Math.hypot(c - a, d - b); }
+    let s = 0; const L = lines.data32S; const nL = Math.floor(L.length / 4);   // empty result is a 1x0 Mat, so count from the data
+    for (let i = 0; i < nL; i++) { const a = L[i * 4], b = L[i * 4 + 1], c = L[i * 4 + 2], d = L[i * 4 + 3]; s += Math.hypot(c - a, d - b); }
     lines.delete(); return s;
   }
   function countNZ(m) { let n = 0; const d = m.data; for (let i = 0; i < d.length; i++) if (d[i]) n++; return n; }
@@ -178,10 +178,10 @@
     const { crop, mask } = objectMask(cv, im); im.delete();
     const f = features(cv, crop, mask);
     const wm = itemMetrics(cv, crop, mask, f);
-    const parts = {};
+    const parts = {}, targets = {};
     for (const k in P.metric_ranges) {
       const lo = P.metric_ranges[k][0], hi = P.metric_ranges[k][1];
-      const t = lo + P.face_levels[k] * (hi - lo);
+      const t = lo + P.face_levels[k] * (hi - lo); targets[k] = t;
       parts[k] = Math.exp(-Math.pow((wm[k] - t) / (0.35 * Math.max(hi - lo, 1e-6)), 2));
     }
     parts.coloring = harmony(cv, crop, mask, P.coloring_lab);
@@ -189,10 +189,45 @@
     const vals = Object.values(parts);
     const face = 100 * vals.reduce((a, b) => a + b, 0) / vals.length;
     const fav = favScore(P.fav_profile, f);
+    const favParts = {};
+    for (const k in P.fav_profile) { const z = (f[k] - P.fav_profile[k].mean) / (2 * P.fav_profile[k].spread); favParts[k] = { fit: Math.exp(-z * z), dir: Math.sign(z) }; }
     return { score: Math.round((P.weights.face * face + P.weights.favorites * fav) * 10) / 10,
-             face: Math.round(face * 10) / 10, fav, parts, metrics: wm };
+             face: Math.round(face * 10) / 10, fav, parts, metrics: wm, targets, favParts };
   }
 
-  const api = { score, features, itemMetrics, objectMask, loadBGR };
+  // Find the item in a photo for the crop box. Plain light backgrounds use the same mask the scorer uses;
+  // busier photos fall back to GrabCut started from a box just inside the edges. Returns a 0-1 box or null.
+  function findItem(cv, rgba, w, h) {
+    const im = loadBGR(cv, rgba, w, h, 320);
+    const H = im.rows, W = im.cols;
+    try {
+      const om = objectMask(cv, im);
+      if (om.mask) { om.crop.delete(); return { box: om.rect, how: "plain" }; }
+      om.crop.delete();
+      const mask = new cv.Mat(), bgd = new cv.Mat(), fgd = new cv.Mat();
+      const rgb = new cv.Mat(); cv.cvtColor(im, rgb, cv.COLOR_BGR2RGB);
+      const r = new cv.Rect(Math.round(W * .05), Math.round(H * .05), Math.round(W * .9), Math.round(H * .9));
+      cv.grabCut(rgb, mask, r, bgd, fgd, 3, cv.GC_INIT_WITH_RECT);
+      rgb.delete(); bgd.delete(); fgd.delete();
+      const fg = new cv.Mat(H, W, cv.CV_8UC1), md = mask.data, fd = fg.data;
+      for (let i = 0; i < H * W; i++) fd[i] = (md[i] === 1 || md[i] === 3) ? 255 : 0;
+      mask.delete();
+      const k = cv.Mat.ones(5, 5, cv.CV_8U); cv.morphologyEx(fg, fg, cv.MORPH_OPEN, k); k.delete();
+      const cnts = new cv.MatVector(), hier = new cv.Mat();
+      cv.findContours(fg, cnts, hier, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE); fg.delete(); hier.delete();
+      let x0 = W, y0 = H, x1 = -1, y1 = -1, area = 0, big = 0;
+      for (let i = 0; i < cnts.size(); i++) { const c = cnts.get(i); big = Math.max(big, cv.contourArea(c)); c.delete(); }
+      for (let i = 0; i < cnts.size(); i++) {   // keep pieces at least 15% the size of the biggest, so shoe pairs stay together
+        const c = cnts.get(i), a = cv.contourArea(c);
+        if (a >= .15 * big && a > .004 * W * H) { const b = cv.boundingRect(c); area += a; x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.width); y1 = Math.max(y1, b.y + b.height); }
+        c.delete();
+      }
+      cnts.delete();
+      if (x1 < 0 || area < .03 * W * H || (x1 - x0) * (y1 - y0) > .92 * W * H) return null;
+      return { box: { x: x0 / W, y: y0 / H, w: (x1 - x0) / W, h: (y1 - y0) / H }, how: "busy" };
+    } finally { im.delete(); }
+  }
+
+  const api = { score, findItem, features, itemMetrics, objectMask, loadBGR };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.CalebStyleScorer = api;
 })(typeof self !== "undefined" ? self : this);

@@ -80,6 +80,7 @@ main{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 52px)
     <button id="fullBtn" class="soft" type="button">Whole photo</button>
   </div>
   <div id="status" role="status">Getting the scorer ready…</div>
+  <div id="hint" hidden></div>
   <input id="file" type="file" accept="image/*" hidden>
 </section>
 
@@ -93,9 +94,26 @@ main{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 52px)
 .bar i{display:block;height:8px;border-radius:99px;background:rgba(31,51,84,.1);overflow:hidden}
 .bar i b{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--coral),var(--dusk))}
 .bar span:last-child{text-align:right;font-weight:500}
+#why{margin-top:18px;display:grid;gap:12px}
+#why h3,.sheet h3{font-family:var(--serif);font-weight:400;font-size:26px;margin:0;color:var(--plum)}
+.why{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.why li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;align-items:baseline;font-size:17px;line-height:1.3}
+.why li::before{font-weight:700;text-align:center}
+.why.good li::before{content:"+";color:var(--dusk)}
+.why.bad li::before{content:"–";color:#B0605A}
+.lab{display:block;font-size:13px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;margin-bottom:2px}
 #save{margin-top:18px;display:grid;gap:10px}
-#save input{width:100%;min-height:48px;border:0;box-shadow:inset 0 0 0 1px var(--line);border-radius:16px;padding:0 14px;background:rgba(255,255,255,.7);color:var(--ink);font-size:17px}
-#save input::placeholder{color:#8a98ab}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:38px;padding:0 14px;font-size:16px;background:rgba(255,255,255,.55);color:var(--plum);box-shadow:inset 0 0 0 1px var(--line)}
+.chip[aria-pressed=true]{background:var(--plum);color:var(--cream);box-shadow:none}
+.chip .n{opacity:.65;margin-left:5px;font-size:14px}
+details.more summary{cursor:pointer;color:var(--muted);font-size:16px;padding:4px 2px;list-style:none}
+details.more summary::-webkit-details-marker{display:none}
+details.more summary::before{content:"+ "}details.more[open] summary::before{content:"– "}
+details.more[open]{display:grid;gap:10px}
+#save input,.sheet input{width:100%;min-height:48px;border:0;box-shadow:inset 0 0 0 1px var(--line);border-radius:16px;padding:0 14px;background:rgba(255,255,255,.7);color:var(--ink);font-size:17px}
+#save input::placeholder,.sheet input::placeholder{color:#8a98ab}
+#hint{color:#8A5A2B;font-size:15px;padding:0 10px 4px}
 #saved{color:var(--muted);font-size:15px;min-height:20px;text-align:center}
 </style>
 <section class="card" id="result" aria-live="polite">
@@ -103,10 +121,14 @@ main{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 52px)
   <div id="topline"></div>
   <div class="bar"><span>Face fit</span><i><b id="fBar"></b></i><span id="fVal"></span></div>
   <div class="bar"><span>Favorites</span><i><b id="vBar"></b></i><span id="vVal"></span></div>
-  <form id="save">
-    <input id="name" placeholder="Name it (e.g. Samba OG Aurora Ink)" autocomplete="off">
-    <input id="store" placeholder="Store (optional)" autocomplete="off">
-    <input id="link" placeholder="Link to the product (optional)" inputmode="url" autocomplete="off">
+  <div id="why"></div>
+  <form id="save" novalidate>
+    <input id="name" placeholder="Name it (e.g. Samba OG Aurora Ink)" autocomplete="off" enterkeyhint="done">
+    <div class="chips" id="saveCats"></div>
+    <details class="more"><summary>Store and link</summary>
+      <input id="store" placeholder="Store (optional)" autocomplete="off">
+      <input id="link" placeholder="Link to the product (optional)" inputmode="url" autocomplete="off">
+    </details>
     <button id="saveBtn" class="solid" type="submit">Save to My picks</button>
     <div id="saved"></div>
   </form>
@@ -114,9 +136,25 @@ main{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 52px)
 
 <style>
 #picks h2{font-size:44px}
-#pickMeta{color:var(--muted);font-size:16px;margin:4px 0 14px}
+#pickMeta{color:var(--muted);font-size:16px;margin:4px 0 10px}
+#sync{display:inline-flex;align-items:center;gap:8px;font-size:15px;color:var(--plum);background:rgba(255,255,255,.6);border-radius:999px;padding:6px 12px;box-shadow:inset 0 0 0 1px var(--line);margin-bottom:14px}
+#sync::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--dusk)}
+#sync.old::before{background:#C9874B}
+#filters{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;margin:0 -2px 8px;scrollbar-width:none}
+#filters::-webkit-scrollbar{display:none}
+#filters .chip{flex:none}
+#topWrap h3,#restHead{font-family:var(--serif);font-weight:400;color:var(--plum);margin:10px 2px 10px}
+#topWrap h3{font-size:28px}#topWrap h3 em{font-style:italic}
+#restHead{font-size:22px;margin-top:20px}
+#top5{display:grid;grid-auto-flow:column;grid-auto-columns:148px;gap:12px;overflow-x:auto;padding:8px 10px 22px;margin:0 -10px -8px;scroll-padding:0 10px;scroll-snap-type:x mandatory;scrollbar-width:none}
+#top5::-webkit-scrollbar{display:none}
+.tp{scroll-snap-align:start;display:grid;gap:6px;text-align:left;background:rgba(255,255,255,.6);border-radius:20px;padding:10px;min-height:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.9),0 4px 10px rgba(31,51,84,.08);color:var(--ink);font-weight:400}
+.tp img{width:100%;aspect-ratio:1;object-fit:contain;background:#fff;border-radius:14px}
+.tp .r{font-size:13px;color:var(--muted)}
+.tp .p{font-family:var(--serif);font-size:32px;line-height:1;color:var(--plum)}
+.tp .t{font-size:15px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #list{display:grid;gap:10px}
-.pk{display:grid;grid-template-columns:68px minmax(0,1fr) auto;gap:12px;align-items:center;background:rgba(255,255,255,.55);border-radius:20px;padding:9px 10px 9px 9px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.9)}
+.pk{cursor:pointer;display:grid;grid-template-columns:68px minmax(0,1fr) auto;gap:12px;align-items:center;background:rgba(255,255,255,.55);border-radius:20px;padding:9px 10px 9px 9px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.9)}
 .pk img{width:68px;height:68px;object-fit:contain;background:#fff;border-radius:14px;box-shadow:0 0 0 2px #fff,0 4px 12px rgba(31,51,84,.12)}
 .pk .t{font-weight:500;overflow-wrap:anywhere;line-height:1.25}
 .pk .t a{color:var(--plum);text-decoration-color:rgba(31,51,84,.3)}
@@ -126,15 +164,37 @@ main{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 52px)
 #backup{margin-top:18px;display:flex;flex-wrap:wrap;gap:10px}
 #backup button{flex:1 1 0}
 #restoreBox{display:none;margin-top:10px;gap:10px}
+#pasteLink{background:none;color:var(--muted);min-height:36px;font-size:15px;font-weight:400;padding:0 4px;text-decoration:underline;text-underline-offset:3px}
+.sheet{border:0;padding:0;margin:auto auto 0;width:100%;max-width:640px;max-height:92vh;border-radius:28px 28px 0 0;background:#FAF8F3;color:var(--ink);box-shadow:0 -10px 40px rgba(31,51,84,.25)}
+.sheet::backdrop{background:rgba(27,42,68,.4)}
+.sheet form{display:grid;gap:12px;padding:20px 18px calc(env(safe-area-inset-bottom) + 20px)}
+.sheet .hd{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:center}
+.sheet .hd img{width:96px;height:96px;object-fit:contain;background:#fff;border-radius:16px}
+.sheet .hd .p{font-family:var(--serif);font-size:44px;line-height:1;color:var(--plum)}
+.sheet .hd .s{font-size:15px;color:var(--muted)}
+.photos{display:grid;gap:8px}
+.ph{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;background:rgba(255,255,255,.7);border-radius:14px;padding:6px}
+.ph img{width:52px;height:52px;object-fit:contain;background:#fff;border-radius:10px}
+.ph button{min-height:36px;font-size:15px;background:transparent;color:#B0605A;padding:0 8px}
+.sheet .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sheet label{font-size:14px;color:var(--muted);margin-bottom:-6px}
 #restoreBox textarea{width:100%;min-height:96px;border:0;box-shadow:inset 0 0 0 1px var(--line);border-radius:16px;padding:12px;background:rgba(255,255,255,.7);color:var(--ink);font-size:15px}
 </style>
 <section class="card" id="picks">
   <h2>My <em>picks</em></h2>
   <div id="pickMeta">Your saved items, best match first.</div>
+  <div id="sync"></div>
+  <div id="filters" role="toolbar" aria-label="Filter picks"></div>
+  <div id="topWrap" hidden><h3>Top <em>picks</em></h3><div id="top5"></div></div>
+  <div id="restHead" hidden></div>
   <div id="list"></div>
-  <div id="backup"><button id="copyBtn" class="soft" type="button">Copy backup</button><button id="restoreBtn" class="soft" type="button">Restore backup</button></div>
+  <div id="backup"><button id="saveFileBtn" class="soft" type="button">Save backup file</button><button id="restoreBtn" class="soft" type="button">Restore backup</button></div>
+  <button id="pasteLink" type="button">Paste a backup instead</button>
+  <input id="restoreFile" type="file" accept=".json,.txt,application/json,text/plain" hidden>
   <div id="restoreBox"><textarea id="restoreText" placeholder="Paste a backup here"></textarea><button id="restoreGo" class="solid" type="button">Restore</button></div>
 </section>
+
+<dialog class="sheet" id="sheet"><form method="dialog" id="sheetForm"></form></dialog>
 
 </main>
 <script>
@@ -142,26 +202,27 @@ main{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 52px)
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const say = (t) => ($("status").textContent = t);
+const hint = (t) => { $("hint").textContent = t || ""; $("hint").hidden = !t; };
 
 // ---------- scorer (runs in a worker) ----------
 let ready = false, nextId = 1; const waiting = new Map();
 let worker = null;
 try {
-  worker = new Worker("worker.js");
+  worker = new Worker("worker.js?v=4");
   worker.onmessage = (e) => {
     const m = e.data;
-    if (m.kind === "ready") { ready = true; say(photoLoaded ? "Drag the box around the item, then tap Score this." : "Ready. Pick a photo to start."); $("scoreBtn").disabled = !photoLoaded; }
+    if (m.kind === "ready") { ready = true; $("scoreBtn").disabled = !photoLoaded; if (photoLoaded) autoCrop(); else say("Ready. Pick a photo to start."); }
     if (m.kind === "fail") say("The scorer couldn't start: " + m.error);
-    if (m.kind === "result" && waiting.has(m.id)) { waiting.get(m.id)(m); waiting.delete(m.id); }
+    if ((m.kind === "result" || m.kind === "found") && waiting.has(m.id)) { waiting.get(m.id)(m); waiting.delete(m.id); }
   };
   worker.onerror = () => say("The scorer couldn't start on this device.");
 } catch (e) { say("The scorer couldn't start on this device."); }
-function scorePixels(d) {
-  return new Promise((res) => { const id = nextId++; waiting.set(id, res); worker.postMessage({ id, buf: d.data.buffer, w: d.width, h: d.height }, [d.data.buffer]); });
+function ask(kind, d) {
+  return new Promise((res) => { const id = nextId++; waiting.set(id, res); worker.postMessage({ kind, id, buf: d.data.buffer, w: d.width, h: d.height }, [d.data.buffer]); });
 }
 
 // ---------- photo + crop box ----------
-let photoLoaded = false, imgBmp = null, crop = { x: .1, y: .1, w: .8, h: .8 };
+let photoLoaded = false, imgBmp = null, crop = { x: .1, y: .1, w: .8, h: .8 }, cropToken = 0;
 const photo = $("photo"), box = $("box"), stage = $("stage");
 function pick() { $("file").value = ""; $("file").click(); }
 $("pickBig").onclick = pick; $("pickAgain").onclick = pick;
@@ -170,13 +231,31 @@ $("file").onchange = async () => {
   const url = URL.createObjectURL(f);
   photo.onload = () => {
     photoLoaded = true; photo.hidden = false; $("pickBig").hidden = true; box.style.display = "block";
-    crop = { x: .08, y: .08, w: .84, h: .84 }; place();
+    crop = { x: .08, y: .08, w: .84, h: .84 }; place(); hint("");
     $("scoreBtn").disabled = !ready;
-    say(ready ? "Drag the box around the item, then tap Score this." : "Getting the scorer ready…");
+    if (ready) autoCrop(); else say("Getting the scorer ready…");
   };
   photo.src = url;
   imgBmp = f;
 };
+// Put the box around the item automatically. Plain backgrounds are found exactly; busier photos get a best guess you can adjust.
+async function autoCrop() {
+  const token = ++cropToken; say("Finding the item…");
+  try {
+    const bmp = await createImageBitmap(imgBmp), k = Math.min(1, 320 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
+    const ctx = c.getContext("2d", { willReadFrequently: true }); ctx.drawImage(bmp, 0, 0, c.width, c.height);
+    const r = await ask("find", ctx.getImageData(0, 0, c.width, c.height));
+    if (token !== cropToken) return;
+    if (r.error || !r.found) { say("Drag the box around the item, then tap Score this."); return; }
+    const b = r.found.box, pad = .025;
+    const x = Math.max(0, b.x - pad), y = Math.max(0, b.y - pad);
+    crop = { x, y, w: Math.min(1 - x, b.w + 2 * pad), h: Math.min(1 - y, b.h + 2 * pad) }; place();
+    say(r.found.how === "plain" ? "Box is on the item. Tap Score this." : "Box is on the item. Adjust it if it missed, then tap Score this.");
+    const tall = (b.h * bmp.height) / Math.max(1, b.w * bmp.width);
+    hint(r.found.how === "busy" && tall > 2.3 ? "This looks like a full outfit. To score one piece, drag the box to just that item." : "");
+  } catch (e) { if (token === cropToken) say("Drag the box around the item, then tap Score this."); }
+}
 function place() {
   const r = photo.getBoundingClientRect(), s = stage.getBoundingClientRect();
   Object.assign(box.style, { left: (r.left - s.left + crop.x * r.width) + "px", top: (r.top - s.top + crop.y * r.height) + "px", width: crop.w * r.width + "px", height: crop.h * r.height + "px" });
@@ -184,7 +263,7 @@ function place() {
 addEventListener("resize", () => photoLoaded && place());
 let drag = null;
 box.addEventListener("pointerdown", (e) => {
-  e.preventDefault(); box.setPointerCapture(e.pointerId);
+  e.preventDefault(); box.setPointerCapture(e.pointerId); cropToken++;
   drag = { c: e.target.dataset.c || "move", x0: e.clientX, y0: e.clientY, start: { ...crop } };
 });
 box.addEventListener("pointermove", (e) => {
@@ -201,14 +280,79 @@ box.addEventListener("pointermove", (e) => {
   crop = { x, y, w, h }; place();
 });
 const endDrag = () => (drag = null); box.addEventListener("pointerup", endDrag); box.addEventListener("pointercancel", endDrag);
-$("fullBtn").onclick = () => { if (!photoLoaded) return pick(); crop = { x: 0, y: 0, w: 1, h: 1 }; place(); };
+$("fullBtn").onclick = () => { if (!photoLoaded) return pick(); cropToken++; crop = { x: 0, y: 0, w: 1, h: 1 }; place(); hint(""); };
+
+// ---------- why: turn the scorer's measurements into plain reasons ----------
+const FACE = {
+  coloring: { good: "Colors sit well with your skin, hair and eyes", up: "Colors fight your natural coloring", down: "Colors fight your natural coloring" },
+  contrast: { good: "Light-to-dark contrast fits your coloring", up: "More contrast than your coloring carries", down: "Too low-contrast for your coloring" },
+  detail: { good: "Right amount of detail for you", up: "Busier than suits you", down: "Plainer than suits you" },
+  angularity: { good: "Line shapes echo your features", up: "Sharper, more angular lines than suit you", down: "Softer, rounder lines than suit you" },
+  orthogonal: { good: "Right amount of structure for you", up: "More boxy and rigid than suits you", down: "Less structured than suits you" }
+};
+const FAV = {
+  saturation: ["Color strength", "Bolder color than your favorites", "More muted than your favorites"],
+  brightness: ["Brightness", "Brighter than your favorites", "Darker than your favorites"],
+  contrast: ["Contrast", "More contrast than your favorites", "Less contrast than your favorites"],
+  warmth: ["Warmth", "Warmer than your favorites", "Fewer warm tones than your favorites"],
+  coolness: ["Cool tones", "Cooler than your favorites", "Fewer cool tones than your favorites"],
+  earthiness: ["Earthy tones", "Earthier than your favorites", "Less earthy than your favorites"],
+  accent_share: ["Pops of color", "More color pops than your favorites", "Fewer color pops than your favorites"],
+  busyness: ["Busyness", "Busier than your favorites", "Simpler than your favorites"]
+};
+function reasons(r) {
+  const good = [], bad = [];
+  if (r.parts) for (const k in FACE) {
+    const v = r.parts[k]; if (typeof v !== "number" || !isFinite(v)) continue;
+    if (k === "coloring" && Math.abs(v - .6) < .005) continue;          // mostly neutral colors: no color read
+    const dir = k === "coloring" ? 0 : Math.sign((r.metrics[k] ?? 0) - (r.targets[k] ?? 0));
+    if (v >= .75) good.push({ w: v, t: FACE[k].good });
+    else if (v < .45) bad.push({ w: v, t: dir >= 0 ? FACE[k].up : FACE[k].down });
+  }
+  if (r.favParts) {
+    const fs = Object.keys(FAV).filter((k) => r.favParts[k]).map((k) => ({ k, ...r.favParts[k] })).sort((a, b) => b.fit - a.fit);
+    const best = fs[0], worst = fs[fs.length - 1];
+    if (best && best.fit >= .9) good.push({ w: .7, t: FAV[best.k][0] + " like your favorites" });
+    if (worst && worst.fit < .35) bad.push({ w: worst.fit + .1, t: worst.dir > 0 ? FAV[worst.k][1] : FAV[worst.k][2] });
+  }
+  good.sort((a, b) => b.w - a.w); bad.sort((a, b) => a.w - b.w);
+  return { good: good.slice(0, 3).map((x) => x.t), bad: bad.slice(0, 2).map((x) => x.t) };
+}
+function whyHTML(w) {
+  if (!w || (!w.good.length && !w.bad.length)) return `<p style="margin:0;color:var(--muted)">Nothing stands out either way. It's a middle-of-the-road match.</p>`;
+  return (w.good.length ? `<div><span class="lab">What works</span><ul class="why good">${w.good.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>` : "")
+       + (w.bad.length ? `<div><span class="lab">Holding it back</span><ul class="why bad">${w.bad.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>` : "");
+}
+
+// ---------- categories ----------
+const CATS = ["Shoes", "Tops", "Bottoms", "Outerwear", "Accessories", "Outfits"];
+function guessCat(name) {
+  const n = String(name || "").toLowerCase().replace(/(short|long)[- ]?sleeve/g, "");
+  if (/outfit|\blook\b/.test(n)) return "Outfits";
+  if (/samba|spezial|gazelle|sneaker|shoe|loafer|boot|converse|all star|vans|jordan|dunk|new balance|birkenstock|sandal|clarks|mule|slide|moc/.test(n)) return "Shoes";
+  if (/belt|\bhat\b|\bcap\b|beanie|sunglass|glasses|watch|\bbag\b|tote|sock|scarf|wallet|necklace|\bring\b|chain/.test(n)) return "Accessories";
+  if (/jacket|coat|fleece|parka|bomber|puffer|vest|anorak|blazer|overshirt|shacket/.test(n)) return "Outerwear";
+  if (/pant|jean|jort|short|chino|trouser|cord|sweatpant|jogger/.test(n)) return "Bottoms";
+  if (/tee\b|t-shirt|shirt|polo|rugby|sweater|hoodie|henley|crew|knit|cardigan|\btop\b|tank|jersey|sweatshirt|pullover/.test(n)) return "Tops";
+  return "Other";
+}
+const catOf = (p) => p.cat || guessCat(p.name);
+function catChips(el, chosen, onPick) {
+  el.innerHTML = CATS.map((c) => `<button type="button" class="chip" data-cat="${c}" aria-pressed="${c === chosen}">${c}</button>`).join("");
+  el.onclick = (e) => { const b = e.target.closest("[data-cat]"); if (!b) return; onPick(b.dataset.cat); el.querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-pressed", x === b)); };
+}
 
 // ---------- scoring ----------
-let last = null;
+let last = null, saveCat = null, saveCatTouched = false;
 function verdict(s) { return s >= 85 ? "Top match" : s >= 80 ? "Strong match" : s >= 75 ? "Good match" : s >= 65 ? "So-so for you" : "Not your look"; }
+catChips($("saveCats"), null, (c) => { saveCat = c; saveCatTouched = true; });
+$("name").addEventListener("input", () => {
+  if (saveCatTouched) return; saveCat = guessCat($("name").value); if (saveCat === "Other") saveCat = null;
+  $("saveCats").querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-pressed", x.dataset.cat === saveCat));
+});
 $("scoreBtn").onclick = async () => {
   if (!photoLoaded || !ready) return;
-  say("Scoring…"); $("scoreBtn").disabled = true;
+  say("Scoring…"); $("scoreBtn").disabled = true; cropToken++;
   try {
     const bmp = await createImageBitmap(imgBmp);
     const sx = Math.round(crop.x * bmp.width), sy = Math.round(crop.y * bmp.height), sw = Math.max(40, Math.round(crop.w * bmp.width)), sh = Math.max(40, Math.round(crop.h * bmp.height));
@@ -217,72 +361,163 @@ $("scoreBtn").onclick = async () => {
     const t = document.createElement("canvas"); const k = 160 / Math.max(sw, sh); t.width = Math.round(sw * k); t.height = Math.round(sh * k);
     t.getContext("2d").drawImage(c, 0, 0, t.width, t.height);
     const thumb = t.toDataURL("image/jpeg", .82);
-    const r = await scorePixels(ctx.getImageData(0, 0, sw, sh));
-    if (r.error) { say("Couldn't score that photo: " + r.error); return; }
-    last = { s: r.s, f: r.f, v: r.v, top: r.top, thumb };
+    const r = await ask("score", ctx.getImageData(0, 0, sw, sh));
+    if (r.error || !isFinite(r.s)) { say("Couldn't score that photo" + (r.error ? ": " + r.error : ". Try a different crop.")); return; }
+    const why = reasons(r);
+    last = { s: r.s, f: r.f, v: r.v, top: r.top, thumb, why };
     $("result").style.display = "block";
     $("big").textContent = r.s.toFixed(1) + "%";
     $("verdict").textContent = verdict(r.s);
-    $("topline").textContent = `Top ${r.top}% of the 849 items it was tuned on`;
+    $("topline").textContent = `Top ${r.top}%`;
     $("fBar").style.width = Math.max(0, Math.min(100, r.f)) + "%"; $("fVal").textContent = Math.round(r.f);
     $("vBar").style.width = Math.max(0, Math.min(100, r.v)) + "%"; $("vVal").textContent = Math.round(r.v);
+    $("why").innerHTML = `<h3>Why</h3>` + whyHTML(why);
     $("saved").textContent = ""; $("saveBtn").disabled = false; $("saveBtn").textContent = "Save to My picks";
-    say("Done. Crop differently and score again to compare.");
+    say("Done. Adjust the box and score again to compare.");
     $("result").scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (e) { say("Couldn't read that photo. Try a screenshot instead."); }
   finally { $("scoreBtn").disabled = false; }
 };
 
 // ---------- My picks (saved on this phone) ----------
-let picks = [];
-const LKEY = "calebstyle.picks.v1";
+let picks = [], filter = "All";
+const LKEY = "calebstyle.picks.v1", BKEY = "calebstyle.lastBackup";
 const readLocal = () => { try { return JSON.parse(localStorage.getItem(LKEY) || "[]"); } catch { return []; } };
 const writeLocal = (arr) => { try { localStorage.setItem(LKEY, JSON.stringify(arr)); return true; } catch { return false; } };
+let REF = null; fetch("profile.json").then((r) => r.json()).then((p) => { REF = p.ref_scores; render(); }).catch(() => {});
+const topOf = (s, fallback) => { if (!REF) return fallback; let n = 0; for (const v of REF) if (v >= s) n++; return Math.max(1, Math.round((100 * n) / REF.length)); };
+const key = (n) => String(n || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+// Photos saved under the same name count as one item: the score is their average, so a second photo steadies it.
+function groups() {
+  const m = new Map();
+  for (const p of picks) {
+    const k = (p.name && p.name !== "Untitled item") ? key(p.name) : "id:" + p.id;
+    if (!m.has(k)) m.set(k, []); m.get(k).push(p);
+  }
+  return [...m.values()].map((ps) => {
+    ps.sort((a, b) => b.s - a.s);
+    const avg = (f) => ps.reduce((t, p) => t + Number(p[f] || 0), 0) / ps.length;
+    const s = Math.round(avg("s") * 10) / 10;
+    return { ps, id: ps[0].id, name: ps[0].name || "Untitled item", store: ps.find((p) => p.store)?.store || "", link: ps.find((p) => p.link)?.link || "",
+             cat: catOf(ps[0]), s, f: avg("f"), v: avg("v"), top: ps.length > 1 ? topOf(s, ps[0].top) : ps[0].top, thumb: ps[0].thumb, why: ps[0].why };
+  }).sort((a, b) => b.s - a.s);
+}
+const thumbSrc = (t) => (t && String(t).startsWith("data:image/") ? esc(t) : "");
+const fmtDate = (ms) => new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 function render() {
-  const arr = [...picks].sort((a, b) => b.s - a.s);
-  $("pickMeta").textContent = arr.length ? `${arr.length} saved, best match first.` : "Nothing saved yet. Score something and tap Save to My picks.";
-  $("list").innerHTML = arr.map((p, i) => {
-    const link = /^https:\/\//.test(p.link || "") ? `<a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.name || "Untitled item")}</a>` : esc(p.name || "Untitled item");
-    return `<div class="pk"><img src="${p.thumb && String(p.thumb).startsWith("data:image/") ? esc(p.thumb) : ""}" alt="">
-      <div><div class="t">#${i + 1} · ${link}</div><div class="s">${esc(p.store || "")}${p.store ? " · " : ""}face ${Math.round(p.f)} · favorites ${Math.round(p.v)} · top ${esc(p.top)}%</div></div>
-      <div><div class="p">${Number(p.s).toFixed(1)}%</div><button class="x" type="button" data-id="${esc(p.id)}">Remove</button></div></div>`;
+  const all = groups();
+  const counts = {}; all.forEach((g) => (counts[g.cat] = (counts[g.cat] || 0) + 1));
+  if (filter !== "All" && !counts[filter]) filter = "All";
+  const cats = [...CATS, "Other"].filter((c) => counts[c]);
+  $("filters").hidden = all.length < 2;
+  $("filters").innerHTML = ["All", ...cats].map((c) => `<button type="button" class="chip" data-f="${c}" aria-pressed="${c === filter}">${c}<span class="n">${c === "All" ? all.length : counts[c]}</span></button>`).join("");
+  const shown = filter === "All" ? all : all.filter((g) => g.cat === filter);
+  $("pickMeta").textContent = all.length ? `${picks.length} saved, best match first.` : "Nothing saved yet. Score something and tap Save to My picks.";
+  const lb = Number(localStorage.getItem(BKEY) || 0), stale = !lb || Date.now() - lb > 14 * 864e5;
+  $("sync").textContent = "Saved on this phone · " + (lb ? "backed up " + fmtDate(lb) : "not backed up yet");
+  $("sync").className = stale ? "old" : ""; $("sync").hidden = !all.length;
+  const nTop = shown.length >= 6 ? 5 : 0;
+  $("topWrap").hidden = !nTop;
+  $("top5").innerHTML = shown.slice(0, nTop).map((g, i) => `<button type="button" class="tp" data-g="${esc(g.id)}"><img src="${thumbSrc(g.thumb)}" alt=""><span class="r">#${i + 1}${g.ps.length > 1 ? " · " + g.ps.length + " photos" : ""}</span><span class="p">${g.s.toFixed(1)}%</span><span class="t">${esc(g.name)}</span></button>`).join("");
+  $("restHead").hidden = !nTop; $("restHead").textContent = filter === "All" ? "Everything else" : "More " + filter.toLowerCase();
+  $("list").innerHTML = shown.slice(nTop).map((g, j) => {
+    const i = j + nTop;
+    const link = /^https:\/\//.test(g.link) ? `<a href="${esc(g.link)}" target="_blank" rel="noopener">${esc(g.name)}</a>` : esc(g.name);
+    const extra = g.ps.length > 1 ? `${g.ps.length} photos (${g.ps[g.ps.length - 1].s.toFixed(1)} to ${g.ps[0].s.toFixed(1)}) · ` : "";
+    return `<div class="pk" data-g="${esc(g.id)}"><img src="${thumbSrc(g.thumb)}" alt="">
+      <div><div class="t">#${i + 1} · ${link}</div><div class="s">${esc(g.store)}${g.store ? " · " : ""}${extra}face ${Math.round(g.f)} · favorites ${Math.round(g.v)} · top ${esc(g.top)}%</div></div>
+      <div><div class="p">${g.s.toFixed(1)}%</div>${g.ps.length === 1 ? `<button class="x" type="button" data-id="${esc(g.id)}">Remove</button>` : ""}</div></div>`;
   }).join("");
 }
+$("filters").onclick = (e) => { const b = e.target.closest("[data-f]"); if (b) { filter = b.dataset.f; render(); } };
+// One-time safety copy: the first time this version opens, keep an untouched copy of your picks under a separate name.
+try { const SNAP = "calebstyle.picks.v1.before-update"; if (localStorage.getItem(SNAP) === null && localStorage.getItem(LKEY) !== null) localStorage.setItem(SNAP, localStorage.getItem(LKEY)); } catch {}
 picks = readLocal(); render();
-async function savePick(p) {
-  const arr = readLocal().filter((x) => x.id !== p.id); arr.push(p);
-  if (!writeLocal(arr)) throw new Error("phone storage is full");
-  picks = arr; render();
-}
+function saveAll(arr) { if (!writeLocal(arr)) throw new Error("phone storage is full"); picks = arr; render(); }
+async function savePick(p) { const arr = readLocal().filter((x) => x.id !== p.id); arr.push(p); saveAll(arr); }
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
 $("save").addEventListener("submit", async (e) => {
   e.preventDefault(); if (!last) return;
-  const p = { id: "p" + Date.now().toString(36), name: $("name").value.trim() || "Untitled item", store: $("store").value.trim(), link: $("link").value.trim(),
-              s: last.s, f: last.f, v: last.v, top: last.top, thumb: last.thumb, saved: Date.now() };
+  const name = $("name").value.trim();
+  if (!name) { $("saved").textContent = "Give it a name first."; $("name").focus(); return; }
+  const same = picks.find((x) => key(x.name) === key(name));
+  const p = { id: "p" + Date.now().toString(36), name: same ? same.name : name, cat: saveCat || (same && catOf(same)) || guessCat(name), store: $("store").value.trim(), link: $("link").value.trim(),
+              s: last.s, f: last.f, v: last.v, top: last.top, thumb: last.thumb, why: last.why, saved: Date.now() };
   $("saveBtn").disabled = true;
-  try { await savePick(p); $("saveBtn").textContent = "Saved ✓"; $("saved").textContent = "Added to My picks."; $("name").value = ""; $("link").value = ""; }
-  catch (err) { $("saveBtn").disabled = false; $("saved").textContent = "Couldn't save: " + (err.message || err); }
-});
-$("list").addEventListener("click", async (e) => {
-  const id = e.target.dataset && e.target.dataset.id; if (!id) return;
-  if (e.target.dataset.sure !== "1") { e.target.dataset.sure = "1"; e.target.textContent = "Tap again"; return; }
-  const arr = readLocal().filter((x) => x.id !== id); writeLocal(arr); picks = arr; render();
-});
-$("copyBtn").onclick = async () => {
-  const text = JSON.stringify({ app: "Caleb Style", kind: "my-picks", version: 1, picks });
-  try { await navigator.clipboard.writeText(text); $("copyBtn").textContent = "Copied ✓"; } catch { $("copyBtn").textContent = "Couldn't copy"; }
-  setTimeout(() => ($("copyBtn").textContent = "Copy backup"), 2500);
-};
-$("restoreBtn").onclick = () => ($("restoreBox").style.display = "grid");
-$("restoreGo").onclick = async () => {
   try {
-    const data = JSON.parse($("restoreText").value);
-    if (!data || data.kind !== "my-picks" || !Array.isArray(data.picks)) throw new Error("not a Caleb Style backup");
-    let n = 0; const have = new Set(picks.map((p) => p.id));
-    for (const p of data.picks) if (p && p.id && !have.has(p.id) && typeof p.s === "number") { await savePick(p); n++; }
-    $("restoreGo").textContent = `Restored ${n}`; $("restoreText").value = "";
-  } catch (err) { $("restoreGo").textContent = "Couldn't restore"; }
-  setTimeout(() => ($("restoreGo").textContent = "Restore"), 2500);
+    await savePick(p); $("saveBtn").textContent = "Saved ✓";
+    $("saved").textContent = same ? "Added as another photo of " + same.name + ". Its score is now the average." : "Added to My picks.";
+    $("name").value = ""; $("store").value = ""; $("link").value = ""; saveCatTouched = false; saveCat = null; catChips($("saveCats"), null, (c) => { saveCat = c; saveCatTouched = true; });
+  } catch (err) { $("saveBtn").disabled = false; $("saved").textContent = "Couldn't save: " + (err.message || err); }
+});
+
+// ---------- tap an item: rename, change category, see why, remove photos ----------
+function openSheet(gid) {
+  const g = groups().find((x) => x.id === gid || x.ps.some((p) => p.id === gid)); if (!g) return;
+  let cat = g.cat;
+  const f = $("sheetForm");
+  f.innerHTML = `<div class="hd"><img src="${thumbSrc(g.thumb)}" alt=""><div><div class="p">${g.s.toFixed(1)}%</div><div class="s">${verdict(g.s)} · top ${esc(g.top)}%${g.ps.length > 1 ? " · average of " + g.ps.length + " photos" : ""}</div></div></div>
+    <label for="eName">Name</label><input id="eName" value="${esc(g.name)}" autocomplete="off">
+    <div class="chips" id="eCats"></div>
+    <label for="eStore">Store</label><input id="eStore" value="${esc(g.store)}" placeholder="Optional" autocomplete="off">
+    <label for="eLink">Link</label><input id="eLink" value="${esc(g.link)}" placeholder="Optional" inputmode="url" autocomplete="off">
+    <h3>Why</h3>${g.why ? whyHTML(g.why) : `<p style="margin:0;color:var(--muted)">Saved before reasons existed. Score this item again to see why.</p>`}
+    <h3>${g.ps.length > 1 ? "Photos" : "Photo"}</h3><div class="photos">${g.ps.map((p) => `<div class="ph"><img src="${thumbSrc(p.thumb)}" alt=""><span>${Number(p.s).toFixed(1)}% · ${fmtDate(p.saved || Date.now())}</span><button type="button" data-rm="${esc(p.id)}">Remove</button></div>`).join("")}</div>
+    <div class="btns"><button type="button" class="soft" id="eClose">Close</button><button type="button" class="solid" id="eSave">Save changes</button></div>`;
+  catChips($("eCats"), cat, (c) => (cat = c));
+  $("eClose").onclick = () => $("sheet").close();
+  $("eSave").onclick = () => {
+    const name = $("eName").value.trim() || g.name, ids = new Set(g.ps.map((p) => p.id));
+    saveAll(readLocal().map((p) => ids.has(p.id) ? { ...p, name, cat, store: $("eStore").value.trim(), link: $("eLink").value.trim() } : p));
+    $("sheet").close();
+  };
+  f.querySelector(".photos").onclick = (e) => {
+    const b = e.target.closest("[data-rm]"); if (!b) return;
+    if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Tap again"; return; }
+    saveAll(readLocal().filter((p) => p.id !== b.dataset.rm));
+    if (g.ps.length > 1) openSheet(g.ps.find((p) => p.id !== b.dataset.rm).id); else $("sheet").close();
+  };
+  if (!$("sheet").open) $("sheet").showModal();
+}
+$("top5").onclick = (e) => { const b = e.target.closest("[data-g]"); if (b) openSheet(b.dataset.g); };
+$("list").addEventListener("click", async (e) => {
+  if (e.target.closest("a")) return;
+  const id = e.target.dataset && e.target.dataset.id;
+  if (id) {
+    if (e.target.dataset.sure !== "1") { e.target.dataset.sure = "1"; e.target.textContent = "Tap again"; return; }
+    saveAll(readLocal().filter((x) => x.id !== id)); return;
+  }
+  const row = e.target.closest("[data-g]"); if (row) openSheet(row.dataset.g);
+});
+
+// ---------- backup as a file ----------
+const flash = (el, t, back) => { el.textContent = t; setTimeout(() => (el.textContent = back), 2500); };
+$("saveFileBtn").onclick = async () => {
+  const text = JSON.stringify({ app: "Caleb Style", kind: "my-picks", version: 1, saved: Date.now(), picks });
+  const name = `Caleb Style backup ${new Date().toISOString().slice(0, 10)}.json`;
+  const file = new File([text], name, { type: "application/json" });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: "Caleb Style backup" });
+    else { const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+    localStorage.setItem(BKEY, String(Date.now())); render(); flash($("saveFileBtn"), "Saved ✓", "Save backup file");
+  } catch (err) { if (err && err.name !== "AbortError") flash($("saveFileBtn"), "Couldn't save", "Save backup file"); }
+};
+async function restoreText(text) {
+  const data = JSON.parse(text);
+  if (!data || data.kind !== "my-picks" || !Array.isArray(data.picks)) throw new Error("not a Caleb Style backup");
+  const have = new Set(picks.map((p) => p.id)), add = data.picks.filter((p) => p && p.id && !have.has(p.id) && typeof p.s === "number");
+  saveAll([...readLocal(), ...add]); return add.length;
+}
+$("restoreBtn").onclick = () => { $("restoreFile").value = ""; $("restoreFile").click(); };
+$("restoreFile").onchange = async () => {
+  const f = $("restoreFile").files[0]; if (!f) return;
+  try { const n = await restoreText(await f.text()); flash($("restoreBtn"), `Restored ${n}`, "Restore backup"); }
+  catch { flash($("restoreBtn"), "Not a backup file", "Restore backup"); }
+};
+$("pasteLink").onclick = () => ($("restoreBox").style.display = "grid");
+$("restoreGo").onclick = async () => {
+  try { const n = await restoreText($("restoreText").value); $("restoreText").value = ""; flash($("restoreGo"), `Restored ${n}`, "Restore"); }
+  catch { flash($("restoreGo"), "Couldn't restore", "Restore"); }
 };
 }
 </script>
