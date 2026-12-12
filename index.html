@@ -169,6 +169,26 @@ details.more[open]{display:grid;gap:10px}
 .sheet{border:0;padding:0;margin:auto auto 0;width:100%;max-width:640px;max-height:92vh;border-radius:28px 28px 0 0;background:#FAF8F3;color:var(--ink);box-shadow:0 -10px 40px rgba(31,51,84,.25)}
 .sheet::backdrop{background:rgba(27,42,68,.4)}
 .sheet form{display:grid;gap:12px;padding:20px 18px 0}
+.sheet.compact form{gap:10px;padding-top:16px}
+.sheet .hd:focus{outline:none}
+.sheet.compact .hd{grid-template-columns:84px minmax(0,1fr)}
+.sheet.compact .hd img{width:84px;height:84px}
+.sheet.compact .hd .p{font-size:40px}
+.sheet .meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sel{position:relative;display:inline-flex}
+.sel select{appearance:none;-webkit-appearance:none;font:inherit;font-size:16px;font-weight:500;color:var(--cream);background:var(--plum);border:0;border-radius:999px;min-height:40px;padding:0 34px 0 16px}
+.sel::after{content:"▾";position:absolute;right:14px;top:50%;transform:translateY(-52%);color:var(--cream);pointer-events:none;font-size:14px}
+.sheet details.more summary{font-size:16px}
+.sheet.compact h3{font-size:22px}
+.sheet.compact .why li{font-size:16px}
+.sheet.compact .why{gap:3px}
+.phs{display:flex;gap:10px}
+.phs figure{margin:0;position:relative;display:grid;gap:2px;justify-items:center;font-size:13px;color:var(--muted)}
+.phs{margin-left:auto}
+.phs img{width:44px;height:44px;object-fit:contain;background:#fff;border-radius:12px;cursor:zoom-in}
+.phs button{position:absolute;top:-8px;right:-8px;min-height:0;width:24px;height:24px;padding:0;border-radius:50%;background:#fff;color:#B0605A;font-size:15px;line-height:1;box-shadow:0 1px 4px rgba(31,51,84,.25)}
+.sheet .foot.three{grid-template-columns:auto 1fr 1fr}
+.sheet .rm{background:transparent;color:#B0605A;padding:0 10px}
 .sheet .foot{position:sticky;bottom:0;z-index:1;margin:4px -18px 0;padding:14px 18px calc(env(safe-area-inset-bottom) + 16px);background:linear-gradient(rgba(250,248,243,0),#FAF8F3 26%)}
 .sheet .hd{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:center}
 .sheet .hd img{width:96px;height:96px;object-fit:contain;background:#fff;border-radius:16px}
@@ -500,15 +520,19 @@ function openSheet(gid) {
   const g = groups().find((x) => x.id === gid || x.ps.some((p) => p.id === gid)); if (!g) return;
   let cat = g.cat;
   const f = $("sheetForm");
-  f.innerHTML = `<div class="hd"><img id="eImg" src="${thumbSrc(g.thumb)}" alt="Open full screen"${g.hd ? ` data-hd="${esc(g.hdId)}"` : ""}><div><div class="p">${g.s.toFixed(1)}%</div><div class="s">${verdict(g.s)} · top ${esc(g.top)}%${g.ps.length > 1 ? " · average of " + g.ps.length + " photos" : ""}</div></div></div>
-    <label for="eName">Name</label><input id="eName" value="${esc(g.name)}" autocomplete="off">
-    <div class="chips" id="eCats"></div>
-    <label for="eStore">Store</label><input id="eStore" value="${esc(g.store)}" placeholder="Optional" autocomplete="off">
-    <label for="eLink">Link</label><input id="eLink" value="${esc(g.link)}" placeholder="Optional" inputmode="url" autocomplete="off">
-    <h3>Why</h3>${g.why ? whyHTML(g.why) : `<p style="margin:0;color:var(--muted)">Saved before reasons existed. Score this item again to see why.</p>`}
-    <h3>${g.ps.length > 1 ? "Photos" : "Photo"}</h3><div class="photos">${g.ps.map((p) => `<div class="ph"><img src="${thumbSrc(p.thumb)}" alt=""${p.hd ? ` data-hd="${esc(p.id)}"` : ""} data-view="${esc(p.id)}"><span>${Number(p.s).toFixed(1)}% · ${fmtDate(p.saved || Date.now())}</span><button type="button" data-rm="${esc(p.id)}">Remove</button></div>`).join("")}</div>
-    <div class="btns foot"><button type="button" class="soft" id="eClose">Close</button><button type="button" class="solid" id="eSave">Save changes</button></div>`;
-  catChips($("eCats"), cat, (c) => (cat = c));
+  const opts = [...CATS, ...(CATS.includes(cat) ? [] : [cat])].map((c) => `<option${c === cat ? " selected" : ""}>${esc(c)}</option>`).join("");
+  const many = g.ps.length > 1;
+  f.innerHTML = `<div class="hd" tabindex="-1" autofocus><img id="eImg" src="${thumbSrc(g.thumb)}" alt="Open full screen"${g.hd ? ` data-hd="${esc(g.hdId)}"` : ""}><div><div class="p">${g.s.toFixed(1)}%</div><div class="s">${verdict(g.s)} · top ${esc(g.top)}%${many ? " · average of " + g.ps.length + " photos" : ""}</div></div></div>
+    <input id="eName" value="${esc(g.name)}" placeholder="Name" aria-label="Name" autocomplete="off">
+    <div class="meta"><label class="sel"><select id="eCat" aria-label="Category">${opts}</select></label>${many ? `<div class="phs">${g.ps.map((p) => `<figure><img src="${thumbSrc(p.thumb)}" alt="${Number(p.s).toFixed(1)}%"${p.hd ? ` data-hd="${esc(p.id)}"` : ""} data-view="${esc(p.id)}"><button type="button" data-rm="${esc(p.id)}" aria-label="Remove this photo">×</button></figure>`).join("")}</div>` : ""}</div>
+    <details class="more"><summary>${g.store || g.link ? esc([g.store, g.link ? "link saved" : ""].filter(Boolean).join(" · ")) : "Store and link"}</summary>
+      <input id="eStore" value="${esc(g.store)}" placeholder="Store (optional)" aria-label="Store" autocomplete="off">
+      <input id="eLink" value="${esc(g.link)}" placeholder="Link (optional)" aria-label="Link" inputmode="url" autocomplete="off">
+    </details>
+    <h3>Why</h3>${g.why ? whyHTML(g.why) : `<p class="note" style="margin:0;color:var(--muted);font-size:16px">Saved before reasons existed. Score this item again to see why.</p>`}
+    <div class="btns foot three"><button type="button" class="rm" id="eRemove">Remove</button><button type="button" class="soft" id="eClose">Close</button><button type="button" class="solid" id="eSave">Save</button></div>`;
+  $("sheet").classList.add("compact");
+  $("eCat").onchange = () => (cat = $("eCat").value);
   sharpen(f);
   $("eImg").onclick = () => view(g.hd ? g.hdId : null, g.thumb);
   f.querySelectorAll("[data-view]").forEach((im) => (im.onclick = () => view(im.dataset.hd || null, im.src)));
@@ -518,13 +542,20 @@ function openSheet(gid) {
     saveAll(readLocal().map((p) => ids.has(p.id) ? { ...p, name, cat, store: $("eStore").value.trim(), link: $("eLink").value.trim() } : p));
     $("sheet").close();
   };
-  f.querySelector(".photos").onclick = (e) => {
+  $("eRemove").onclick = (e) => {
+    const b = e.currentTarget;
+    if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = many ? "Remove all?" : "Tap again"; return; }
+    const ids = new Set(g.ps.map((p) => p.id)); saveAll(readLocal().filter((p) => !ids.has(p.id))); $("sheet").close();
+  };
+  const phs = f.querySelector(".phs");
+  if (phs) phs.onclick = (e) => {
     const b = e.target.closest("[data-rm]"); if (!b) return;
-    if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Tap again"; return; }
+    if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "?"; return; }
     saveAll(readLocal().filter((p) => p.id !== b.dataset.rm));
-    if (g.ps.length > 1) openSheet(g.ps.find((p) => p.id !== b.dataset.rm).id); else $("sheet").close();
+    openSheet(g.ps.find((p) => p.id !== b.dataset.rm).id);
   };
   if (!$("sheet").open) $("sheet").showModal();
+  f.querySelector(".hd").focus({ preventScroll: true });   // open with nothing selected, so the keyboard stays down until you tap a box
 }
 $("viewer").addEventListener("close", () => { if (!$("sheet").open) $("viewImg").removeAttribute("src"); });
 $("list").addEventListener("click", async (e) => {
@@ -622,7 +653,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 if (SYNC) syncSoon(300);
 
 function openSync() {
-  const f = $("sheetForm");
+  const f = $("sheetForm"); $("sheet").classList.remove("compact");
   f.innerHTML = `<h3>Sync</h3>
     ${SYNC ? `<p class="note">Connected. Picks save on this phone and to your Google Sheet, so they're safe if this app is ever deleted.</p>
       ${syncErr ? `<p class="note err">Last try: ${esc(syncErr)}</p>` : ""}
