@@ -137,9 +137,14 @@ details.more[open]{display:grid;gap:10px}
 <style>
 #picks h2{font-size:44px}
 #pickMeta{color:var(--muted);font-size:16px;margin:4px 0 10px}
-#sync{display:inline-flex;align-items:center;gap:8px;font-size:15px;color:var(--plum);background:rgba(255,255,255,.6);border-radius:999px;padding:6px 12px;box-shadow:inset 0 0 0 1px var(--line);margin-bottom:14px}
+#sync{display:inline-flex;align-items:center;gap:8px;min-height:36px;font-weight:400;font-size:15px;color:var(--plum);background:rgba(255,255,255,.6);border-radius:999px;padding:6px 12px;box-shadow:inset 0 0 0 1px var(--line);margin-bottom:14px}
 #sync::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--dusk)}
 #sync.old::before{background:#C9874B}
+#sync::after{content:"›";opacity:.5;margin-left:2px}
+#sync.busy::before{animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.25}}
+.sheet .note{margin:0;color:var(--muted);font-size:15px}
+.sheet .err{color:#B0605A}
 #filters{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;margin:0 -2px 8px;scrollbar-width:none}
 #filters::-webkit-scrollbar{display:none}
 #filters .chip{flex:none}
@@ -183,7 +188,7 @@ details.more[open]{display:grid;gap:10px}
 <section class="card" id="picks">
   <h2>My <em>picks</em></h2>
   <div id="pickMeta">Your saved items, best match first.</div>
-  <div id="sync"></div>
+  <button type="button" id="sync"></button>
   <div id="filters" role="toolbar" aria-label="Filter picks"></div>
   <div id="topWrap" hidden><h3>Top <em>picks</em></h3><div id="top5"></div></div>
   <div id="restHead" hidden></div>
@@ -208,7 +213,7 @@ const hint = (t) => { $("hint").textContent = t || ""; $("hint").hidden = !t; };
 let ready = false, nextId = 1; const waiting = new Map();
 let worker = null;
 try {
-  worker = new Worker("worker.js?v=4");
+  worker = new Worker("worker.js?v=5");
   worker.onmessage = (e) => {
     const m = e.data;
     if (m.kind === "ready") { ready = true; $("scoreBtn").disabled = !photoLoaded; if (photoLoaded) autoCrop(); else say("Ready. Pick a photo to start."); }
@@ -382,6 +387,12 @@ $("scoreBtn").onclick = async () => {
 // ---------- My picks (saved on this phone) ----------
 let picks = [], filter = "All";
 const LKEY = "calebstyle.picks.v1", BKEY = "calebstyle.lastBackup";
+const SKEY = "calebstyle.sync", STATE = "calebstyle.syncState";
+let SYNC = null; try { SYNC = JSON.parse(localStorage.getItem(SKEY) || "null"); } catch {}
+let dirty = new Set(), removed = new Set(), known = new Set(), lastSync = 0, syncing = false, syncErr = "", timer = null;
+try { const st = JSON.parse(localStorage.getItem(STATE) || "{}"); dirty = new Set(st.dirty || []); removed = new Set(st.removed || []); known = new Set(st.known || []); lastSync = st.lastSync || 0; } catch {}
+function keepSyncState() { try { localStorage.setItem(STATE, JSON.stringify({ dirty: [...dirty], removed: [...removed], known: [...known], lastSync })); } catch {} }
+const fmtTime = (ms) => new Date(ms).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 const readLocal = () => { try { return JSON.parse(localStorage.getItem(LKEY) || "[]"); } catch { return []; } };
 const writeLocal = (arr) => { try { localStorage.setItem(LKEY, JSON.stringify(arr)); return true; } catch { return false; } };
 let REF = null; fetch("profile.json").then((r) => r.json()).then((p) => { REF = p.ref_scores; render(); }).catch(() => {});
@@ -413,9 +424,7 @@ function render() {
   $("filters").innerHTML = ["All", ...cats].map((c) => `<button type="button" class="chip" data-f="${c}" aria-pressed="${c === filter}">${c}<span class="n">${c === "All" ? all.length : counts[c]}</span></button>`).join("");
   const shown = filter === "All" ? all : all.filter((g) => g.cat === filter);
   $("pickMeta").textContent = all.length ? `${picks.length} saved, best match first.` : "Nothing saved yet. Score something and tap Save to My picks.";
-  const lb = Number(localStorage.getItem(BKEY) || 0), stale = !lb || Date.now() - lb > 14 * 864e5;
-  $("sync").textContent = "Saved on this phone · " + (lb ? "backed up " + fmtDate(lb) : "not backed up yet");
-  $("sync").className = stale ? "old" : ""; $("sync").hidden = !all.length;
+  syncLabel(); $("sync").hidden = !all.length && !SYNC;
   const nTop = shown.length >= 6 ? 5 : 0;
   $("topWrap").hidden = !nTop;
   $("top5").innerHTML = shown.slice(0, nTop).map((g, i) => `<button type="button" class="tp" data-g="${esc(g.id)}"><img src="${thumbSrc(g.thumb)}" alt=""><span class="r">#${i + 1}${g.ps.length > 1 ? " · " + g.ps.length + " photos" : ""}</span><span class="p">${g.s.toFixed(1)}%</span><span class="t">${esc(g.name)}</span></button>`).join("");
@@ -433,7 +442,15 @@ $("filters").onclick = (e) => { const b = e.target.closest("[data-f]"); if (b) {
 // One-time safety copy: the first time this version opens, keep an untouched copy of your picks under a separate name.
 try { const SNAP = "calebstyle.picks.v1.before-update"; if (localStorage.getItem(SNAP) === null && localStorage.getItem(LKEY) !== null) localStorage.setItem(SNAP, localStorage.getItem(LKEY)); } catch {}
 picks = readLocal(); render();
-function saveAll(arr) { if (!writeLocal(arr)) throw new Error("phone storage is full"); picks = arr; render(); }
+function saveAll(arr) {
+  const before = new Map(picks.map((p) => [p.id, p])), now = Date.now(), strip = ({ updated, ...rest }) => JSON.stringify(rest);
+  arr = arr.map((p) => { const b = before.get(p.id); return !b || strip(b) !== strip(p) ? { ...p, updated: now } : p; });
+  if (!writeLocal(arr)) throw new Error("phone storage is full");
+  const after = new Set(arr.map((p) => p.id));
+  for (const p of arr) { const b = before.get(p.id); if (!b || b.updated !== p.updated) dirty.add(p.id); }
+  for (const id of before.keys()) if (!after.has(id)) { removed.add(id); dirty.delete(id); }
+  keepSyncState(); picks = arr; render(); syncSoon();
+}
 async function savePick(p) { const arr = readLocal().filter((x) => x.id !== p.id); arr.push(p); saveAll(arr); }
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
 $("save").addEventListener("submit", async (e) => {
@@ -489,6 +506,98 @@ $("list").addEventListener("click", async (e) => {
   }
   const row = e.target.closest("[data-g]"); if (row) openSheet(row.dataset.g);
 });
+
+// ---------- sync with a Google Sheet (the phone keeps its own copy, so the app still works offline) ----------
+function syncLabel() {
+  const el = $("sync"); el.classList.remove("old", "busy");
+  if (SYNC) {
+    if (syncing) { el.textContent = "Syncing with Google Sheet…"; el.classList.add("busy"); }
+    else if (syncErr) { el.textContent = "Sheet sync paused · " + syncErr; el.classList.add("old"); }
+    else el.textContent = lastSync ? "Synced to Google Sheet · " + (Date.now() - lastSync < 864e5 ? fmtTime(lastSync) : fmtDate(lastSync)) : "Connected to Google Sheet";
+    return;
+  }
+  const lb = Number(localStorage.getItem(BKEY) || 0);
+  el.textContent = "Saved on this phone · " + (lb ? "backed up " + fmtDate(lb) : "not backed up yet");
+  if (!lb || Date.now() - lb > 14 * 864e5) el.classList.add("old");
+}
+function syncSoon(ms) { if (!SYNC) return; clearTimeout(timer); timer = setTimeout(syncNow, ms ?? 800); }
+async function api(method, body) {
+  const url = SYNC.url + (method === "GET" ? (SYNC.url.includes("?") ? "&" : "?") + "key=" + encodeURIComponent(SYNC.key) : "");
+  const res = await fetch(url, method === "GET" ? { cache: "no-store" } : { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ key: SYNC.key, ...body }) });
+  const out = await res.json().catch(() => { throw new Error("the sheet didn't answer"); });
+  if (!out.ok) throw new Error(out.error || "the sheet said no");
+  return out;
+}
+async function push() {
+  const byId = new Map(readLocal().map((p) => [p.id, p]));
+  const up = [...dirty].map((id) => byId.get(id)).filter(Boolean), rm = [...removed];
+  if (!up.length && !rm.length) return;
+  for (let i = 0; i < up.length || (i === 0 && rm.length); i += 25) {   // small batches so a big first upload doesn't time out
+    await api("POST", { upsert: up.slice(i, i + 25), remove: i === 0 ? rm : [] });
+    up.slice(i, i + 25).forEach((p) => { dirty.delete(p.id); known.add(p.id); });
+    if (i === 0) rm.forEach((id) => { removed.delete(id); known.delete(id); });
+    keepSyncState();
+  }
+}
+async function syncNow() {
+  if (!SYNC || syncing) return;
+  if (!navigator.onLine) { syncErr = "offline, will retry"; syncLabel(); return; }
+  syncing = true; syncErr = ""; syncLabel();
+  try {
+    await push();
+    const remote = (await api("GET")).picks || [];
+    const local = readLocal(), lm = new Map(local.map((p) => [p.id, p])), rm = new Map(remote.map((p) => [p.id, p]));
+    const merged = [];
+    for (const p of local) {
+      const r = rm.get(p.id), lt = p.updated || p.saved || 0;
+      if (r) { const rt = r.updated || r.saved || 0; merged.push(rt > lt ? { ...p, ...r, thumb: r.thumb || p.thumb, why: r.why || p.why } : p); if (lt > rt) dirty.add(p.id); }
+      else if (known.has(p.id)) known.delete(p.id);             // deleted in the sheet: drop it here too
+      else { merged.push(p); dirty.add(p.id); }                 // new on this phone: send it up
+    }
+    for (const r of remote) if (!lm.has(r.id) && !removed.has(r.id)) merged.push(r);   // added from somewhere else
+    remote.forEach((r) => known.add(r.id));
+    writeLocal(merged); picks = merged;
+    await push();
+    lastSync = Date.now(); keepSyncState();
+  } catch (e) { syncErr = /fetch|network|load/i.test(String(e.message)) ? "can't reach the sheet, will retry" : String(e.message || e); }
+  finally { syncing = false; render(); }
+}
+addEventListener("online", () => syncSoon(0));
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && Date.now() - lastSync > 60000) syncSoon(0); });
+if (SYNC) syncSoon(300);
+
+function openSync() {
+  const f = $("sheetForm");
+  f.innerHTML = `<h3>Sync</h3>
+    ${SYNC ? `<p class="note">Connected. Picks save on this phone and to your Google Sheet, so they're safe if this app is ever deleted.</p>
+      ${syncErr ? `<p class="note err">Last try: ${esc(syncErr)}</p>` : ""}
+      <div class="btns"><button type="button" class="soft" id="sDisc">Disconnect</button><button type="button" class="solid" id="sNow">Sync now</button></div>`
+    : `<p class="note">Connect your Caleb Style picks sheet so every pick also saves to Google Drive.</p>
+      <label for="sUrl">Web app URL</label><input id="sUrl" placeholder="https://script.google.com/macros/s/…/exec" inputmode="url" autocomplete="off">
+      <label for="sKey">Key</label><input id="sKey" placeholder="From the setup steps" autocomplete="off">
+      <p class="note" id="sMsg"></p>
+      <button type="button" class="solid" id="sGo">Connect</button>`}
+    <h3>Backup file</h3><p class="note">A file copy of your picks you can keep anywhere.</p>
+    <div class="btns"><button type="button" class="soft" id="sSave">Save backup file</button><button type="button" class="soft" id="sClose">Close</button></div>`;
+  $("sClose").onclick = () => $("sheet").close();
+  $("sSave").onclick = () => $("saveFileBtn").click();
+  if (SYNC) {
+    $("sNow").onclick = async () => { $("sNow").textContent = "Syncing…"; await syncNow(); openSync(); };
+    $("sDisc").onclick = (e) => {
+      if (e.target.dataset.sure !== "1") { e.target.dataset.sure = "1"; e.target.textContent = "Tap again"; return; }
+      SYNC = null; localStorage.removeItem(SKEY); known.clear(); dirty.clear(); removed.clear(); keepSyncState(); render(); openSync();
+    };
+  } else $("sGo").onclick = async () => {
+    const url = $("sUrl").value.trim(), key = $("sKey").value.trim();
+    if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(url) || !key) { $("sMsg").textContent = "Paste the web app URL and the key."; return; }
+    $("sGo").textContent = "Connecting…"; SYNC = { url, key };
+    try { await api("GET"); } catch (e) { SYNC = null; $("sGo").textContent = "Connect"; $("sMsg").textContent = "Couldn't connect: " + (e.message || e); return; }
+    localStorage.setItem(SKEY, JSON.stringify(SYNC)); known.clear(); readLocal().forEach((p) => dirty.add(p.id)); keepSyncState();
+    await syncNow(); openSync();
+  };
+  if (!$("sheet").open) $("sheet").showModal();
+}
+$("sync").onclick = openSync;
 
 // ---------- backup as a file ----------
 const flash = (el, t, back) => { el.textContent = t; setTimeout(() => (el.textContent = back), 2500); };
