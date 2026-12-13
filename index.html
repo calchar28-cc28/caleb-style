@@ -25,12 +25,10 @@
 html{background:var(--cream);overflow-x:hidden;overscroll-behavior-x:none;touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 body{margin:0;color:var(--ink);font:18px/1.45 var(--sans);overflow-x:clip;overscroll-behavior-x:none;-webkit-tap-highlight-color:transparent}
 /* the sunset sits behind everything and stays put while you scroll */
-/* soft color clouds shaped from Caleb's face: upright ovals at his 1.65 length-to-width ratio, brow-line bands crossing nose lines (his T); all of it moves together with the scroll */
+/* soft color clouds shaped from Caleb's face (upright ovals at his 1.65 length-to-width ratio, his brow-and-nose T), painted small and stretched so every edge melts into the next; the whole strip moves with the scroll */
 #sky{position:fixed;inset:0;z-index:-2;overflow:hidden;background:#F3EEE3}
-#strip{position:absolute;left:0;right:0;top:0;height:400vh;height:400lvh;will-change:transform;background:linear-gradient(180deg,#F3EEE3 0%,#E4E6DD 16%,#A9BEB8 34%,#2E5059 54%,#1A2B3A 74%,#121A2C 100%)}
-.blob{position:absolute;width:var(--w);height:var(--h);left:calc(var(--x) - var(--w) / 2);top:calc(var(--y) - var(--h) / 2)}
-.blob i{display:block;width:100%;height:100%;animation:breathe var(--t,26s) ease-in-out infinite alternate;animation-delay:var(--d,0s)}
-@keyframes breathe{from{transform:scale(1)}to{transform:scale(1.06)}}
+#strip{position:absolute;left:0;right:0;top:0;height:400vh;height:400lvh;will-change:transform}
+#bgc{display:block;width:100%;height:100%}
 #grain{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.42;mix-blend-mode:overlay;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .15 0 0 0 0 .2 0 0 0 0 .3 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 h1,h2{font-family:var(--serif);font-weight:400;line-height:1;margin:0;color:var(--plum)}
@@ -49,7 +47,7 @@ main{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 52px)
 </style>
 </head>
 <body>
-<div id="sky"><div id="strip"><div class="blob" style="--x:82vw;--y:16vh;--w:80vw;--h:132vw"><i style="--t:24s;--d:-0s;background:radial-gradient(closest-side,rgba(43,92,153,0.82),rgba(43,92,153,0.45) 42%,rgba(43,92,153,0) 76%)"></i></div><div class="blob" style="--x:50vw;--y:50vh;--w:160vw;--h:44vw"><i style="--t:27s;--d:-2s;background:radial-gradient(closest-side,rgba(159,182,178,0.55),rgba(159,182,178,0.30) 42%,rgba(159,182,178,0) 76%)"></i></div><div class="blob" style="--x:58vw;--y:74vh;--w:36vw;--h:84vw"><i style="--t:30s;--d:-4s;background:radial-gradient(closest-side,rgba(159,190,178,0.45),rgba(159,190,178,0.25) 42%,rgba(159,190,178,0) 76%)"></i></div><div class="blob" style="--x:8vw;--y:80vh;--w:70vw;--h:116vw"><i style="--t:33s;--d:-6s;background:radial-gradient(closest-side,rgba(159,182,178,0.7),rgba(159,182,178,0.39) 42%,rgba(159,182,178,0) 76%)"></i></div><div class="blob" style="--x:28vw;--y:128vh;--w:86vw;--h:142vw"><i style="--t:36s;--d:-8s;background:radial-gradient(closest-side,rgba(61,107,179,0.7),rgba(61,107,179,0.39) 42%,rgba(61,107,179,0) 76%)"></i></div><div class="blob" style="--x:50vw;--y:168vh;--w:165vw;--h:44vw"><i style="--t:24s;--d:-10s;background:radial-gradient(closest-side,rgba(31,94,99,0.6),rgba(31,94,99,0.33) 42%,rgba(31,94,99,0) 76%)"></i></div><div class="blob" style="--x:46vw;--y:196vh;--w:36vw;--h:86vw"><i style="--t:27s;--d:-12s;background:radial-gradient(closest-side,rgba(159,190,178,0.4),rgba(159,190,178,0.22) 42%,rgba(159,190,178,0) 76%)"></i></div><div class="blob" style="--x:88vw;--y:205vh;--w:82vw;--h:135vw"><i style="--t:30s;--d:-14s;background:radial-gradient(closest-side,rgba(47,74,53,0.7),rgba(47,74,53,0.39) 42%,rgba(47,74,53,0) 76%)"></i></div><div class="blob" style="--x:38vw;--y:250vh;--w:92vw;--h:152vw"><i style="--t:33s;--d:-16s;background:radial-gradient(closest-side,rgba(159,190,178,0.5),rgba(159,190,178,0.28) 42%,rgba(159,190,178,0) 76%)"></i></div><div class="blob" style="--x:50vw;--y:285vh;--w:165vw;--h:44vw"><i style="--t:36s;--d:-18s;background:radial-gradient(closest-side,rgba(43,92,153,0.5),rgba(43,92,153,0.28) 42%,rgba(43,92,153,0) 76%)"></i></div><div class="blob" style="--x:56vw;--y:312vh;--w:36vw;--h:82vw"><i style="--t:24s;--d:-20s;background:radial-gradient(closest-side,rgba(159,190,178,0.32),rgba(159,190,178,0.18) 42%,rgba(159,190,178,0) 76%)"></i></div><div class="blob" style="--x:14vw;--y:335vh;--w:70vw;--h:116vw"><i style="--t:27s;--d:-22s;background:radial-gradient(closest-side,rgba(154,74,58,0.34),rgba(154,74,58,0.19) 42%,rgba(154,74,58,0) 76%)"></i></div><div class="blob" style="--x:72vw;--y:372vh;--w:96vw;--h:158vw"><i style="--t:30s;--d:-24s;background:radial-gradient(closest-side,rgba(31,78,140,0.6),rgba(31,78,140,0.33) 42%,rgba(31,78,140,0) 76%)"></i></div></div></div></div><div id="grain"></div>
+<div id="sky"><div id="strip"><canvas id="bgc" aria-hidden="true"></canvas></div></div></div></div><div id="grain"></div>
 <main>
 
 <style>
@@ -888,6 +886,60 @@ for (const ev of ["gesturestart", "gesturechange", "gestureend"]) document.addEv
 document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 </script>
 <script>
+// Paint the background: soft clouds drawn on a tiny canvas, then smoothed up in two steps so every edge melts. Shapes keep Caleb's face proportions
+// (upright ovals at his 1.65 length-to-width ratio, his brow-and-nose T), tilted a little, with trailing wisps and long ribbons so it all flows together.
+(() => {
+  const c = document.getElementById("bgc"), R = 1.65;
+  // [x vw, y vh, width vw, height vw, color, strength, tilt degrees]
+  const S = [
+    [85, 14, 110, 110 * R, "43,92,153", .7, 12],       // sapphire face-oval, top right
+    [50, 50, 190, 60, "159,182,178", .42, -6],         // brow line
+    [56, 76, 50, 110, "159,190,178", .32, 4],          // nose line under it
+    [5, 82, 100, 100 * R, "159,182,178", .55, -10],    // teal mist
+    [25, 130, 115, 115 * R, "61,107,179", .58, 14],    // lighter sapphire
+    [50, 170, 200, 60, "31,94,99", .48, 5],            // brow line, deep teal
+    [46, 198, 50, 110, "159,190,178", .28, -4],        // nose line
+    [92, 208, 110, 110 * R, "47,74,53", .58, -12],     // forest green
+    [38, 252, 120, 120 * R, "159,190,178", .4, 8],     // glowing sage
+    [50, 288, 200, 56, "43,92,153", .4, -5],           // brow line, sapphire
+    [56, 315, 48, 104, "159,190,178", .24, 6],         // nose line
+    [10, 338, 95, 95 * R, "154,74,58", .28, 10],       // a little brick warmth
+    [72, 374, 125, 125 * R, "31,78,140", .55, -8],     // sapphire at the bottom
+  ];
+  // long diagonal ribbons that link the colors together
+  const ribbons = [
+    [55, 30, 230, 68, "61,107,179", 0.24, -24], [45, 105, 240, 72, "159,182,178", 0.24, 20], [50, 150, 240, 64, "43,92,153", 0.22, -18],
+    [50, 232, 240, 68, "47,74,53", 0.24, 22], [50, 300, 240, 60, "159,190,178", 0.16, -20], [50, 356, 240, 68, "43,92,153", 0.24, 18],
+  ];
+  const cloud = (x, W, vw, vh, cx, cy, w, h, rgb, a, tilt) => {
+    const rw = (w / 100) * W / 2, rh = (h / 100) * W / 2;
+    x.save(); x.translate((cx / 100) * W, (cy * vh / 100) * W / vw); x.rotate(tilt * Math.PI / 180); x.scale(1, rh / rw);
+    const r = x.createRadialGradient(0, 0, 0, 0, 0, rw);
+    [[0, 1], [.3, .72], [.6, .3], [.85, .07], [1, 0]].forEach(([o, k]) => r.addColorStop(o, `rgba(${rgb},${(a * k).toFixed(3)})`));
+    x.fillStyle = r; x.beginPath(); x.arc(0, 0, rw, 0, Math.PI * 2); x.fill(); x.restore();
+  };
+  const draw = () => {
+    const vw = innerWidth || 390, vh = innerHeight || 844, W = 96, H = Math.max(1, Math.round(W * c.parentElement.offsetHeight / vw));
+    const t = document.createElement("canvas"); t.width = W; t.height = H; const x = t.getContext("2d");
+    const g = x.createLinearGradient(0, 0, 0, H);
+    [[0, "#F3EEE3"], [.16, "#E4E6DD"], [.34, "#A9BEB8"], [.54, "#2E5059"], [.74, "#1A2B3A"], [1, "#121A2C"]].forEach(([o, col]) => g.addColorStop(o, col));
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    for (const r of ribbons) cloud(x, W, vw, vh, ...r);
+    for (const [cx, cy, w, h, rgb, a, tilt] of S) {
+      cloud(x, W, vw, vh, cx, cy, w, h, rgb, a, tilt);
+      // two soft wisps trailing off each shape, so it reads as flowing rather than a clean oval
+      cloud(x, W, vw, vh, cx + w * .22, cy - h * .12, w * .62, h * .55, rgb, a * .55, tilt + 22);
+      cloud(x, W, vw, vh, cx - w * .2, cy + h * .14, w * .55, h * .5, rgb, a * .45, tilt - 18);
+    }
+    // smooth it up in two steps (96 to 192 to 288 wide), which blends far better than one big stretch
+    let src = t;
+    for (const k of [2, 3]) {
+      const u = k === 3 ? c : document.createElement("canvas"); u.width = W * k; u.height = H * k;
+      const ux = u.getContext("2d"); ux.imageSmoothingEnabled = true; ux.imageSmoothingQuality = "high"; ux.drawImage(src, 0, 0, u.width, u.height); src = u;
+    }
+  };
+  draw(); addEventListener("resize", draw);
+})();
 // Scroll the palette: the whole color strip slides with the page as one piece, so colors deepen going down and lighten coming back up.
 (() => {
   const strip = document.getElementById("strip"); let queued = false;
