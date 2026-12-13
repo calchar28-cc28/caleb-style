@@ -11,6 +11,7 @@ rep('<link rel="apple-touch-icon" href="icon-180.png?v=3">\n<link rel="icon" hre
 rep('<meta name="apple-mobile-web-app-title" content="Caleb Style">', '<meta name="apple-mobile-web-app-title" content="Style">')
 rep('<meta name="theme-color" content="#1F4E8C">', '''<meta name="theme-color" content="#1F4E8C">
 <script src="themes.js?v=1"></script>
+<script src="prior.js?v=1"></script>
 <script>(() => { const t = window.THEME.t; document.documentElement.style.background = t.intro; const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t.intro; })();</script>''')
 s = s.replace('url(fonts/', 'url(../fonts/')
 # ---- theme colors instead of Caleb's fixed ones ----
@@ -30,7 +31,8 @@ rep('if (m.kind === "ready") { ready = true;', 'if (m.kind === "ready") { worker
 rep('} catch (e) { say("The scorer couldn\'t start on this device."); }', '} catch (e) { if (window.FRIEND.profile) say("The scorer couldn\'t start on this device."); }')
 # ---- no reference catalog for friends, so no "top %" ----
 rep('let REF = null; fetch("profile.json").then((r) => r.json()).then((p) => { REF = p.ref_scores; render(); }).catch(() => {});', 'let REF = null;')
-rep('  $("topline").textContent = `Top ${r.top}%`;', '  $("topline").textContent = r.top ? `Top ${r.top}%` : "";')
+rep('  $("topline").textContent = `Top ${r.top}%`;', '  $("topline").textContent = r.top ? `Top ${r.top}%` + (window.friendEarly && window.friendEarly() ? " · early read, sharpens as you score more" : "") : "";')
+rep('    const why = reasons(r);', '    const why = reasons(r);\n    if (window.friendTop) { r.top = window.friendTop(r.s); window.friendRecord(r.s); }   // top %: against everything they have scored')
 rep('favorites ${Math.round(g.v)} · top ${esc(g.top)}%</div>', 'favorites ${Math.round(g.v)}${g.top ? " · top " + esc(g.top) + "%" : ""}</div>')
 rep('${verdict(g.s)} · top ${esc(g.top)}%', '${verdict(g.s)}${g.top ? " · top " + esc(g.top) + "%" : ""}')
 # ---- backups named for the friend ----
@@ -96,6 +98,7 @@ rep('<script>\n// The welcome screen', '''<script>
 document.getElementById("who").textContent = window.FRIEND.name || "Your";
 document.getElementById("introL").textContent = window.FRIEND_INITIAL || "S";
 </script>
+<script src="palette.js?v=3"></script>
 <script src="setup.js?v=1"></script>
 <script>if (!window.FRIEND.profile) window.FriendSetup.start();</script>
 <script>

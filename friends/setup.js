@@ -61,7 +61,7 @@
     .then(() => Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri("models"), faceapi.nets.faceLandmark68Net.loadFromUri("models")])));
 
   // ---------- state ----------
-  const st = { name: (window.FRIEND && window.FRIEND.name) || "", selfie: null, P: null, taps: {}, favs: [] };
+  const st = { name: (window.FRIEND && window.FRIEND.name) || "", selfie: null, P: null, shots: [], taps: {}, favs: [] };
   const root = $("setup");
   const view = (html) => { root.innerHTML = `<div class="su">${html}</div>`; root.scrollTop = 0; scrollTo(0, 0); };
   const saveName = (n) => {
@@ -117,12 +117,30 @@
         const px = pixels(img, 900);
         const det = await faceapi.detectSingleFace(px.canvas, new faceapi.TinyFaceDetectorOptions({ inputSize: 512, scoreThreshold: 0.35 })).withFaceLandmarks();
         if (!det) return stepSelfie("Couldn't find a face in that photo. Try one that's straight on, in good light.");
-        st.P = det.landmarks.positions.map((p) => [p.x, p.y]); st.selfie = px; st.taps = {};
-        stepTaps(0);
+        const P = det.landmarks.positions.map((p) => [p.x, p.y]);
+        if (!st.shots.length) { st.P = P; st.selfie = px; st.taps = {}; }   // the first selfie is used for the color taps
+        st.shots.push(P); stepMore();
       } catch (e) { stepSelfie("Something went wrong reading that photo: " + (e.message || e)); }
     };
     $("suCam").onclick = () => { $("suFile").value = ""; $("suFile").click(); }; $("suLib").onclick = () => { $("suFile2").value = ""; $("suFile2").click(); };
     $("suFile").onchange = () => onFile($("suFile").files[0]); $("suFile2").onchange = () => onFile($("suFile2").files[0]);
+  }
+  // more selfies average out the small wobble in any one photo
+  function stepMore() {
+    const n = st.shots.length;
+    view(`<p class="kick">Step 1 of 3</p><h2>Got <em>it</em></h2>
+      <p class="lead">${n === 1 ? "Your face is measured. For a steadier read, add one or two more selfies (taken the same way). The measurements are averaged." : n + " selfies measured and averaged." + (n < 3 ? " You can add one more." : "")}</p>
+      <div class="row2"><button class="soft" id="suMoreBtn" type="button" ${n >= 3 ? "disabled" : ""}>Add another</button><button class="solid" id="suOn" type="button">Continue</button></div>
+      <input id="suFile3" type="file" accept="image/*" capture="user" hidden><p class="note" id="suMsg"></p>`);
+    $("suOn").onclick = () => stepTaps(0);
+    $("suMoreBtn").onclick = () => { $("suFile3").value = ""; $("suFile3").click(); };
+    $("suFile3").onchange = async () => {
+      const f = $("suFile3").files[0]; if (!f) return; $("suMsg").textContent = "Finding your face…";
+      try { const img = await loadImg(f), px = pixels(img, 900); const det = await faceapi.detectSingleFace(px.canvas, new faceapi.TinyFaceDetectorOptions({ inputSize: 512, scoreThreshold: 0.35 })).withFaceLandmarks();
+        if (!det) { $("suMsg").textContent = "Couldn't find a face in that one. Try another, or continue."; return; }
+        st.shots.push(det.landmarks.positions.map((p) => [p.x, p.y])); stepMore();
+      } catch (e) { $("suMsg").textContent = "Couldn't read that photo."; }
+    };
   }
   const TAPS = [
     { k: "skin", title: "Tap your <em>skin</em>", tip: "Tap a clear spot on your cheek, away from shadows and shine." },
@@ -144,7 +162,7 @@
     const place = () => { const im = $("suImg"); if (!im) return; const k = im.clientWidth / s.canvas.width; Object.assign($("suDot").style, { left: cur[0] * k + "px", top: cur[1] * k + "px" }); };
     $("suImg").onload = place; addEventListener("resize", place, { once: true });
     $("suBox").onclick = (e) => { const r = $("suImg").getBoundingClientRect(), k = s.canvas.width / r.width; cur = [(e.clientX - r.left) * k, (e.clientY - r.top) * k]; place(); };
-    $("suBack").onclick = () => (i ? stepTaps(i - 1) : stepSelfie());
+    $("suBack").onclick = () => (i ? stepTaps(i - 1) : stepMore());
     $("suNext").onclick = () => { st.taps[T.k] = cur; i < 2 ? stepTaps(i + 1) : stepFavs(); };
   }
   function stepFavs(err) {
@@ -168,7 +186,9 @@
   async function build() {
     view(`<h2>Building your <em>profile</em></h2><p class="lead" id="suProg">Measuring your face…</p><div class="spin"></div>`);
     try {
-      const P = st.P, s = st.selfie, raw = shapeMeasures(P), his = calibrate(raw);
+      const P = st.P, s = st.selfie, raw = shapeMeasures(P);
+      const each = st.shots.map((Q) => calibrate(shapeMeasures(Q))), his = {};
+      for (const k in each[0]) his[k] = each.reduce((a, m) => a + m[k], 0) / each.length;   // average across selfies
       const d = (a, b) => Math.hypot(P[a][0] - P[b][0], P[a][1] - P[b][1]), k = d(1, 15) / 300, R = (r) => Math.max(2, Math.round(r * k));
       const mid = (a, b) => [(P[a][0] + P[b][0]) / 2, (P[a][1] + P[b][1]) / 2];
       const pts = [[...st.taps.skin, R(18)], [...P[19], R(10)], [...P[24], R(10)], [...st.taps.hair, R(14)], [...st.taps.eye, R(6)], [P[8][0], P[8][1] - 15 * k, R(16)], [...mid(48, 33), R(10)], [...mid(14, 35), R(18)]];
@@ -186,13 +206,14 @@
       const fav = {};
       for (const key of Object.keys(feats[0])) { const v = feats.map((f) => f[key]), m = v.reduce((a, b) => a + b, 0) / v.length; const sd = Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length); fav[key] = { mean: m, spread: Math.max(sd, 0.03) }; }
       const pick = FT.pickTheme({ skin, hair, eye });
-      const profile = { name: st.name, version: 1, made: Date.now(), theme: pick.key, read: pick, weights: WEIGHTS, metric_ranges: METRIC_RANGES, face_levels: levels, coloring_lab: coloring, fav_profile: fav, measures: his, raw_measures: raw, words: faceWords(his) };
+      let palette = null; try { palette = window.FriendPalette ? window.FriendPalette.build({ skin, hair, eye }) : null; } catch {}   // exact palette; the families are the fallback
+      const profile = { name: st.name, version: 1, made: Date.now(), theme: pick.key, palette, read: pick, selfies: st.shots.length, weights: WEIGHTS, metric_ranges: METRIC_RANGES, face_levels: levels, coloring_lab: coloring, fav_profile: fav, measures: his, raw_measures: raw, words: faceWords(his) };
       localStorage.setItem("friendstyle.profile", JSON.stringify(profile));
       done(profile);
     } catch (e) { stepFavs("Couldn't build your profile: " + (e.message || e)); }
   }
   function done(p) {
-    FT.apply(p.theme, p.name); const T = window.THEME;
+    FT.apply(p.palette || p.theme, p.name); const T = window.THEME;
     const sw = (list) => list.map(([n, h]) => `<div class="sw"><span style="background:${h}"></span>${esc(n)}</div>`).join("");
     view(`<h1>${esc(p.name)} <em>Style</em></h1><p class="lead">You're all set. Here's what it read.</p>
       <div class="card su-card"><h3>Your <em>colors</em>: ${esc(T.label.toLowerCase())}</h3><p class="note">${esc(T.why)}</p>

@@ -68,11 +68,11 @@
   }
   const initials = (name) => { const n = String(name || "").trim(); return n ? n[0].toUpperCase() : "S"; };
   function apply(theme, name) {
-    const T = THEMES[theme] || THEMES["deep-warm"], r = document.documentElement.style, t = T.t;
+    const T = (theme && typeof theme === "object" && theme.t) ? theme : (THEMES[theme] || THEMES["deep-warm"]), r = document.documentElement.style, t = T.t;
     r.setProperty("--cream", t.cream); r.setProperty("--plum", t.plum); r.setProperty("--ink", t.ink); r.setProperty("--muted", t.muted);
     r.setProperty("--coral", t.coral); r.setProperty("--dusk", t.dusk); r.setProperty("--good", t.good); r.setProperty("--bad", t.bad);
     r.setProperty("--intro", t.intro); r.setProperty("--gc", t.glow); r.setProperty("--line", `rgba(${t.line},.16)`);
-    window.THEME = T; window.THEME_KEY = theme;
+    window.THEME = T; window.THEME_KEY = typeof theme === "string" ? theme : (T.exact ? "exact" : "deep-warm");
     if (name) {
       document.title = `${name} Style`;
       const m = document.querySelector('meta[name="apple-mobile-web-app-title"]'); if (m) m.content = `${name} Style`;
@@ -86,6 +86,6 @@
   if (profile && profile.name) name = profile.name;
   try { if (!profile && !name) name = localStorage.getItem("friendstyle.name") || ""; } catch {}
   window.FRIEND = { name, profile };
-  apply(profile ? profile.theme : "deep-warm", name);
+  apply(profile ? (profile.palette || profile.theme) : "deep-warm", name);
   window.FriendThemes = { THEMES, pickTheme, apply, initials };
 })();

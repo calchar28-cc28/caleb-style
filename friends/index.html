@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#1F4E8C">
 <script src="themes.js?v=1"></script>
+<script src="prior.js?v=1"></script>
 <script>(() => { const t = window.THEME.t; document.documentElement.style.background = t.intro; const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t.intro; })();</script>
 <style>
 @font-face{font-family:"Instrument Serif";src:url(../fonts/instrument-serif-latin-400-normal.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
@@ -521,7 +522,7 @@ function reveal(r, why, tok) {
   const res = $("result"), big = $("big"), fb = $("fBar"), vb = $("vBar"), sb = $("sBar"), top = r.s >= 85;
   const fw = Math.max(0, Math.min(100, r.f)) + "%", vw = Math.max(0, Math.min(100, r.v)) + "%", final = r.s.toFixed(1) + "%";
   $("verdict").textContent = verdict(r.s); $("verdict").classList.toggle("gold", top);
-  $("topline").textContent = r.top ? `Top ${r.top}%` : "";
+  $("topline").textContent = r.top ? `Top ${r.top}%` + (window.friendEarly && window.friendEarly() ? " · early read, sharpens as you score more" : "") : "";
   const rk = rankLine(r.s); $("rank").innerHTML = rk; $("rank").hidden = !rk;
   $("fVal").textContent = Math.round(r.f); $("vVal").textContent = Math.round(r.v);
   $("why").innerHTML = `<h3>Why</h3>` + whyHTML(why);
@@ -594,6 +595,7 @@ $("scoreBtn").onclick = async () => {
     const r = await scoring;
     if (r.error || !isFinite(r.s)) { failPanel(tok); say("Couldn't score that photo" + (r.error ? ": " + r.error : ". Try a different crop.")); return; }
     const why = reasons(r);
+    if (window.friendTop) { r.top = window.friendTop(r.s); window.friendRecord(r.s); }   // top %: against everything they have scored
     last = { s: r.s, f: r.f, v: r.v, top: r.top, thumb, why, hd };
     $("saved").textContent = ""; $("saveBtn").disabled = false; $("saveBtn").textContent = "Save to My picks";
     say("Done. Adjust the box and score again to compare.");
@@ -902,6 +904,7 @@ $("restoreGo").onclick = async () => {
 document.getElementById("who").textContent = window.FRIEND.name || "Your";
 document.getElementById("introL").textContent = window.FRIEND_INITIAL || "S";
 </script>
+<script src="palette.js?v=3"></script>
 <script src="setup.js?v=1"></script>
 <script>if (!window.FRIEND.profile) window.FriendSetup.start();</script>
 <script>
