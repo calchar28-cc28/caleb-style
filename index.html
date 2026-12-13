@@ -87,7 +87,12 @@ main{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 52px)
 <style>
 #result .rs{padding:20px 18px 0}
 #result .row:focus{outline:none}
-#result #save{padding:0}
+#result #save{padding:0;margin:0;display:block}
+#result .fields{display:grid;gap:10px;margin-top:18px}
+/* while the number counts, the panel is short so the photo stays in view above it; the details grow in after */
+#result.counting .grow{height:0;overflow:hidden}
+#result::backdrop{transition:background .4s ease}
+#result.counting::backdrop{background:transparent}
 #result #saved:empty{display:none}
 #result .row{display:flex;align-items:baseline;gap:6px 20px;flex-wrap:wrap}
 #big{font-family:var(--serif);font-size:84px;line-height:.9;color:var(--plum)}
@@ -97,7 +102,7 @@ main{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 52px)
 /* score reveal: number counts up, then the verdict and rank slide in */
 #big{white-space:nowrap}
 /* reveal order: only the number shows while it counts, then each piece comes in below it, top to bottom */
-.rv{transition:opacity .4s ease,transform .4s ease;transition-delay:calc(var(--i,0) * 110ms + 120ms)}
+.rv{transition:opacity .4s ease,transform .4s ease;transition-delay:calc(var(--i,0) * 90ms + 40ms)}
 #result.counting .rv{opacity:0;transform:translateY(10px);transition-delay:0s}
 #result.reset .rv,#result.reset #big{transition:none!important}
 #big{transform-origin:left 70%;will-change:transform}
@@ -144,12 +149,13 @@ details.more[open]{display:grid;gap:10px}
 <dialog class="sheet" id="result" aria-live="polite"><div class="rs">
   <div class="row" tabindex="-1" autofocus><div id="big"></div><div id="verdict" class="rv" style="--i:0"></div></div>
   <div id="scoreBar" aria-hidden="true"><b id="sBar"></b></div>
+  <form id="save" novalidate><div class="grow">
   <div id="topline" class="rv" style="--i:1"></div>
   <div id="rank" class="rv" style="--i:1" hidden></div>
   <div class="bar rv" style="--i:2"><span>Face fit</span><i><b id="fBar"></b></i><span id="fVal"></span></div>
   <div class="bar rv" style="--i:2"><span>Favorites</span><i><b id="vBar"></b></i><span id="vVal"></span></div>
   <div id="why" class="rv" style="--i:3"></div>
-  <form id="save" novalidate>
+  <div class="fields">
     <input id="name" class="rv" style="--i:4" placeholder="Name it (e.g. Samba OG Aurora Ink)" autocomplete="off" enterkeyhint="done">
     <div class="chips rv" id="saveCats" style="--i:4"></div>
     <details class="more rv" style="--i:4"><summary>Store and link</summary>
@@ -157,6 +163,7 @@ details.more[open]{display:grid;gap:10px}
       <input id="link" placeholder="Link to the product (optional)" inputmode="url" autocomplete="off">
     </details>
     <div id="saved"></div>
+  </div></div>
     <div class="btns foot"><button type="button" class="soft" id="rClose">Close</button><button id="saveBtn" class="solid" type="submit">Save to My picks</button></div>
   </form>
 </div></dialog>
@@ -421,6 +428,7 @@ function rankLine(s) {
 function reveal(r, why) {
   const tok = ++revealTok, res = $("result"), big = $("big"), fb = $("fBar"), vb = $("vBar"), sb = $("sBar");
   const fw = Math.max(0, Math.min(100, r.f)) + "%", vw = Math.max(0, Math.min(100, r.v)) + "%", final = r.s.toFixed(1) + "%";
+  const g0 = res.querySelector(".grow"); g0.getAnimations().forEach((x) => x.cancel()); g0.style.height = g0.style.overflow = "";
   res.classList.remove("glow", "rare"); big.classList.remove("shine", "pop"); big.style.width = ""; big.style.transform = "";
   // hide the verdict, rank and top % instantly (no fade-out flicker) before swapping in the new ones
   if (!calm.matches) { res.classList.add("reset", "counting"); void res.offsetWidth; res.classList.remove("reset"); }
@@ -455,7 +463,13 @@ function reveal(r, why) {
       if (k < 1) return requestAnimationFrame(step);
       // landed: pop the number, then bring in everything else top to bottom
       big.style.width = ""; big.style.transform = ""; big.classList.add("pop"); sb.style.width = final; sb.style.setProperty("--ga", "0"); sb.classList.add("land"); tap();
+      const grow = res.querySelector(".grow"), h = grow.scrollHeight;
+      grow.style.overflow = "hidden"; grow.style.height = "0px";
       res.classList.remove("counting");
+      try {
+        const a = grow.animate([{ height: "0px" }, { height: h + "px" }], { duration: 480, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" });
+        a.onfinish = () => { grow.style.height = ""; grow.style.overflow = ""; a.cancel(); };
+      } catch { grow.style.height = ""; grow.style.overflow = ""; }
       setTimeout(() => { if (tok === revealTok) { fb.style.width = fw; vb.style.width = vw; } }, 380);   // bars fill as they appear
       if (top) {   // Top match: shine and panel glow after the pop. 90+ is rare (2 of 849), so it pulses twice.
         setTimeout(tap, 140);
