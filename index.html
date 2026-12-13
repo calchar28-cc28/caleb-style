@@ -102,6 +102,10 @@ main{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 52px)
 #result.reset .rv,#result.reset #big{transition:none!important}
 #big{transform-origin:left 70%;will-change:transform}
 #result.counting #big{text-shadow:0 0 var(--gb,0px) rgba(143,180,218,var(--ga,0))}
+#scoreBar{height:12px;border-radius:99px;background:rgba(31,51,84,.1);margin:12px 0 6px}
+#scoreBar b{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--coral),var(--dusk));box-shadow:0 0 var(--gb,0px) rgba(143,180,218,var(--ga,0))}
+#scoreBar b.land{animation:barLand .7s ease-out}
+@keyframes barLand{0%{box-shadow:0 0 22px rgba(143,180,218,.9);filter:brightness(1.25)}100%{box-shadow:0 0 0 rgba(143,180,218,0);filter:none}}
 #big.pop{animation:pop .55s cubic-bezier(.2,.9,.3,1.3)}
 @keyframes pop{0%{transform:scale(1);text-shadow:0 0 34px rgba(143,180,218,.9)}35%{transform:scale(1.09);text-shadow:0 0 42px rgba(143,180,218,.95)}100%{transform:scale(1);text-shadow:0 0 0 rgba(143,180,218,0)}}
 #rank{margin-top:10px;font-size:16px;line-height:1.3;color:var(--plum);background:rgba(255,255,255,.62);border-radius:14px;padding:9px 12px;box-shadow:inset 0 0 0 1px var(--line)}
@@ -139,6 +143,7 @@ details.more[open]{display:grid;gap:10px}
 </style>
 <dialog class="sheet" id="result" aria-live="polite"><div class="rs">
   <div class="row" tabindex="-1" autofocus><div id="big"></div><div id="verdict" class="rv" style="--i:0"></div></div>
+  <div id="scoreBar" aria-hidden="true"><b id="sBar"></b></div>
   <div id="topline" class="rv" style="--i:1"></div>
   <div id="rank" class="rv" style="--i:1" hidden></div>
   <div class="bar rv" style="--i:2"><span>Face fit</span><i><b id="fBar"></b></i><span id="fVal"></span></div>
@@ -414,7 +419,7 @@ function rankLine(s) {
   return `Would land at <b>#${above + 1}</b> of ${n} · beats ${esc(beat.name)} (${beat.s.toFixed(1)}%)`;
 }
 function reveal(r, why) {
-  const tok = ++revealTok, res = $("result"), big = $("big"), fb = $("fBar"), vb = $("vBar");
+  const tok = ++revealTok, res = $("result"), big = $("big"), fb = $("fBar"), vb = $("vBar"), sb = $("sBar");
   const fw = Math.max(0, Math.min(100, r.f)) + "%", vw = Math.max(0, Math.min(100, r.v)) + "%", final = r.s.toFixed(1) + "%";
   res.classList.remove("glow", "rare"); big.classList.remove("shine", "pop"); big.style.width = ""; big.style.transform = "";
   // hide the verdict, rank and top % instantly (no fade-out flicker) before swapping in the new ones
@@ -428,10 +433,10 @@ function reveal(r, why) {
   // the score slides up in a panel over the photo, so the page itself never scrolls or moves
   if (!res.open) res.showModal();
   res.scrollTop = 0; res.querySelector(".row").focus({ preventScroll: true });   // nothing selected, so the keyboard stays down
-  if (calm.matches) { fb.style.width = fw; vb.style.width = vw; return; }
+  if (calm.matches) { fb.style.width = fw; vb.style.width = vw; sb.style.width = final; return; }
   // lock the number's width to the final score, so counting up never shifts the layout
   big.style.width = Math.ceil(big.getBoundingClientRect().width) + "px"; big.textContent = "0.0%"; big.style.transform = "scale(.78)";
-  fb.style.transition = vb.style.transition = "none"; fb.style.width = vb.style.width = "0%"; void fb.offsetWidth;
+  fb.style.transition = vb.style.transition = "none"; fb.style.width = vb.style.width = "0%"; sb.classList.remove("land"); sb.style.width = "0%"; void fb.offsetWidth;
   fb.style.transition = vb.style.transition = "";
   try { res.animate([{ transform: "translateY(100%)" }, { transform: "translateY(0)" }], { duration: 320, easing: "cubic-bezier(.2,.8,.2,1)" }); } catch {}
   setTimeout(count, 380);   // slide up first, then count, so only one thing moves at a time
@@ -445,9 +450,11 @@ function reveal(r, why) {
       big.textContent = k < 1 ? (r.s * e).toFixed(1) + "%" : final;
       big.style.transform = `scale(${(.78 + .22 * e).toFixed(4)})`;
       big.style.setProperty("--gb", (8 + 26 * e).toFixed(1) + "px"); big.style.setProperty("--ga", (glowMax * e).toFixed(3));
+      sb.style.width = (r.s * e).toFixed(2) + "%";   // the bar grows right alongside the number
+      sb.style.setProperty("--gb", (4 + 14 * e).toFixed(1) + "px"); sb.style.setProperty("--ga", (glowMax * e).toFixed(3));
       if (k < 1) return requestAnimationFrame(step);
       // landed: pop the number, then bring in everything else top to bottom
-      big.style.width = ""; big.style.transform = ""; big.classList.add("pop"); tap();
+      big.style.width = ""; big.style.transform = ""; big.classList.add("pop"); sb.style.width = final; sb.style.setProperty("--ga", "0"); sb.classList.add("land"); tap();
       res.classList.remove("counting");
       setTimeout(() => { if (tok === revealTok) { fb.style.width = fw; vb.style.width = vw; } }, 380);   // bars fill as they appear
       if (top) {   // Top match: shine and panel glow after the pop. 90+ is rare (2 of 849), so it pulses twice.
