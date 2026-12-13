@@ -89,16 +89,21 @@ main{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 52px)
 #result .row:focus{outline:none}
 #result #save{padding:0}
 #result #saved:empty{display:none}
-#result .row{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+#result .row{display:flex;align-items:baseline;gap:6px 20px;flex-wrap:wrap}
 #big{font-family:var(--serif);font-size:84px;line-height:.9;color:var(--plum)}
 #verdict{font-family:var(--serif);font-style:italic;font-size:30px;line-height:1.05;color:var(--plum)}
 #topline{color:var(--muted);font-size:16px;margin-top:6px}
 #big{font-variant-numeric:tabular-nums}
 /* score reveal: number counts up, then the verdict and rank slide in */
 #big{white-space:nowrap}
-#verdict,#rank,#topline{transition:opacity .45s ease,transform .45s ease}
-#result.counting #verdict,#result.counting #rank,#result.counting #topline{opacity:0;transform:translateY(6px)}
-#result.reset #verdict,#result.reset #rank,#result.reset #topline{transition:none}
+/* reveal order: only the number shows while it counts, then each piece comes in below it, top to bottom */
+.rv{transition:opacity .4s ease,transform .4s ease;transition-delay:calc(var(--i,0) * 110ms + 120ms)}
+#result.counting .rv{opacity:0;transform:translateY(10px);transition-delay:0s}
+#result.reset .rv,#result.reset #big{transition:none!important}
+#big{transform-origin:left 70%;will-change:transform}
+#result.counting #big{text-shadow:0 0 var(--gb,0px) rgba(143,180,218,var(--ga,0))}
+#big.pop{animation:pop .55s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes pop{0%{transform:scale(1);text-shadow:0 0 34px rgba(143,180,218,.9)}35%{transform:scale(1.09);text-shadow:0 0 42px rgba(143,180,218,.95)}100%{transform:scale(1);text-shadow:0 0 0 rgba(143,180,218,0)}}
 #rank{margin-top:10px;font-size:16px;line-height:1.3;color:var(--plum);background:rgba(255,255,255,.62);border-radius:14px;padding:9px 12px;box-shadow:inset 0 0 0 1px var(--line)}
 #rank b{font-weight:700}
 #result.glow{animation:glow 1.5s ease-out}
@@ -133,16 +138,16 @@ details.more[open]{display:grid;gap:10px}
 #saved{color:var(--muted);font-size:15px;min-height:20px;text-align:center}
 </style>
 <dialog class="sheet" id="result" aria-live="polite"><div class="rs">
-  <div class="row" tabindex="-1" autofocus><div id="big"></div><div id="verdict"></div></div>
-  <div id="topline"></div>
-  <div id="rank" hidden></div>
-  <div class="bar"><span>Face fit</span><i><b id="fBar"></b></i><span id="fVal"></span></div>
-  <div class="bar"><span>Favorites</span><i><b id="vBar"></b></i><span id="vVal"></span></div>
-  <div id="why"></div>
+  <div class="row" tabindex="-1" autofocus><div id="big"></div><div id="verdict" class="rv" style="--i:0"></div></div>
+  <div id="topline" class="rv" style="--i:1"></div>
+  <div id="rank" class="rv" style="--i:1" hidden></div>
+  <div class="bar rv" style="--i:2"><span>Face fit</span><i><b id="fBar"></b></i><span id="fVal"></span></div>
+  <div class="bar rv" style="--i:2"><span>Favorites</span><i><b id="vBar"></b></i><span id="vVal"></span></div>
+  <div id="why" class="rv" style="--i:3"></div>
   <form id="save" novalidate>
-    <input id="name" placeholder="Name it (e.g. Samba OG Aurora Ink)" autocomplete="off" enterkeyhint="done">
-    <div class="chips" id="saveCats"></div>
-    <details class="more"><summary>Store and link</summary>
+    <input id="name" class="rv" style="--i:4" placeholder="Name it (e.g. Samba OG Aurora Ink)" autocomplete="off" enterkeyhint="done">
+    <div class="chips rv" id="saveCats" style="--i:4"></div>
+    <details class="more rv" style="--i:4"><summary>Store and link</summary>
       <input id="store" placeholder="Store (optional)" autocomplete="off">
       <input id="link" placeholder="Link to the product (optional)" inputmode="url" autocomplete="off">
     </details>
@@ -411,7 +416,7 @@ function rankLine(s) {
 function reveal(r, why) {
   const tok = ++revealTok, res = $("result"), big = $("big"), fb = $("fBar"), vb = $("vBar");
   const fw = Math.max(0, Math.min(100, r.f)) + "%", vw = Math.max(0, Math.min(100, r.v)) + "%", final = r.s.toFixed(1) + "%";
-  res.classList.remove("glow", "rare"); big.classList.remove("shine"); big.style.width = "";
+  res.classList.remove("glow", "rare"); big.classList.remove("shine", "pop"); big.style.width = ""; big.style.transform = "";
   // hide the verdict, rank and top % instantly (no fade-out flicker) before swapping in the new ones
   if (!calm.matches) { res.classList.add("reset", "counting"); void res.offsetWidth; res.classList.remove("reset"); }
   $("verdict").textContent = verdict(r.s);
@@ -425,24 +430,29 @@ function reveal(r, why) {
   res.scrollTop = 0; res.querySelector(".row").focus({ preventScroll: true });   // nothing selected, so the keyboard stays down
   if (calm.matches) { fb.style.width = fw; vb.style.width = vw; return; }
   // lock the number's width to the final score, so counting up never shifts the layout
-  big.style.width = Math.ceil(big.getBoundingClientRect().width) + "px"; big.textContent = "0.0%";
+  big.style.width = Math.ceil(big.getBoundingClientRect().width) + "px"; big.textContent = "0.0%"; big.style.transform = "scale(.78)";
   fb.style.transition = vb.style.transition = "none"; fb.style.width = vb.style.width = "0%"; void fb.offsetWidth;
   fb.style.transition = vb.style.transition = "";
   try { res.animate([{ transform: "translateY(100%)" }, { transform: "translateY(0)" }], { duration: 320, easing: "cubic-bezier(.2,.8,.2,1)" }); } catch {}
   setTimeout(count, 380);   // slide up first, then count, so only one thing moves at a time
   function count() {
     if (tok !== revealTok) return;
-    fb.style.width = fw; vb.style.width = vw;
-    const t0 = performance.now(), dur = 1000;
+    // the number grows and glows brighter as it climbs; a top match glows hardest
+    const t0 = performance.now(), dur = 1300, top = r.s >= 85, glowMax = top ? .95 : .6;
     const step = (now) => {
       if (tok !== revealTok) return;
       const k = Math.max(0, Math.min(1, (now - t0) / dur)), e = 1 - Math.pow(1 - k, 3);
       big.textContent = k < 1 ? (r.s * e).toFixed(1) + "%" : final;
+      big.style.transform = `scale(${(.78 + .22 * e).toFixed(4)})`;
+      big.style.setProperty("--gb", (8 + 26 * e).toFixed(1) + "px"); big.style.setProperty("--ga", (glowMax * e).toFixed(3));
       if (k < 1) return requestAnimationFrame(step);
-      big.style.width = ""; res.classList.remove("counting"); tap();
-      if (r.s >= 85) {   // Top match: glow and shine. 90+ is rare (2 of 849), so it pulses twice.
-        void res.offsetWidth; res.classList.add("glow"); if (r.s >= 90) res.classList.add("rare");
-        big.classList.add("shine"); setTimeout(tap, 140);
+      // landed: pop the number, then bring in everything else top to bottom
+      big.style.width = ""; big.style.transform = ""; big.classList.add("pop"); tap();
+      res.classList.remove("counting");
+      setTimeout(() => { if (tok === revealTok) { fb.style.width = fw; vb.style.width = vw; } }, 380);   // bars fill as they appear
+      if (top) {   // Top match: shine and panel glow after the pop. 90+ is rare (2 of 849), so it pulses twice.
+        setTimeout(tap, 140);
+        setTimeout(() => { if (tok !== revealTok) return; res.classList.add("glow"); if (r.s >= 90) res.classList.add("rare"); big.classList.add("shine"); }, 560);
       }
     };
     requestAnimationFrame(step);
@@ -450,7 +460,7 @@ function reveal(r, why) {
 }
 $("rClose").onclick = () => $("result").close();
 $("result").addEventListener("click", (e) => { if (e.target === $("result")) $("result").close(); });   // tap the dimmed area above to close
-$("result").addEventListener("animationend", (e) => { if (e.target === $("big")) $("big").classList.remove("shine"); else if (e.target === $("result")) $("result").classList.remove("glow", "rare"); });
+$("result").addEventListener("animationend", (e) => { if (e.target === $("big")) $("big").classList.remove(e.animationName === "pop" ? "pop" : "shine"); else if (e.target === $("result")) $("result").classList.remove("glow", "rare"); });
 catChips($("saveCats"), null, (c) => { saveCat = c; saveCatTouched = true; });
 $("name").addEventListener("input", () => {
   if (saveCatTouched) return; saveCat = guessCat($("name").value); if (saveCat === "Other") saveCat = null;
