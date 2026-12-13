@@ -107,19 +107,37 @@ main{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 52px)
 #result.counting .rv{opacity:0;transform:translateY(10px);transition-delay:0s}
 #result.reset .rv,#result.reset #big{transition:none!important}
 #big{transform-origin:left 70%;will-change:transform}
-#result.counting #big{text-shadow:0 0 var(--gb,0px) rgba(143,180,218,var(--ga,0))}
+#result.counting #big{text-shadow:0 0 var(--gb,0px) rgba(var(--gc,143,180,218),var(--ga,0))}
 #scoreBar{height:12px;border-radius:99px;background:rgba(31,51,84,.1);margin:12px 0 6px}
-#scoreBar b{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--coral),var(--dusk));box-shadow:0 0 var(--gb,0px) rgba(143,180,218,var(--ga,0))}
+#scoreBar b{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--coral),var(--dusk));box-shadow:0 0 var(--gb,0px) rgba(var(--gc,143,180,218),var(--ga,0))}
 #scoreBar b.land{animation:barLand .7s ease-out}
 @keyframes barLand{0%{box-shadow:0 0 22px rgba(143,180,218,.9);filter:brightness(1.25)}100%{box-shadow:0 0 0 rgba(143,180,218,0);filter:none}}
 #big.pop{animation:pop .55s cubic-bezier(.2,.9,.3,1.3)}
 @keyframes pop{0%{transform:scale(1);text-shadow:0 0 34px rgba(143,180,218,.9)}35%{transform:scale(1.09);text-shadow:0 0 42px rgba(143,180,218,.95)}100%{transform:scale(1);text-shadow:0 0 0 rgba(143,180,218,0)}}
 #rank{margin-top:10px;font-size:16px;line-height:1.3;color:var(--plum);background:rgba(255,255,255,.62);border-radius:14px;padding:9px 12px;box-shadow:inset 0 0 0 1px var(--line)}
 #rank b{font-weight:700}
-#result.glow{animation:glow 1.5s ease-out}
-#result.glow.rare{animation:glow 1.2s ease-out 2}
-@keyframes glow{0%{box-shadow:0 -10px 40px rgba(31,51,84,.25)}25%{box-shadow:0 -10px 40px rgba(31,51,84,.25),0 0 0 4px rgba(157,190,221,.9),0 -20px 70px 14px rgba(143,180,218,.75)}100%{box-shadow:0 -10px 40px rgba(31,51,84,.25)}}
-#big.shine{background:linear-gradient(100deg,var(--plum) 35%,#A9C8E6 50%,var(--plum) 65%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 1.3s ease-out forwards}
+#result.glow{animation:glow 1.6s ease-out}
+#result.glow.rare{animation:glow 1.3s ease-out 2}
+@keyframes glow{0%{box-shadow:0 -10px 40px rgba(31,51,84,.25)}25%{box-shadow:0 -10px 40px rgba(31,51,84,.25),0 0 0 3px rgba(246,206,112,.95),0 -24px 90px 22px rgba(246,196,92,.75)}100%{box-shadow:0 -10px 40px rgba(31,51,84,.25)}}
+/* top pick: gold label, gold flash around the screen edges, gold number pop and bar */
+#verdict.gold{align-self:center;font-family:var(--sans);font-style:normal;font-weight:700;font-size:19px;letter-spacing:.02em;color:#4A3006;padding:6px 16px 7px;border-radius:999px;
+  background:linear-gradient(100deg,#D9A030 0%,#F3C95C 30%,#FFF1C4 50%,#F3C95C 70%,#D9A030 100%);background-size:250% 100%;background-position:100% 0;
+  box-shadow:0 0 0 1px rgba(160,110,20,.35),0 0 22px 2px rgba(246,190,70,.75);animation:sheen 1.8s ease-in-out .5s 3}
+#verdict.gold::before{content:"★ "}
+@keyframes sheen{from{background-position:100% 0}to{background-position:0 0}}
+#halo{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:transparent;overflow:visible;pointer-events:none;opacity:0;
+  box-shadow:inset 0 0 0 4px rgba(255,222,140,.95),inset 0 0 70px 26px rgba(255,196,84,.7),inset 0 0 200px 70px rgba(255,214,130,.35)}
+#halo.on{animation:halo 1.9s ease-out forwards}
+#halo.on.rare{animation:halo 1.3s ease-out 2 forwards}
+@keyframes halo{0%{opacity:0}10%{opacity:1}35%{opacity:.9}100%{opacity:0}}
+#big.goldpop{animation:goldpop .8s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes goldpop{0%{transform:scale(1);text-shadow:0 0 30px rgba(255,205,100,.95)}30%{transform:scale(1.13);text-shadow:0 0 22px rgba(255,214,120,1),0 0 60px rgba(255,190,80,.9)}100%{transform:scale(1);text-shadow:0 0 0 rgba(255,200,100,0)}}
+#scoreBar b.goldbar{background:linear-gradient(90deg,#F1CE76,#D19A34)}
+#scoreBar b.goldbar.land{animation:goldLand 1.4s ease-out}
+@keyframes goldLand{0%{box-shadow:0 0 26px 4px rgba(255,200,90,.95);filter:brightness(1.3)}100%{box-shadow:0 0 0 rgba(255,200,90,0);filter:none}}
+#scoreBar.pending{background:linear-gradient(90deg,rgba(31,51,84,.08) 0%,rgba(157,190,221,.55) 50%,rgba(31,51,84,.08) 100%);background-size:200% 100%;animation:wait 1s linear infinite}
+@keyframes wait{from{background-position:100% 0}to{background-position:-100% 0}}
+#big.shine{background:linear-gradient(100deg,var(--plum) 35%,#F3C766 50%,var(--plum) 65%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 1.3s ease-out forwards}
 @keyframes shine{from{background-position:100% 0}to{background-position:0 0}}
 .bar{display:grid;grid-template-columns:5.6em minmax(0,1fr) 2.2em;gap:10px;align-items:center;font-size:16px;margin-top:10px}
 .bar i{display:block;height:8px;border-radius:99px;background:rgba(31,51,84,.1);overflow:hidden}
@@ -147,7 +165,7 @@ details.more[open]{display:grid;gap:10px}
 #hint{color:#8A5A2B;font-size:15px;padding:0 10px 4px}
 #saved{color:var(--muted);font-size:15px;min-height:20px;text-align:center}
 </style>
-<dialog class="sheet" id="result" aria-live="polite"><div class="rs">
+<dialog class="sheet" id="result" aria-live="polite"><div id="halo" popover="manual" aria-hidden="true"></div><div class="rs">
   <div class="row" tabindex="-1" autofocus><div id="big"></div><div id="verdict" class="rv" style="--i:0"></div></div>
   <div id="scoreBar" aria-hidden="true"><b id="sBar"></b></div>
   <form id="save" novalidate><div class="grow">
@@ -405,20 +423,32 @@ function catChips(el, chosen, onPick) {
 
 // ---------- scoring ----------
 let last = null, saveCat = null, saveCatTouched = false;
-function verdict(s) { return s >= 85 ? "Top match" : s >= 80 ? "Strong match" : s >= 75 ? "Good match" : s >= 65 ? "So-so for you" : "Not your look"; }
-// ---------- score reveal: count up, buzz, glow for top matches, and show where it would land in My picks ----------
+function verdict(s) { return s >= 85 ? "Top pick" : s >= 80 ? "Strong match" : s >= 75 ? "Good match" : s >= 65 ? "So-so for you" : "Not your look"; }
+// ---------- score reveal: the panel opens as soon as you tap, the number counts up with its bar, then the details grow in ----------
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
-let revealTok = 0;
-// A light tap. Android uses vibrate; iPhone (iOS 18 and up) gives a tap when a hidden switch is flipped.
-function tap() {
+let revealTok = 0, openedAt = 0, swl = null;
+// One tap. Android uses vibrate; iPhone (iOS 18 and up) taps when a hidden switch is flipped. It lives inside the panel so it still works while the panel is open.
+function tick() {
   try {
-    if (navigator.vibrate) { navigator.vibrate(15); return; }
-    const l = document.createElement("label"), i = document.createElement("input");
-    i.type = "checkbox"; i.setAttribute("switch", ""); l.appendChild(i);
-    l.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0;pointer-events:none";
-    document.body.appendChild(l); l.click(); l.remove();
+    if (!swl) { swl = document.createElement("label"); const i = document.createElement("input"); i.type = "checkbox"; i.setAttribute("switch", ""); swl.appendChild(i); swl.setAttribute("aria-hidden", "true"); swl.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0;pointer-events:none"; }
+    if (swl.parentNode !== $("result")) $("result").appendChild(swl);
+    swl.click();
   } catch {}
 }
+// land: a firm double tap. big: a rumble for a top pick. small: a light double tap.
+function buzz(kind) {
+  if (navigator.vibrate) { navigator.vibrate({ land: [30, 50, 30], big: [45, 35, 45, 35, 45, 35, 140], small: [20, 50, 20] }[kind]); return; }
+  ({ land: [0, 85], big: [0, 55, 110, 165, 220, 300, 380], small: [0, 80] }[kind]).forEach((t) => setTimeout(tick, t));
+}
+// a bright gold glow around the edges of the whole screen, for top picks
+function halo(rare) {
+  const h = $("halo");
+  try { if (h.showPopover && !h.matches(":popover-open")) h.showPopover(); } catch {}
+  h.classList.remove("on", "rare"); void h.offsetWidth; h.classList.add("on"); if (rare) h.classList.add("rare");
+}
+function haloOff() { const h = $("halo"); h.classList.remove("on", "rare"); try { if (h.hidePopover && h.matches(":popover-open")) h.hidePopover(); } catch {} }
+$("halo").addEventListener("animationend", haloOff);
+$("result").addEventListener("close", haloOff);
 function rankLine(s) {
   const all = groups(); if (!all.length) return "";
   const n = all.length + 1, above = all.filter((g) => g.s > s).length, beat = all[above];
@@ -426,55 +456,69 @@ function rankLine(s) {
   if (!beat) return `Would land at <b>#${n}</b> of ${n} · below everything you've saved`;
   return `Would land at <b>#${above + 1}</b> of ${n} · beats ${esc(beat.name)} (${beat.s.toFixed(1)}%)`;
 }
-function reveal(r, why) {
-  const tok = ++revealTok, res = $("result"), big = $("big"), fb = $("fBar"), vb = $("vBar"), sb = $("sBar");
-  const fw = Math.max(0, Math.min(100, r.f)) + "%", vw = Math.max(0, Math.min(100, r.v)) + "%", final = r.s.toFixed(1) + "%";
+// Open the short panel right away, while the scorer works, so there's no dead wait.
+function openPanel() {
+  const tok = ++revealTok, res = $("result"), big = $("big"), sb = $("sBar"), fb = $("fBar"), vb = $("vBar"); haloOff();
   const g0 = res.querySelector(".grow"); g0.getAnimations().forEach((x) => x.cancel()); g0.style.height = g0.style.overflow = ""; g0.classList.remove("fading");
-  res.classList.remove("glow", "rare"); big.classList.remove("shine", "pop"); big.style.width = ""; big.style.transform = "";
-  // hide the verdict, rank and top % instantly (no fade-out flicker) before swapping in the new ones
+  res.classList.remove("glow", "rare"); big.classList.remove("shine", "pop", "goldpop"); big.style.width = ""; big.style.transform = calm.matches ? "" : "scale(.78)";
+  big.style.setProperty("--ga", "0"); $("verdict").classList.remove("gold");
   if (!calm.matches) { res.classList.add("reset", "counting"); void res.offsetWidth; res.classList.remove("reset"); }
-  $("verdict").textContent = verdict(r.s);
+  big.textContent = "0.0%";
+  fb.style.transition = vb.style.transition = "none"; fb.style.width = vb.style.width = "0%";
+  sb.classList.remove("land", "goldbar"); sb.style.width = "0%"; sb.style.setProperty("--ga", "0"); $("scoreBar").classList.add("pending"); void fb.offsetWidth;
+  fb.style.transition = vb.style.transition = "";
+  if (!res.open) {
+    res.showModal();
+    try { if (!calm.matches) res.animate([{ transform: "translateY(100%)" }, { transform: "translateY(0)" }], { duration: 380, easing: "cubic-bezier(.3,0,.2,1)" }); } catch {}
+  }
+  res.scrollTop = 0; res.querySelector(".row").focus({ preventScroll: true });   // nothing selected, so the keyboard stays down
+  openedAt = performance.now();
+  return tok;
+}
+function failPanel(tok) { if (tok === revealTok) { $("scoreBar").classList.remove("pending"); if ($("result").open) $("result").close(); } }
+function reveal(r, why, tok) {
+  if (tok !== revealTok) return;
+  const res = $("result"), big = $("big"), fb = $("fBar"), vb = $("vBar"), sb = $("sBar"), top = r.s >= 85;
+  const fw = Math.max(0, Math.min(100, r.f)) + "%", vw = Math.max(0, Math.min(100, r.v)) + "%", final = r.s.toFixed(1) + "%";
+  $("verdict").textContent = verdict(r.s); $("verdict").classList.toggle("gold", top);
   $("topline").textContent = `Top ${r.top}%`;
   const rk = rankLine(r.s); $("rank").innerHTML = rk; $("rank").hidden = !rk;
   $("fVal").textContent = Math.round(r.f); $("vVal").textContent = Math.round(r.v);
   $("why").innerHTML = `<h3>Why</h3>` + whyHTML(why);
-  big.textContent = final;
-  // the score slides up in a panel over the photo, so the page itself never scrolls or moves
-  if (!res.open) res.showModal();
-  res.scrollTop = 0; res.querySelector(".row").focus({ preventScroll: true });   // nothing selected, so the keyboard stays down
-  if (calm.matches) { fb.style.width = fw; vb.style.width = vw; sb.style.width = final; return; }
+  $("scoreBar").classList.remove("pending");
+  if (calm.matches) { big.textContent = final; fb.style.width = fw; vb.style.width = vw; sb.style.width = final; if (top) sb.classList.add("goldbar"); return; }
   // lock the number's width to the final score, so counting up never shifts the layout
-  big.style.width = Math.ceil(big.getBoundingClientRect().width) + "px"; big.textContent = "0.0%"; big.style.transform = "scale(.78)";
-  fb.style.transition = vb.style.transition = "none"; fb.style.width = vb.style.width = "0%"; sb.classList.remove("land"); sb.style.width = "0%"; void fb.offsetWidth;
-  fb.style.transition = vb.style.transition = "";
-  try { res.animate([{ transform: "translateY(100%)" }, { transform: "translateY(0)" }], { duration: 450, easing: "cubic-bezier(.3,0,.2,1)" }); } catch {}
-  setTimeout(count, 500);   // slide up first, then count, so only one thing moves at a time
+  big.textContent = final; big.style.width = Math.ceil(big.getBoundingClientRect().width) + "px"; big.textContent = "0.0%";
+  setTimeout(count, Math.max(0, 400 - (performance.now() - openedAt)));   // let the panel finish sliding up first
   function count() {
     if (tok !== revealTok) return;
-    // the number grows and glows brighter as it climbs; a top match glows hardest
-    const t0 = performance.now(), dur = 1300, top = r.s >= 85, glowMax = top ? .95 : .6;
+    // the number and its bar grow and glow brighter together; a top pick warms to gold near the end
+    const t0 = performance.now(), dur = 1000, glowMax = top ? 1 : .6;
     const step = (now) => {
       if (tok !== revealTok) return;
       const k = Math.max(0, Math.min(1, (now - t0) / dur)), e = 1 - Math.pow(1 - k, 3);
       big.textContent = k < 1 ? (r.s * e).toFixed(1) + "%" : final;
       big.style.transform = `scale(${(.78 + .22 * e).toFixed(4)})`;
-      big.style.setProperty("--gb", (8 + 26 * e).toFixed(1) + "px"); big.style.setProperty("--ga", (glowMax * e).toFixed(3));
-      sb.style.width = (r.s * e).toFixed(2) + "%";   // the bar grows right alongside the number
-      sb.style.setProperty("--gb", (4 + 14 * e).toFixed(1) + "px"); sb.style.setProperty("--ga", (glowMax * e).toFixed(3));
+      const w = top ? Math.max(0, (e - .55) / .45) : 0, gc = [143 + 112 * w, 180 + 20 * w, 218 - 118 * w].map(Math.round).join(",");
+      big.style.setProperty("--gc", gc); sb.style.setProperty("--gc", gc);
+      big.style.setProperty("--gb", (8 + 30 * e).toFixed(1) + "px"); big.style.setProperty("--ga", (glowMax * e).toFixed(3));
+      sb.style.width = (r.s * e).toFixed(2) + "%";
+      sb.style.setProperty("--gb", (4 + 16 * e).toFixed(1) + "px"); sb.style.setProperty("--ga", (glowMax * e).toFixed(3));
       if (k < 1) return requestAnimationFrame(step);
-      // landed: pop the number, then bring in everything else top to bottom
-      big.style.width = ""; big.style.transform = ""; big.classList.add("pop"); sb.style.width = final; sb.style.setProperty("--ga", "0"); sb.classList.add("land"); tap();
+      // landed: pop, buzz, and for a top pick a gold flash around the whole screen
+      big.style.width = ""; big.style.transform = ""; big.classList.add(top ? "goldpop" : "pop");
+      sb.style.width = final; sb.style.setProperty("--ga", "0"); if (top) sb.classList.add("goldbar"); sb.classList.add("land");
+      if (top) { buzz("big"); halo(r.s >= 90); } else buzz("land");
       const grow = res.querySelector(".grow"), h = grow.scrollHeight;
       grow.style.overflow = "hidden"; grow.style.height = "0px"; grow.classList.add("fading");   // soft gradient edge while it opens
       res.classList.remove("counting");
       try {
-        const a = grow.animate([{ height: "0px" }, { height: h + "px" }], { duration: 950, easing: "cubic-bezier(.45,0,.2,1)", fill: "forwards" });
+        const a = grow.animate([{ height: "0px" }, { height: h + "px" }], { duration: 800, easing: "cubic-bezier(.45,0,.2,1)", fill: "forwards" });
         a.onfinish = () => { grow.style.height = ""; grow.style.overflow = ""; grow.classList.remove("fading"); a.cancel(); };
       } catch { grow.style.height = ""; grow.style.overflow = ""; grow.classList.remove("fading"); }
-      setTimeout(() => { if (tok === revealTok) { fb.style.width = fw; vb.style.width = vw; } }, 650);   // bars fill as they appear
-      if (top) {   // Top match: shine and panel glow after the pop. 90+ is rare (2 of 849), so it pulses twice.
-        setTimeout(tap, 140);
-        setTimeout(() => { if (tok !== revealTok) return; res.classList.add("glow"); if (r.s >= 90) res.classList.add("rare"); big.classList.add("shine"); }, 1050);
+      setTimeout(() => { if (tok === revealTok) { fb.style.width = fw; vb.style.width = vw; } }, 550);   // bars fill as they appear
+      if (top) {   // once the panel settles: gold glow on the panel and a gold shine across the number. 90+ (2 of 849) pulses twice.
+        setTimeout(() => { if (tok !== revealTok) return; res.classList.add("glow"); if (r.s >= 90) res.classList.add("rare"); big.classList.add("shine"); buzz("small"); }, 850);
       }
     };
     requestAnimationFrame(step);
@@ -482,7 +526,10 @@ function reveal(r, why) {
 }
 $("rClose").onclick = () => $("result").close();
 $("result").addEventListener("click", (e) => { if (e.target === $("result")) $("result").close(); });   // tap the dimmed area above to close
-$("result").addEventListener("animationend", (e) => { if (e.target === $("big")) $("big").classList.remove(e.animationName === "pop" ? "pop" : "shine"); else if (e.target === $("result")) $("result").classList.remove("glow", "rare"); });
+$("result").addEventListener("animationend", (e) => {
+  if (e.target === $("big")) $("big").classList.remove(e.animationName === "shine" ? "shine" : e.animationName === "goldpop" ? "goldpop" : "pop");
+  else if (e.target === $("result")) $("result").classList.remove("glow", "rare");
+});
 catChips($("saveCats"), null, (c) => { saveCat = c; saveCatTouched = true; });
 $("name").addEventListener("input", () => {
   if (saveCatTouched) return; saveCat = guessCat($("name").value); if (saveCat === "Other") saveCat = null;
@@ -491,25 +538,27 @@ $("name").addEventListener("input", () => {
 $("scoreBtn").onclick = async () => {
   if (!photoLoaded || !ready) return;
   say("Scoring…"); $("scoreBtn").disabled = true; cropToken++;
+  const tok = openPanel();
   try {
     const bmp = await createImageBitmap(imgBmp);
     const sx = Math.round(crop.x * bmp.width), sy = Math.round(crop.y * bmp.height), sw = Math.max(40, Math.round(crop.w * bmp.width)), sh = Math.max(40, Math.round(crop.h * bmp.height));
     const c = document.createElement("canvas"); c.width = sw; c.height = sh;
     const ctx = c.getContext("2d", { willReadFrequently: true }); ctx.drawImage(bmp, sx, sy, sw, sh, 0, 0, sw, sh);
+    const scoring = ask("score", ctx.getImageData(0, 0, sw, sh));   // start scoring right away; make the saved photos while it runs
     const t = document.createElement("canvas"); const k = Math.min(1, 240 / Math.max(sw, sh)); t.width = Math.round(sw * k); t.height = Math.round(sh * k);
     t.getContext("2d").drawImage(c, 0, 0, t.width, t.height);
     const thumb = t.toDataURL("image/jpeg", .8);
     const hc = document.createElement("canvas"), hk = Math.min(1, 1080 / Math.max(sw, sh)); hc.width = Math.round(sw * hk); hc.height = Math.round(sh * hk);
     const hx = hc.getContext("2d"); hx.imageSmoothingQuality = "high"; hx.drawImage(c, 0, 0, hc.width, hc.height);
     const hd = await new Promise((res) => hc.toBlob(res, "image/jpeg", .86));
-    const r = await ask("score", ctx.getImageData(0, 0, sw, sh));
-    if (r.error || !isFinite(r.s)) { say("Couldn't score that photo" + (r.error ? ": " + r.error : ". Try a different crop.")); return; }
+    const r = await scoring;
+    if (r.error || !isFinite(r.s)) { failPanel(tok); say("Couldn't score that photo" + (r.error ? ": " + r.error : ". Try a different crop.")); return; }
     const why = reasons(r);
     last = { s: r.s, f: r.f, v: r.v, top: r.top, thumb, why, hd };
     $("saved").textContent = ""; $("saveBtn").disabled = false; $("saveBtn").textContent = "Save to My picks";
     say("Done. Adjust the box and score again to compare.");
-    reveal(r, why);
-  } catch (e) { say("Couldn't read that photo. Try a screenshot instead."); }
+    reveal(r, why, tok);
+  } catch (e) { failPanel(tok); say("Couldn't read that photo. Try a screenshot instead."); }
   finally { $("scoreBtn").disabled = false; }
 };
 
