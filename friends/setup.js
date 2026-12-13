@@ -86,7 +86,7 @@
   // ---------- steps ----------
   function stepName() {
     view(`<h1>Your <em>Style</em></h1>
-      <p class="lead">This app scores clothes and shoes for how well they fit <em>you</em>: your face shape, your coloring and the things you love. It takes about two minutes to set up, and your photos never leave your phone.</p>
+      <p class="lead">This app scores clothing, shoes and accessories for how well they fit <em>you</em>: your face shape, your color palette and the things you love. It takes about 2 minutes to set up, and your selfie never leaves your phone.</p>
       <label for="suName">First, what's your name?</label>
       <input id="suName" autocomplete="given-name" placeholder="Your first name" maxlength="30" value="${esc(st.name)}" enterkeyhint="go">
       <p class="err" id="suErr"></p>
