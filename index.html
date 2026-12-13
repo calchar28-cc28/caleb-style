@@ -85,7 +85,10 @@ main{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 52px)
 </section>
 
 <style>
-#result{display:none}
+#result .rs{padding:20px 18px 0}
+#result .row:focus{outline:none}
+#result #save{padding:0}
+#result #saved:empty{display:none}
 #result .row{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
 #big{font-family:var(--serif);font-size:84px;line-height:.9;color:var(--plum)}
 #verdict{font-family:var(--serif);font-style:italic;font-size:30px;line-height:1.05;color:var(--plum)}
@@ -96,13 +99,11 @@ main{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 52px)
 #verdict,#rank,#topline{transition:opacity .45s ease,transform .45s ease}
 #result.counting #verdict,#result.counting #rank,#result.counting #topline{opacity:0;transform:translateY(6px)}
 #result.reset #verdict,#result.reset #rank,#result.reset #topline{transition:none}
-#result{transition:opacity .2s ease}
-#result.waiting{opacity:.35}
 #rank{margin-top:10px;font-size:16px;line-height:1.3;color:var(--plum);background:rgba(255,255,255,.62);border-radius:14px;padding:9px 12px;box-shadow:inset 0 0 0 1px var(--line)}
 #rank b{font-weight:700}
 #result.glow{animation:glow 1.5s ease-out}
 #result.glow.rare{animation:glow 1.2s ease-out 2}
-@keyframes glow{0%{box-shadow:0 14px 40px rgba(31,51,84,.14)}25%{box-shadow:0 14px 40px rgba(31,51,84,.14),0 0 0 5px rgba(157,190,221,.8),0 0 60px 12px rgba(143,180,218,.65)}100%{box-shadow:0 14px 40px rgba(31,51,84,.14)}}
+@keyframes glow{0%{box-shadow:0 -10px 40px rgba(31,51,84,.25)}25%{box-shadow:0 -10px 40px rgba(31,51,84,.25),0 0 0 4px rgba(157,190,221,.9),0 -20px 70px 14px rgba(143,180,218,.75)}100%{box-shadow:0 -10px 40px rgba(31,51,84,.25)}}
 #big.shine{background:linear-gradient(100deg,var(--plum) 35%,#A9C8E6 50%,var(--plum) 65%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 1.3s ease-out forwards}
 @keyframes shine{from{background-position:100% 0}to{background-position:0 0}}
 .bar{display:grid;grid-template-columns:5.6em minmax(0,1fr) 2.2em;gap:10px;align-items:center;font-size:16px;margin-top:10px}
@@ -131,8 +132,8 @@ details.more[open]{display:grid;gap:10px}
 #hint{color:#8A5A2B;font-size:15px;padding:0 10px 4px}
 #saved{color:var(--muted);font-size:15px;min-height:20px;text-align:center}
 </style>
-<section class="card" id="result" aria-live="polite">
-  <div class="row"><div id="big"></div><div id="verdict"></div></div>
+<dialog class="sheet" id="result" aria-live="polite"><div class="rs">
+  <div class="row" tabindex="-1" autofocus><div id="big"></div><div id="verdict"></div></div>
   <div id="topline"></div>
   <div id="rank" hidden></div>
   <div class="bar"><span>Face fit</span><i><b id="fBar"></b></i><span id="fVal"></span></div>
@@ -145,10 +146,10 @@ details.more[open]{display:grid;gap:10px}
       <input id="store" placeholder="Store (optional)" autocomplete="off">
       <input id="link" placeholder="Link to the product (optional)" inputmode="url" autocomplete="off">
     </details>
-    <button id="saveBtn" class="solid" type="submit">Save to My picks</button>
     <div id="saved"></div>
+    <div class="btns foot"><button type="button" class="soft" id="rClose">Close</button><button id="saveBtn" class="solid" type="submit">Save to My picks</button></div>
   </form>
-</section>
+</div></dialog>
 
 <style>
 #picks h2{font-size:44px}
@@ -410,28 +411,25 @@ function rankLine(s) {
 function reveal(r, why) {
   const tok = ++revealTok, res = $("result"), big = $("big"), fb = $("fBar"), vb = $("vBar");
   const fw = Math.max(0, Math.min(100, r.f)) + "%", vw = Math.max(0, Math.min(100, r.v)) + "%", final = r.s.toFixed(1) + "%";
-  res.classList.remove("glow", "rare", "waiting"); big.classList.remove("shine"); big.style.width = "";
-  const wasShown = res.style.display === "block";
-  // hide the old verdict, rank and top % instantly (no fade-out flicker) before swapping in the new ones
+  res.classList.remove("glow", "rare"); big.classList.remove("shine"); big.style.width = "";
+  // hide the verdict, rank and top % instantly (no fade-out flicker) before swapping in the new ones
   if (!calm.matches) { res.classList.add("reset", "counting"); void res.offsetWidth; res.classList.remove("reset"); }
-  res.style.display = "block";
   $("verdict").textContent = verdict(r.s);
   $("topline").textContent = `Top ${r.top}%`;
   const rk = rankLine(r.s); $("rank").innerHTML = rk; $("rank").hidden = !rk;
   $("fVal").textContent = Math.round(r.f); $("vVal").textContent = Math.round(r.v);
   $("why").innerHTML = `<h3>Why</h3>` + whyHTML(why);
   big.textContent = final;
-  if (calm.matches) { fb.style.width = fw; vb.style.width = vw; res.scrollIntoView({ block: "start" }); return; }
+  // the score slides up in a panel over the photo, so the page itself never scrolls or moves
+  if (!res.open) res.showModal();
+  res.scrollTop = 0; res.querySelector(".row").focus({ preventScroll: true });   // nothing selected, so the keyboard stays down
+  if (calm.matches) { fb.style.width = fw; vb.style.width = vw; return; }
   // lock the number's width to the final score, so counting up never shifts the layout
   big.style.width = Math.ceil(big.getBoundingClientRect().width) + "px"; big.textContent = "0.0%";
   fb.style.transition = vb.style.transition = "none"; fb.style.width = vb.style.width = "0%"; void fb.offsetWidth;
   fb.style.transition = vb.style.transition = "";
-  // scroll first, then count, so only one thing moves at a time
-  const top = res.getBoundingClientRect().top, needScroll = !wasShown || top < 0 || top > innerHeight * .35;
-  let started = false;
-  const go = () => { if (started) return; started = true; removeEventListener("scrollend", go); setTimeout(count, 120); };
-  if (needScroll) { addEventListener("scrollend", go, { once: true }); res.scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(go, 700); }
-  else go();
+  try { res.animate([{ transform: "translateY(100%)" }, { transform: "translateY(0)" }], { duration: 320, easing: "cubic-bezier(.2,.8,.2,1)" }); } catch {}
+  setTimeout(count, 380);   // slide up first, then count, so only one thing moves at a time
   function count() {
     if (tok !== revealTok) return;
     fb.style.width = fw; vb.style.width = vw;
@@ -450,6 +448,8 @@ function reveal(r, why) {
     requestAnimationFrame(step);
   }
 }
+$("rClose").onclick = () => $("result").close();
+$("result").addEventListener("click", (e) => { if (e.target === $("result")) $("result").close(); });   // tap the dimmed area above to close
 $("result").addEventListener("animationend", (e) => { if (e.target === $("big")) $("big").classList.remove("shine"); else if (e.target === $("result")) $("result").classList.remove("glow", "rare"); });
 catChips($("saveCats"), null, (c) => { saveCat = c; saveCatTouched = true; });
 $("name").addEventListener("input", () => {
@@ -459,7 +459,6 @@ $("name").addEventListener("input", () => {
 $("scoreBtn").onclick = async () => {
   if (!photoLoaded || !ready) return;
   say("Scoring…"); $("scoreBtn").disabled = true; cropToken++;
-  $("result").classList.add("waiting");   // dim the old score so it's clear a new one is coming
   try {
     const bmp = await createImageBitmap(imgBmp);
     const sx = Math.round(crop.x * bmp.width), sy = Math.round(crop.y * bmp.height), sw = Math.max(40, Math.round(crop.w * bmp.width)), sh = Math.max(40, Math.round(crop.h * bmp.height));
@@ -479,7 +478,7 @@ $("scoreBtn").onclick = async () => {
     say("Done. Adjust the box and score again to compare.");
     reveal(r, why);
   } catch (e) { say("Couldn't read that photo. Try a screenshot instead."); }
-  finally { $("scoreBtn").disabled = false; $("result").classList.remove("waiting"); }
+  finally { $("scoreBtn").disabled = false; }
 };
 
 // ---------- sharp photos: kept in the phone's larger storage (IndexedDB), since the picks list has room for only small thumbnails ----------
