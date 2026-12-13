@@ -914,7 +914,7 @@ document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) e.prev
     const rw = (w / 100) * W / 2, rh = (h / 100) * W / 2;
     x.save(); x.translate((cx / 100) * W, (cy * vh / 100) * W / vw); x.rotate(tilt * Math.PI / 180); x.scale(1, rh / rw);
     const r = x.createRadialGradient(0, 0, 0, 0, 0, rw);
-    [[0, 1], [.3, .72], [.6, .3], [.85, .07], [1, 0]].forEach(([o, k]) => r.addColorStop(o, `rgba(${rgb},${(a * k).toFixed(3)})`));
+    [[0, 1], [.25, .8], [.5, .5], [.75, .2], [.9, .06], [1, 0]].forEach(([o, k]) => r.addColorStop(o, `rgba(${rgb},${(a * k).toFixed(3)})`));
     x.fillStyle = r; x.beginPath(); x.arc(0, 0, rw, 0, Math.PI * 2); x.fill(); x.restore();
   };
   const draw = () => {
@@ -924,15 +924,24 @@ document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) e.prev
     [[0, "#F3EEE3"], [.16, "#E4E6DD"], [.34, "#A9BEB8"], [.54, "#2E5059"], [.74, "#1A2B3A"], [1, "#121A2C"]].forEach(([o, col]) => g.addColorStop(o, col));
     x.fillStyle = g; x.fillRect(0, 0, W, H);
     for (const r of ribbons) cloud(x, W, vw, vh, ...r);
+    // bridge each shape to the next one down with soft in-between clouds, so the colors run into each other
+    const lerp = (p, q, t) => p + (q - p) * t, mixRGB = (p, q, t) => p.split(",").map((v, i) => Math.round(lerp(+v, +q.split(",")[i], t))).join(",");
+    const chain = [...S].sort((p, q) => p[1] - q[1]);
+    for (let i = 0; i + 1 < chain.length; i++) {
+      const A = chain[i], B = chain[i + 1];
+      for (const t of [1 / 3, 2 / 3]) cloud(x, W, vw, vh, lerp(A[0], B[0], t), lerp(A[1], B[1], t), lerp(A[2], B[2], t) * .8, lerp(A[3], B[3], t) * .8, mixRGB(A[4], B[4], t), Math.min(A[5], B[5]) * .55, lerp(A[6], B[6], t));
+    }
     for (const [cx, cy, w, h, rgb, a, tilt] of S) {
       cloud(x, W, vw, vh, cx, cy, w, h, rgb, a, tilt);
       // two soft wisps trailing off each shape, so it reads as flowing rather than a clean oval
       cloud(x, W, vw, vh, cx + w * .22, cy - h * .12, w * .62, h * .55, rgb, a * .55, tilt + 22);
       cloud(x, W, vw, vh, cx - w * .2, cy + h * .14, w * .55, h * .5, rgb, a * .45, tilt - 18);
     }
-    // smooth it up in two steps (96 to 192 to 288 wide), which blends far better than one big stretch
-    let src = t;
-    for (const k of [2, 3]) {
+    // blur it: shrink to a third, then grow back up in steps (32 to 96 to 192 to 288 wide), which melts every edge into the next shape
+    const d = document.createElement("canvas"); d.width = W / 3; d.height = Math.max(1, Math.round(H / 3));
+    const dx = d.getContext("2d"); dx.imageSmoothingEnabled = true; dx.imageSmoothingQuality = "high"; dx.drawImage(t, 0, 0, d.width, d.height);
+    let src = d;
+    for (const k of [1, 2, 3]) {
       const u = k === 3 ? c : document.createElement("canvas"); u.width = W * k; u.height = H * k;
       const ux = u.getContext("2d"); ux.imageSmoothingEnabled = true; ux.imageSmoothingQuality = "high"; ux.drawImage(src, 0, 0, u.width, u.height); src = u;
     }
