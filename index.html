@@ -901,7 +901,7 @@ try { history.scrollRestoration = "manual"; } catch {}
   const calmIntro = matchMedia("(prefers-reduced-motion: reduce)").matches; let t = null;
   const go = () => {
     if (el.classList.contains("out")) return; clearTimeout(t); el.classList.add("out");
-    document.documentElement.style.background = ""; const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = "#F3EEE3";
+    document.documentElement.style.background = ""; const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = "#F3EEE3"; if (window.__skyUpdate) window.__skyUpdate();
     if (!calmIntro) parts.forEach((p, n) => { p.style.setProperty("--n", n); p.classList.add("build"); });
     done(); setTimeout(() => { el.remove(); parts.forEach((p) => { p.classList.remove("build"); p.style.removeProperty("--n"); }); }, 1000);
   };
@@ -973,20 +973,34 @@ document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) e.prev
       const u = k === 3 ? c : document.createElement("canvas"); u.width = W * k; u.height = H * k;
       const ux = u.getContext("2d"); ux.imageSmoothingEnabled = true; ux.imageSmoothingQuality = "high"; ux.drawImage(src, 0, 0, u.width, u.height); src = u;
     }
+    // remember the average color of each row, so the strip behind the iPhone clock can follow the background as you scroll
+    try {
+      const px = c.getContext("2d").getImageData(0, 0, c.width, c.height).data, rows = [];
+      for (let y = 0; y < c.height; y++) { let r = 0, g = 0, b = 0; for (let xx = 0; xx < c.width; xx += 8) { const i = (y * c.width + xx) * 4; r += px[i]; g += px[i + 1]; b += px[i + 2]; } const n = Math.ceil(c.width / 8); rows.push("#" + [r, g, b].map((v) => Math.round(v / n).toString(16).padStart(2, "0")).join("")); }
+      window.__skyRows = rows;
+    } catch {}
+    window.dispatchEvent(new Event("skypainted"));
   };
   draw(); addEventListener("resize", draw);
 })();
 // Scroll the palette: the whole color strip slides with the page as one piece, so colors deepen going down and lighten coming back up.
 (() => {
-  const strip = document.getElementById("strip"); let queued = false;
+  const strip = document.getElementById("strip"), tc = document.querySelector('meta[name="theme-color"]'); let queued = false, lastTint = "";
   const update = () => {
     queued = false;
     const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
     const p = Math.min(1, Math.max(0, scrollY / max)), travel = Math.max(0, strip.offsetHeight - innerHeight);
     strip.style.transform = `translate3d(0,${(-p * travel).toFixed(1)}px,0)`;
+    // tint the strip behind the clock to the color at the top of the screen (not while the welcome screen is up)
+    const rows = window.__skyRows, intro = document.getElementById("intro");
+    if (rows && rows.length && !(intro && !intro.classList.contains("out"))) {
+      const col = rows[Math.min(rows.length - 1, Math.max(0, Math.round((p * travel / Math.max(1, strip.offsetHeight)) * rows.length)))];
+      if (col !== lastTint) { lastTint = col; document.documentElement.style.backgroundColor = col; if (tc) tc.content = col; }
+    }
   };
   addEventListener("scroll", () => { if (!queued) { queued = true; requestAnimationFrame(update); } }, { passive: true });
-  addEventListener("resize", update); new ResizeObserver(update).observe(document.body); update();
+  addEventListener("resize", update); addEventListener("skypainted", update); new ResizeObserver(update).observe(document.body); update();
+  window.__skyUpdate = update;
 })();
 </script>
 <script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
