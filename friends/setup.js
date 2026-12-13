@@ -282,7 +282,10 @@
   }
   window.FriendSetup = {
     start() {
-      if (/(^|&)import=caleb(&|$)/.test(location.hash.slice(1))) { document.body.classList.add("setting-up"); root.hidden = false; return void importCaleb(); } document.body.classList.add("setting-up"); root.hidden = false; st.name ? ((isIOS && !standalone()) ? stepHome() : afterName()) : stepName(); if (st.name) setIcon(st.name); },
+      if (/(^|&)import=caleb(&|$)/.test(location.hash.slice(1))) { document.body.classList.add("setting-up"); root.hidden = false; return void importCaleb(); } document.body.classList.add("setting-up"); root.hidden = false; if (standalone() && st.name) { setIcon(st.name); afterName(); return; }
+      // in the browser, always start at the welcome. Only this phone's own saved name is filled in, never one carried in a shared link.
+      let mine = ""; try { mine = localStorage.getItem("friendstyle.name") || ""; } catch {}
+      st.name = mine; stepName(); },
     account() { document.body.classList.add("setting-up"); root.hidden = false; stepAccount("new", "", () => { root.hidden = true; document.body.classList.remove("setting-up"); }); },
     redo() { try { localStorage.removeItem("friendstyle.profile"); } catch {} location.reload(); },
   };
