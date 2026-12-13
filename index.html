@@ -43,10 +43,19 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
 .card{position:relative;background:var(--card);border-radius:28px;padding:20px;box-shadow:0 14px 40px rgba(31,42,68,.14);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .card::after{content:"";position:absolute;inset:7px;border-radius:22px;border:1px solid rgba(255,255,255,.95);pointer-events:none}
 main{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 52px) 18px calc(env(safe-area-inset-bottom) + 48px);display:grid;gap:22px}
+/* welcome screen: plays once each time the app opens, about 1.5 seconds, tap to skip */
+#intro{position:fixed;inset:0;z-index:50;display:grid;place-items:center;align-content:center;gap:14px;background:linear-gradient(160deg,#2B5C99 0%,#1F4E8C 50%,#1F2A44 100%);color:#F3EEE3;transition:opacity .55s ease}
+#intro::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+#intro h1{color:#F3EEE3;font-size:60px;letter-spacing:-.01em;animation:introIn .7s cubic-bezier(.2,.8,.2,1) both}
+#intro p{margin:0;font-size:17px;letter-spacing:.04em;color:rgba(243,238,227,.75);animation:introIn .7s cubic-bezier(.2,.8,.2,1) .18s both}
+#intro.out{opacity:0;pointer-events:none}
+#intro.out h1{transform:scale(1.04);transition:transform .55s ease}
+@keyframes introIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
+<div id="intro" aria-hidden="true"><h1>Caleb <em>Style</em></h1><p>Welcome back</p></div>
 <div id="sky"><div id="strip"><canvas id="bgc" aria-hidden="true"></canvas></div></div></div></div><div id="grain"></div>
 <main>
 
@@ -879,6 +888,15 @@ $("restoreGo").onclick = async () => {
   catch { flash($("restoreGo"), "Couldn't restore", "Restore"); }
 };
 }
+</script>
+<script>
+// Welcome screen: fade it away after about 1.5 seconds, or right away on a tap.
+(() => {
+  const el = document.getElementById("intro"); if (!el) return;
+  const calmIntro = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const go = () => { if (el.classList.contains("out")) return; el.classList.add("out"); setTimeout(() => el.remove(), 600); };
+  el.addEventListener("click", go); setTimeout(go, calmIntro ? 300 : 1150);
+})();
 </script>
 <script>
 // No zooming: block iPhone pinch gestures (Safari partly ignores the viewport setting on its own)
