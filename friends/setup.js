@@ -91,7 +91,7 @@
       <input id="suName" autocomplete="given-name" placeholder="Your first name" maxlength="30" value="${esc(st.name)}" enterkeyhint="go">
       <p class="err" id="suErr"></p>
       <button class="solid" id="suGo" type="button">Continue</button>`);
-    const go = () => { const n = $("suName").value.trim(); if (!n) { $("suErr").textContent = "Type your name first."; return; } saveName(n); (isIOS && !standalone()) ? stepHome() : stepSelfie(); };
+    const go = () => { const n = $("suName").value.trim(); if (!n) { $("suErr").textContent = "Type your name first."; return; } saveName(n); (isIOS && !standalone()) ? stepHome() : afterName(); };
     $("suGo").onclick = go; $("suName").addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
   }
   function stepHome() {
@@ -100,7 +100,41 @@
       <ol class="steps"><li>Tap the <b>Share</b> button at the bottom of Safari (the square with an arrow).</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>, then open <b>${esc(st.name)} Style</b> from your home screen.</li></ol>
       <p class="note">It'll show up as "${esc(st.name)} Style" with its own icon.</p>
       <button class="link" id="suHere" type="button">Set it up here in Safari instead</button>`);
-    $("suHere").onclick = stepSelfie;
+    $("suHere").onclick = afterName;
+  }
+  // account: so a friend can delete and re-add the app and just sign back in
+  async function afterName() { if (window.StyleCloud && window.StyleCloud.ready && !(await window.StyleCloud.signedIn())) stepAccount(); else stepSelfie(); }
+  function stepAccount(mode, err, back) {
+    mode = mode || "new";
+    view(`<h2>Save your <em>style</em></h2>
+      <p class="lead">${mode === "new" ? "Make an account so your setup and picks are saved. If you ever delete the app, just sign back in and everything comes back." : "Sign in to bring back your setup and picks."}</p>
+      <div class="seg"><button type="button" id="aNew" aria-pressed="${mode === "new"}">New here</button><button type="button" id="aOld" aria-pressed="${mode === "old"}">I have an account</button></div>
+      <label for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="off" placeholder="you@email.com">
+      <label for="aPw">Password</label><input id="aPw" type="password" autocomplete="${mode === "new" ? "new-password" : "current-password"}" placeholder="${mode === "new" ? "At least 6 characters" : "Your password"}">
+      <p class="err" id="aErr">${err ? esc(err) : ""}</p>
+      <button class="solid" id="aGo" type="button">${mode === "new" ? "Create account" : "Sign in"}</button>
+      ${back ? `<button class="link" id="aBack" type="button">Not now</button>` : `<button class="link" id="aSkip" type="button">Skip for now and keep everything on this phone</button>`}
+      <p class="note">Forgot your password later? Ask Caleb to reset it.</p>`);
+    $("aNew").onclick = () => stepAccount("new", "", back); $("aOld").onclick = () => stepAccount("old", "", back);
+    if ($("aSkip")) $("aSkip").onclick = stepSelfie; if ($("aBack")) $("aBack").onclick = back;
+    $("aGo").onclick = async () => {
+      const email = $("aEmail").value.trim(), pw = $("aPw").value;
+      if (!/^\S+@\S+\.\S+$/.test(email)) { $("aErr").textContent = "Type your email."; return; }
+      if (pw.length < 6) { $("aErr").textContent = "Use a password with at least 6 characters."; return; }
+      $("aGo").disabled = true; $("aGo").textContent = mode === "new" ? "Creating…" : "Signing in…";
+      try {
+        if (mode === "new") await window.StyleCloud.signUp(email, pw); else await window.StyleCloud.signIn(email, pw);
+        const saved = await window.StyleCloud.loadProfile().catch(() => null);
+        if (saved && saved.face_levels) {   // returning friend: bring their profile back; picks come back on the next sync
+          if (window.friendSetScored && saved.scored) window.friendSetScored(saved.scored);
+          const { scored, ...p } = saved; localStorage.setItem("friendstyle.profile", JSON.stringify(p));
+          view(`<h2>Welcome <em>back</em></h2><p class="lead">Your setup is back. Your picks will come back in a moment.</p><button class="solid" id="aIn" type="button">Open ${esc(p.name || st.name)} Style</button>`);
+          $("aIn").onclick = () => location.reload(); return;
+        }
+        if (back) { const p = JSON.parse(localStorage.getItem("friendstyle.profile") || "null"); if (p) await window.StyleCloud.saveProfile(p).catch(() => {}); location.reload(); return; }
+        stepSelfie();
+      } catch (e) { stepAccount(mode, e.message || String(e), back); }
+    };
   }
   function stepSelfie(err) {
     view(`<p class="kick">Step 1 of 3</p><h2>A <em>selfie</em></h2>
@@ -209,6 +243,7 @@
       let palette = null; try { palette = window.FriendPalette ? window.FriendPalette.build({ skin, hair, eye }) : null; } catch {}   // exact palette; the families are the fallback
       const profile = { name: st.name, version: 1, made: Date.now(), theme: pick.key, palette, read: pick, selfies: st.shots.length, weights: WEIGHTS, metric_ranges: METRIC_RANGES, face_levels: levels, coloring_lab: coloring, fav_profile: fav, measures: his, raw_measures: raw, words: faceWords(his) };
       localStorage.setItem("friendstyle.profile", JSON.stringify(profile));
+      if (window.StyleCloud && await window.StyleCloud.signedIn()) { $("suProg").textContent = "Saving to your account…"; await window.StyleCloud.saveProfile(profile).catch(() => {}); }
       done(profile);
     } catch (e) { stepFavs("Couldn't build your profile: " + (e.message || e)); }
   }
@@ -225,7 +260,8 @@
     $("suStart").onclick = () => location.reload();
   }
   window.FriendSetup = {
-    start() { document.body.classList.add("setting-up"); root.hidden = false; st.name ? ((isIOS && !standalone()) ? stepHome() : stepSelfie()) : stepName(); if (st.name) setIcon(st.name); },
+    start() { document.body.classList.add("setting-up"); root.hidden = false; st.name ? ((isIOS && !standalone()) ? stepHome() : afterName()) : stepName(); if (st.name) setIcon(st.name); },
+    account() { document.body.classList.add("setting-up"); root.hidden = false; stepAccount("new", "", () => { root.hidden = true; document.body.classList.remove("setting-up"); }); },
     redo() { try { localStorage.removeItem("friendstyle.profile"); } catch {} location.reload(); },
   };
 })();

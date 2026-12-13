@@ -79,6 +79,9 @@ body.setting-up main{display:none}
 #setup .steps,#setup .tips{margin:0;padding-left:1.2em;display:grid;gap:8px;font-size:17px;color:var(--ink)}
 #setup .link{background:none;color:var(--muted);text-decoration:underline;text-underline-offset:3px;font-weight:400;font-size:16px}
 #setup .row2{display:grid;grid-template-columns:1fr 2fr;gap:10px}
+#setup .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:rgba(255,255,255,.5);padding:4px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line)}
+#setup .seg button{min-height:40px;font-size:16px;background:transparent;color:var(--plum)}
+#setup .seg button[aria-pressed=true]{background:var(--plum);color:var(--cream)}
 .tapbox{position:relative;border-radius:20px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.15);touch-action:manipulation}
 .tapbox img{display:block;width:100%;max-height:62vh;object-fit:contain;background:#fff}
 .tapbox .dot{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--plum),0 2px 8px rgba(0,0,0,.4);pointer-events:none}
@@ -99,10 +102,11 @@ document.getElementById("who").textContent = window.FRIEND.name || "Your";
 document.getElementById("introL").textContent = window.FRIEND_INITIAL || "S";
 </script>
 <script src="palette.js?v=3"></script>
-<script src="setup.js?v=1"></script>
+<script src="setup.js?v=2"></script>
 <script>if (!window.FRIEND.profile) window.FriendSetup.start();</script>
 <script>
 // The welcome screen''')
+exec(open('/home/claude/fa/friends_cloud_patch.py').read())
 s = s.replace('#F7F3EA', 'var(--cream)').replace('rgba(247,243,234,0)', 'transparent')
 open("friends/index.html", "w").write(s)
 print("ok", len(s))

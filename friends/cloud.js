@@ -1,0 +1,72 @@
+// Friend Style accounts: each friend's profile, picks and sharp photos are saved to Caleb's Supabase project,
+// so deleting and re-adding the app just means signing back in. Row-level security means each person can only read or change their own data.
+(function () {
+  "use strict";
+  const CFG = { url: "https://pjpkdwpwhigvcmmdwagj.supabase.co", key: "sb_publishable_omwtF8lz2wjuPJ8EvFVQlg_7GW3aozT" };
+  const ready = !!(CFG.url && CFG.key && window.supabase);
+  const sb = ready ? window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "friendstyle.auth", detectSessionInUrl: false } }) : null;
+  const need = () => { if (!sb) throw new Error("accounts aren't set up yet"); };
+  const uid = async () => { need(); const { data } = await sb.auth.getSession(); const u = data && data.session && data.session.user; if (!u) throw new Error("not signed in"); return u.id; };
+  const friendly = (e) => {
+    const m = String((e && e.message) || e || "");
+    if (/invalid login credentials/i.test(m)) return "That email and password don't match. Check them and try again.";
+    if (/already registered|already exists/i.test(m)) return "There's already an account with that email. Sign in instead.";
+    if (/password should be at least/i.test(m)) return "Use a password with at least 6 characters.";
+    if (/fetch|network|load failed/i.test(m)) return "Can't reach the server. Check your connection and try again.";
+    return m;
+  };
+  const b64ToBlob = (b64) => { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type: "image/jpeg" }); };
+  const blobToB64 = (b) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = () => rej(r.error); r.readAsDataURL(b); });
+  const SYNC_KEY = "friendstyle.sync";
+  const markSynced = (on) => { try { on ? localStorage.setItem(SYNC_KEY, JSON.stringify({ cloud: true })) : localStorage.removeItem(SYNC_KEY); } catch {} };
+
+  window.StyleCloud = {
+    ready,
+    async email() { if (!sb) return ""; const { data } = await sb.auth.getSession(); return (data && data.session && data.session.user.email) || ""; },
+    async signedIn() { if (!sb) return false; const { data } = await sb.auth.getSession(); return !!(data && data.session); },
+    async signUp(email, password) {
+      need(); const { data, error } = await sb.auth.signUp({ email, password });
+      if (error) throw new Error(friendly(error));
+      if (!data.session) { const r = await sb.auth.signInWithPassword({ email, password }); if (r.error) throw new Error(friendly(r.error)); }
+      markSynced(true);
+    },
+    async signIn(email, password) { need(); const { error } = await sb.auth.signInWithPassword({ email, password }); if (error) throw new Error(friendly(error)); markSynced(true); },
+    async signOut() { if (sb) await sb.auth.signOut(); markSynced(false); },
+    async loadProfile() { const id = await uid(); const { data, error } = await sb.from("profiles").select("profile").eq("user_id", id).maybeSingle(); if (error) throw new Error(friendly(error)); return data ? data.profile : null; },
+    async saveProfile(profile) {
+      const id = await uid(); const body = { ...profile, scored: window.friendScored ? window.friendScored() : [] };
+      const { error } = await sb.from("profiles").upsert({ user_id: id, profile: body, updated_at: new Date().toISOString() }); if (error) throw new Error(friendly(error));
+    },
+    // the shape the picks sync expects: GET returns {picks}; POST takes {upsert, remove} or {photo}
+    async api(method, body) {
+      const id = await uid();
+      if (method === "GET") { const { data, error } = await sb.from("picks").select("data").eq("user_id", id); if (error) throw new Error(friendly(error)); return { ok: true, picks: (data || []).map((r) => r.data) }; }
+      if (body.photo) {
+        const path = `${id}/${body.photo.id}.jpg`;
+        const { error } = await sb.storage.from("photos").upload(path, b64ToBlob(body.photo.data), { upsert: true, contentType: "image/jpeg" }); if (error) throw new Error(friendly(error));
+        return { ok: true, file: path };
+      }
+      const up = (body.upsert || []).map((p) => ({ user_id: id, id: p.id, data: p, updated_at: new Date().toISOString() }));
+      if (up.length) { const { error } = await sb.from("picks").upsert(up); if (error) throw new Error(friendly(error)); }
+      if ((body.remove || []).length) {
+        const { error } = await sb.from("picks").delete().eq("user_id", id).in("id", body.remove); if (error) throw new Error(friendly(error));
+        await sb.storage.from("photos").remove(body.remove.map((r) => `${id}/${r}.jpg`)).catch(() => {});
+      }
+      return { ok: true };
+    },
+    async photo(path) { need(); const { data, error } = await sb.storage.from("photos").download(path); if (error || !data) return null; return blobToB64(data); },
+    async deleteEverything() {
+      const id = await uid();
+      const { data } = await sb.storage.from("photos").list(id, { limit: 1000 });
+      if (data && data.length) await sb.storage.from("photos").remove(data.map((f) => `${id}/${f.name}`));
+      await sb.from("picks").delete().eq("user_id", id); await sb.from("profiles").delete().eq("user_id", id);
+      const { error } = await sb.rpc("delete_my_account"); if (error) throw new Error(friendly(error));
+      await sb.auth.signOut(); markSynced(false);
+      for (const k of Object.keys(localStorage)) if (k.startsWith("friendstyle.")) localStorage.removeItem(k);
+      try { indexedDB.deleteDatabase("friendstyle"); } catch {}
+    },
+  };
+  // keep the cloud copy of the profile (and score history, which sharpens top %) up to date
+  let t = null;
+  window.addEventListener("scoredchanged", () => { clearTimeout(t); t = setTimeout(async () => { try { const p = JSON.parse(localStorage.getItem("friendstyle.profile") || "null"); if (p && await window.StyleCloud.signedIn()) await window.StyleCloud.saveProfile(p); } catch {} }, 4000); });
+})();

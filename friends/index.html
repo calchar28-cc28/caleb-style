@@ -13,6 +13,8 @@
 <meta name="theme-color" content="#1F4E8C">
 <script src="themes.js?v=1"></script>
 <script src="prior.js?v=1"></script>
+<script src="supabase.js?v=1"></script>
+<script src="cloud.js?v=1"></script>
 <script>(() => { const t = window.THEME.t; document.documentElement.style.background = t.intro; const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t.intro; })();</script>
 <style>
 @font-face{font-family:"Instrument Serif";src:url(../fonts/instrument-serif-latin-400-normal.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
@@ -70,6 +72,9 @@ body.setting-up main{display:none}
 #setup .steps,#setup .tips{margin:0;padding-left:1.2em;display:grid;gap:8px;font-size:17px;color:var(--ink)}
 #setup .link{background:none;color:var(--muted);text-decoration:underline;text-underline-offset:3px;font-weight:400;font-size:16px}
 #setup .row2{display:grid;grid-template-columns:1fr 2fr;gap:10px}
+#setup .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:rgba(255,255,255,.5);padding:4px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line)}
+#setup .seg button{min-height:40px;font-size:16px;background:transparent;color:var(--plum)}
+#setup .seg button[aria-pressed=true]{background:var(--plum);color:var(--cream)}
 .tapbox{position:relative;border-radius:20px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.15);touch-action:manipulation}
 .tapbox img{display:block;width:100%;max-height:62vh;object-fit:contain;background:#fff}
 .tapbox .dot{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--plum),0 2px 8px rgba(0,0,0,.4);pointer-events:none}
@@ -770,9 +775,9 @@ $("list").addEventListener("click", async (e) => {
 function syncLabel() {
   const el = $("sync"); el.classList.remove("old", "busy");
   if (SYNC) {
-    if (syncing) { el.textContent = "Syncing with Google Sheet…"; el.classList.add("busy"); }
-    else if (syncErr) { el.textContent = "Sheet sync paused · " + syncErr; el.classList.add("old"); }
-    else el.textContent = lastSync ? "Synced to Google Sheet · " + (Date.now() - lastSync < 864e5 ? fmtTime(lastSync) : fmtDate(lastSync)) : "Connected to Google Sheet";
+    if (syncing) { el.textContent = "Syncing with your account…"; el.classList.add("busy"); }
+    else if (syncErr) { el.textContent = "Sync paused · " + syncErr; el.classList.add("old"); }
+    else el.textContent = lastSync ? "Saved to your account · " + (Date.now() - lastSync < 864e5 ? fmtTime(lastSync) : fmtDate(lastSync)) : "Connected to your account";
     return;
   }
   const lb = Number(localStorage.getItem(BKEY) || 0);
@@ -780,13 +785,7 @@ function syncLabel() {
   if (!lb || Date.now() - lb > 14 * 864e5) el.classList.add("old");
 }
 function syncSoon(ms) { if (!SYNC) return; clearTimeout(timer); timer = setTimeout(syncNow, ms ?? 800); }
-async function api(method, body) {
-  const url = SYNC.url + (method === "GET" ? (SYNC.url.includes("?") ? "&" : "?") + "key=" + encodeURIComponent(SYNC.key) : "");
-  const res = await fetch(url, method === "GET" ? { cache: "no-store" } : { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ key: SYNC.key, ...body }) });
-  const out = await res.json().catch(() => { throw new Error("the sheet didn't answer"); });
-  if (!out.ok) throw new Error(out.error || "the sheet said no");
-  return out;
-}
+async function api(method, body) { return window.StyleCloud.api(method, body); }   // Supabase account (see cloud.js)
 const setLocal = (id, patch) => { const arr = readLocal().map((p) => (p.id === id ? { ...p, ...patch } : p)); writeLocal(arr); picks = arr; };
 async function pushPhotos() {
   for (const id of [...photoUp]) {
@@ -803,9 +802,8 @@ async function pullPhotos() {   // sharp photos saved from another phone or befo
   const need = readLocal().filter((p) => p.photoFile && !have.has(p.id)).slice(0, 8);
   for (const p of need) {
     try {
-      const url = SYNC.url + (SYNC.url.includes("?") ? "&" : "?") + "key=" + encodeURIComponent(SYNC.key) + "&photo=" + encodeURIComponent(p.photoFile);
-      const out = await (await fetch(url, { cache: "no-store" })).json();
-      if (out.ok && out.data) { await idb.put(p.id, b64ToBlob(out.data)); setLocal(p.id, { hd: true }); }
+      const data = await window.StyleCloud.photo(p.photoFile);
+      if (data) { await idb.put(p.id, b64ToBlob(data)); setLocal(p.id, { hd: true }); }
     } catch {}
   }
   return need.length;
@@ -843,7 +841,7 @@ async function syncNow() {
     await push();
     lastSync = Date.now(); keepSyncState();
     if (await pullPhotos()) render();
-  } catch (e) { syncErr = /fetch|network|load/i.test(String(e.message)) ? "can't reach the sheet, will retry" : String(e.message || e); }
+  } catch (e) { syncErr = /fetch|network|load/i.test(String(e.message)) ? "can't reach your account, will retry" : String(e.message || e); }
   finally { syncing = false; render(); }
 }
 addEventListener("online", () => syncSoon(0));
@@ -852,14 +850,31 @@ if (SYNC) syncSoon(300);
 
 function openSync() {
   const f = $("sheetForm"); $("sheet").classList.remove("compact");
-  f.innerHTML = `<h3>Backup file</h3><p class="note">Your picks live on this phone. Save a backup file now and then, so you can bring them back if the app is ever removed.</p>
+  const signedIn = !!SYNC;
+  f.innerHTML = `<h3>Your account</h3>
+    ${signedIn ? `<p class="note" id="sWho">Signed in. Your setup and picks are saved to your account, so if you ever delete the app, just sign back in.</p>
+      ${syncErr ? `<p class="note err">Last try: ${esc(syncErr)}</p>` : ""}
+      <div class="btns"><button type="button" class="soft" id="sOut">Sign out</button><button type="button" class="solid" id="sNow">Sync now</button></div>`
+    : `<p class="note">Your picks are only on this phone right now. Make an account (or sign in) to save everything, so you can get it back if the app is ever deleted.</p>
+      <button type="button" class="solid" id="sAcct">Create account or sign in</button>`}
+    <h3>Backup file</h3><p class="note">A file copy of your picks you can keep anywhere.</p>
     <div class="btns"><button type="button" class="soft" id="sSave">Save backup file</button><button type="button" class="soft" id="sRestore">Restore backup</button></div>
     <h3>Your profile</h3><p class="note">Redo your selfie, colors and favorites. Your saved picks stay, but their scores were made with your old profile.</p>
-    <div class="btns foot"><button type="button" class="soft" id="sRedo">Redo my setup</button><button type="button" class="solid" id="sClose">Close</button></div>`;
+    <div class="btns"><button type="button" class="soft" id="sRedo">Redo my setup</button>${signedIn ? `<button type="button" class="soft rm" id="sDel">Delete my account</button>` : ""}</div>
+    <div class="btns foot"><span></span><button type="button" class="solid" id="sClose">Close</button></div>`;
   $("sClose").onclick = () => $("sheet").close();
   $("sSave").onclick = () => $("saveFileBtn").click();
   $("sRestore").onclick = () => { $("sheet").close(); $("restoreBtn").click(); };
   $("sRedo").onclick = (e) => { if (e.target.dataset.sure !== "1") { e.target.dataset.sure = "1"; e.target.textContent = "Tap again to redo"; return; } window.FriendSetup.redo(); };
+  if (signedIn) {
+    window.StyleCloud.email().then((m) => { if (m && $("sWho")) $("sWho").textContent = `Signed in as ${m}. Your setup and picks are saved to your account, so if you ever delete the app, just sign back in.`; });
+    $("sNow").onclick = async () => { $("sNow").textContent = "Syncing…"; await syncNow(); openSync(); };
+    $("sOut").onclick = async (e) => { if (e.target.dataset.sure !== "1") { e.target.dataset.sure = "1"; e.target.textContent = "Tap again"; return; } await window.StyleCloud.signOut(); SYNC = null; known.clear(); dirty.clear(); removed.clear(); photoUp.clear(); keepSyncState(); render(); openSync(); };
+    $("sDel").onclick = async (e) => {
+      const b = e.target; if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Deletes everything. Tap again"; return; }
+      b.textContent = "Deleting…"; try { await window.StyleCloud.deleteEverything(); location.reload(); } catch (err) { b.textContent = "Couldn't delete: " + (err.message || err); }
+    };
+  } else $("sAcct").onclick = () => { $("sheet").close(); window.FriendSetup.account(); };
   if (!$("sheet").open) $("sheet").showModal();
 }
 $("sync").onclick = openSync;
@@ -905,7 +920,7 @@ document.getElementById("who").textContent = window.FRIEND.name || "Your";
 document.getElementById("introL").textContent = window.FRIEND_INITIAL || "S";
 </script>
 <script src="palette.js?v=3"></script>
-<script src="setup.js?v=1"></script>
+<script src="setup.js?v=2"></script>
 <script>if (!window.FRIEND.profile) window.FriendSetup.start();</script>
 <script>
 // The welcome screen is the friend's signature color. The page starts in it too, so iOS colors the strip behind the clock to match, and it switches back to soft white the moment the screen starts to fade.
