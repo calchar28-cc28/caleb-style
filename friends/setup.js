@@ -63,7 +63,10 @@
   // ---------- state ----------
   const st = { name: (window.FRIEND && window.FRIEND.name) || "", selfie: null, P: null, shots: [], taps: {}, favs: [] };
   const root = $("setup");
-  const view = (html) => { root.innerHTML = `<div class="su">${html}</div>`; root.scrollTop = 0; scrollTo(0, 0); };
+  // a new screen ignores taps for a moment, so a double tap on one screen's button can't land on the next screen's link
+  let shownAt = 0;
+  root.addEventListener("click", (e) => { if (Date.now() - shownAt < 600) { e.preventDefault(); e.stopPropagation(); } }, true);
+  const view = (html) => { root.innerHTML = `<div class="su">${html}</div>`; shownAt = Date.now(); root.scrollTop = 0; scrollTo(0, 0); };
   const saveName = (n) => {
     st.name = n; try { localStorage.setItem("friendstyle.name", n); } catch {}
     try { history.replaceState(null, "", location.pathname + location.search + "#n=" + encodeURIComponent(n)); } catch {}
@@ -99,7 +102,7 @@
       <p class="lead">Add it to your home screen so it works like an app, then finish setting up from there.</p>
       <ol class="steps"><li>Tap the <b>Share</b> button at the bottom of Safari (the square with an arrow).</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>, then open <b>${esc(st.name)} Style</b> from your home screen.</li></ol>
       <p class="note">It'll show up as "${esc(st.name)} Style" with its own icon.</p>
-      <button class="link" id="suHere" type="button">Set it up here in Safari instead</button>`);
+      <button class="link" id="suHere" type="button" style="margin-top:56px">Set it up here in Safari instead</button>`);
     $("suHere").onclick = afterName;
   }
   // account: so a friend can delete and re-add the app and just sign back in
