@@ -1,0 +1,210 @@
+// Friend Style setup: name, add to home screen, selfie (face shape from 68 landmarks), three color taps, favorite photos.
+// Everything runs on the friend's phone. The face math is the same as the original setup that built Caleb's profile.
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const clip = (v) => Math.min(1, Math.max(0, v));
+  const FT = window.FriendThemes;
+  // item measurement ranges and weights are the same for everyone (they describe clothing photos, not a face)
+  const METRIC_RANGES = { angularity: [0.0, 0.6135373206903415], orthogonal: [0.21739250364470783, 0.6957193212625743], detail: [0.011096307677295608, 0.10927541557146067], contrast: [0.09180872201919556, 0.32572321772575374] };
+  const WEIGHTS = { face: 0.75, favorites: 0.25 };
+  // the average face (from the same 68-point landmark model's mean shape the original setup compared against)
+  const AVG = { jaw_to_cheek: 0.8096843256549009, jaw_angle_deg: 149.91695310675829, brow_arch: 0.21123601172511616, mouth_to_face: 0.40468522981665755, length_to_width: 1.446558029493834 };
+  // The phone's face finder places some points differently from the original tool. These map its readings onto the original tool's scale
+  // (matched on 21 sample faces measured with both): [phone mean, phone spread, original mean, original spread].
+  const CAL = {"jaw_to_cheek": [0.81218, 0.01821, 0.81342, 0.03044], "jaw_angle_deg": [150.29265, 4.2793, 151.0343, 3.73465], "brow_arch": [0.16482, 0.02536, 0.24775, 0.0441], "mouth_to_face": [0.38608, 0.03954, 0.40091, 0.05378], "length_to_width": [1.43594, 0.06682, 1.48315, 0.08776]};
+  const calibrate = (m) => { const o = {}; for (const k in m) { const c = CAL[k]; o[k] = c ? c[2] + (m[k] - c[0]) * c[3] / c[1] : m[k]; } return o; };
+  const standalone = () => navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+  // ---------- face measurements (a direct port of the original Python) ----------
+  function shapeMeasures(Q) {
+    const dd = (a, b) => Math.hypot(Q[a][0] - Q[b][0], Q[a][1] - Q[b][1]);
+    const ang = (a, b, c) => { const v1 = [Q[a][0] - Q[b][0], Q[a][1] - Q[b][1]], v2 = [Q[c][0] - Q[b][0], Q[c][1] - Q[b][1]];
+      return Math.acos((v1[0] * v2[0] + v1[1] * v2[1]) / Math.hypot(...v1) / Math.hypot(...v2)) * 180 / Math.PI; };
+    const arc = (idx) => { const xs = idx.map((i) => Q[i][0]), ys = idx.map((i) => Q[i][1]), n = xs.length;
+      const mx = xs.reduce((s, v) => s + v, 0) / n, my = ys.reduce((s, v) => s + v, 0) / n;
+      let sxy = 0, sxx = 0; for (let i = 0; i < n; i++) { sxy += (xs[i] - mx) * (ys[i] - my); sxx += (xs[i] - mx) ** 2; }
+      const m = sxy / sxx, b = my - m * mx, res = ys.map((y, i) => y - (m * xs[i] + b));
+      return (Math.max(...res) - Math.min(...res)) / (Math.max(...xs) - Math.min(...xs)); };
+    const bm = [(Q[19][0] + Q[24][0]) / 2, (Q[19][1] + Q[24][1]) / 2];
+    return { jaw_to_cheek: dd(4, 12) / dd(1, 15), jaw_angle_deg: (ang(2, 4, 7) + ang(14, 12, 9)) / 2,
+             brow_arch: (arc([17, 18, 19, 20, 21]) + arc([22, 23, 24, 25, 26])) / 2, mouth_to_face: dd(48, 54) / dd(1, 15),
+             length_to_width: Math.hypot(bm[0] - Q[8][0], bm[1] - Q[8][1]) * 1.5 / dd(1, 15) };
+  }
+  function faceLevels(his, valueContrast) {
+    const rel = (k, spread) => clip(0.5 + (his[k] - AVG[k]) / AVG[k] / spread);   // 0.5 = average face
+    const square = rel("jaw_to_cheek", 0.20) * 0.6 + (1 - rel("jaw_angle_deg", 0.15)) * 0.4;
+    const straight = 1 - rel("brow_arch", 1.0), compact = 1 - rel("mouth_to_face", 0.30);
+    return { angularity: square * 0.6 + straight * 0.4, orthogonal: straight, detail: 1 - compact, contrast: clip((valueContrast - 0.10) / 0.40) };
+  }
+  function faceWords(his) {
+    const out = [], r = (k) => (his[k] - AVG[k]) / AVG[k];
+    out.push(r("length_to_width") > .05 ? "longer than average" : r("length_to_width") < -.05 ? "wider than average" : "balanced length and width");
+    out.push(r("jaw_to_cheek") > .04 || r("jaw_angle_deg") < -.03 ? "a stronger, squarer jaw" : r("jaw_to_cheek") < -.04 ? "a softer, narrower jaw" : "an average jaw");
+    out.push(r("brow_arch") < -.2 ? "straight brows" : r("brow_arch") > .2 ? "arched brows" : "gently curved brows");
+    out.push(r("mouth_to_face") < -.08 ? "compact features" : r("mouth_to_face") > .08 ? "fuller, wider features" : "average-size features");
+    return out;
+  }
+
+  // ---------- the scorer worker (shared with the main app) ----------
+  let W = null, nextId = 1; const waiting = new Map(), ready = new Promise((res) => { W = new Worker("worker.js?v=1"); W.onmessage = (e) => { if (e.data.kind === "ready") res(); if (waiting.has(e.data.id)) { waiting.get(e.data.id)(e.data); waiting.delete(e.data.id); } }; });
+  const ask = (kind, d, extra) => ready.then(() => new Promise((res) => { const id = nextId++; waiting.set(id, res); W.postMessage({ kind, id, buf: d.data.buffer, w: d.width, h: d.height, ...extra }, [d.data.buffer]); }));
+  const pixels = (img, max) => { const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(img, 0, 0, c.width, c.height); return { canvas: c, data: x.getImageData(0, 0, c.width, c.height), k }; };
+  const loadImg = (file) => new Promise((res, rej) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = u; });
+
+  // ---------- face-api (loaded only during setup) ----------
+  let faceReady = null;
+  const loadFace = () => faceReady || (faceReady = new Promise((res, rej) => { const s = document.createElement("script"); s.src = "face-api.js"; s.onload = res; s.onerror = () => rej(new Error("couldn't load the face finder")); document.head.appendChild(s); })
+    .then(() => Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri("models"), faceapi.nets.faceLandmark68Net.loadFromUri("models")])));
+
+  // ---------- state ----------
+  const st = { name: (window.FRIEND && window.FRIEND.name) || "", selfie: null, P: null, taps: {}, favs: [] };
+  const root = $("setup");
+  const view = (html) => { root.innerHTML = `<div class="su">${html}</div>`; root.scrollTop = 0; scrollTo(0, 0); };
+  const saveName = (n) => {
+    st.name = n; try { localStorage.setItem("friendstyle.name", n); } catch {}
+    try { history.replaceState(null, "", location.pathname + location.search + "#n=" + encodeURIComponent(n)); } catch {}
+    FT.apply(window.THEME_KEY || "deep-warm", n); setIcon(n);
+  };
+  // the home-screen icon: their initial and an italic s, like Caleb's "Cs"
+  async function setIcon(n) {
+    try {
+      await document.fonts.load('120px "Instrument Serif"'); await document.fonts.load('italic 120px "Instrument Serif"');
+      const c = document.createElement("canvas"); c.width = c.height = 180; const x = c.getContext("2d");
+      const g = x.createLinearGradient(0, 0, 0, 180); g.addColorStop(0, "#2B5C99"); g.addColorStop(.55, "#1F4E8C"); g.addColorStop(1, "#1F2A44"); x.fillStyle = g; x.fillRect(0, 0, 180, 180);
+      x.fillStyle = "#F3EEE3"; x.textBaseline = "alphabetic"; const L = FT.initials(n);
+      x.font = '100px "Instrument Serif"'; const w1 = x.measureText(L).width; x.font = 'italic 100px "Instrument Serif"'; const w2 = x.measureText("s").width;
+      const x0 = (180 - (w1 + w2 - 4)) / 2; x.font = '100px "Instrument Serif"'; x.fillText(L, x0, 122); x.font = 'italic 100px "Instrument Serif"'; x.fillText("s", x0 + w1 - 4, 122);
+      let link = document.querySelector('link[rel="apple-touch-icon"]'); if (!link) { link = document.createElement("link"); link.rel = "apple-touch-icon"; document.head.appendChild(link); }
+      link.href = c.toDataURL("image/png");
+    } catch {}
+  }
+
+  // ---------- steps ----------
+  function stepName() {
+    view(`<h1>Your <em>Style</em></h1>
+      <p class="lead">This app scores clothes and shoes for how well they fit <em>you</em>: your face shape, your coloring and the things you love. It takes about two minutes to set up, and your photos never leave your phone.</p>
+      <label for="suName">First, what's your name?</label>
+      <input id="suName" autocomplete="given-name" placeholder="Your first name" maxlength="30" value="${esc(st.name)}" enterkeyhint="go">
+      <p class="err" id="suErr"></p>
+      <button class="solid" id="suGo" type="button">Continue</button>`);
+    const go = () => { const n = $("suName").value.trim(); if (!n) { $("suErr").textContent = "Type your name first."; return; } saveName(n); (isIOS && !standalone()) ? stepHome() : stepSelfie(); };
+    $("suGo").onclick = go; $("suName").addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+  }
+  function stepHome() {
+    view(`<h1>${esc(st.name)} <em>Style</em></h1>
+      <p class="lead">Add it to your home screen so it works like an app, then finish setting up from there.</p>
+      <ol class="steps"><li>Tap the <b>Share</b> button at the bottom of Safari (the square with an arrow).</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>, then open <b>${esc(st.name)} Style</b> from your home screen.</li></ol>
+      <p class="note">It'll show up as "${esc(st.name)} Style" with its own icon.</p>
+      <button class="link" id="suHere" type="button">Set it up here in Safari instead</button>`);
+    $("suHere").onclick = stepSelfie;
+  }
+  function stepSelfie(err) {
+    view(`<p class="kick">Step 1 of 3</p><h2>A <em>selfie</em></h2>
+      <p class="lead">This measures your face shape: its length and width, your jaw, your brows and the size of your features.</p>
+      <ul class="tips"><li>Face the camera straight on, with a neutral face</li><li>Good, even light, like near a window</li><li>Hold the phone at arm's length or have someone take it, so your face isn't stretched</li><li>Hair off your face, no glasses or hat</li></ul>
+      ${err ? `<p class="err">${esc(err)}</p>` : ""}
+      <button class="solid" id="suCam" type="button">Take a selfie</button><button class="soft" id="suLib" type="button">Choose a photo</button>
+      <input id="suFile" type="file" accept="image/*" capture="user" hidden><input id="suFile2" type="file" accept="image/*" hidden>
+      <p class="note" id="suMsg"></p>`);
+    const onFile = async (f) => {
+      if (!f) return; $("suMsg").textContent = "Finding your face…"; $("suCam").disabled = $("suLib").disabled = true;
+      try {
+        const img = await loadImg(f); await loadFace();
+        const px = pixels(img, 900);
+        const det = await faceapi.detectSingleFace(px.canvas, new faceapi.TinyFaceDetectorOptions({ inputSize: 512, scoreThreshold: 0.35 })).withFaceLandmarks();
+        if (!det) return stepSelfie("Couldn't find a face in that photo. Try one that's straight on, in good light.");
+        st.P = det.landmarks.positions.map((p) => [p.x, p.y]); st.selfie = px; st.taps = {};
+        stepTaps(0);
+      } catch (e) { stepSelfie("Something went wrong reading that photo: " + (e.message || e)); }
+    };
+    $("suCam").onclick = () => { $("suFile").value = ""; $("suFile").click(); }; $("suLib").onclick = () => { $("suFile2").value = ""; $("suFile2").click(); };
+    $("suFile").onchange = () => onFile($("suFile").files[0]); $("suFile2").onchange = () => onFile($("suFile2").files[0]);
+  }
+  const TAPS = [
+    { k: "skin", title: "Tap your <em>skin</em>", tip: "Tap a clear spot on your cheek, away from shadows and shine." },
+    { k: "hair", title: "Tap your <em>hair</em>", tip: "Tap a spot that shows your natural hair color." },
+    { k: "eye", title: "Tap your <em>eye</em>", tip: "Tap the colored part of one eye. Zoom isn't needed; get as close as you can." },
+  ];
+  function autoSpot(k) {
+    const P = st.P, mid = (a, b) => [(P[a][0] + P[b][0]) / 2, (P[a][1] + P[b][1]) / 2], d = (a, b) => Math.hypot(P[a][0] - P[b][0], P[a][1] - P[b][1]);
+    if (k === "skin") return mid(2, 31);
+    if (k === "eye") return mid(37, 40);
+    const bm = mid(19, 24); return [bm[0], Math.max(2, bm[1] - 1.1 * d(27, 33))];
+  }
+  function stepTaps(i) {
+    const T = TAPS[i], s = st.selfie, spot = st.taps[T.k] || autoSpot(T.k);
+    view(`<p class="kick">Step 2 of 3 · ${i + 1} of 3</p><h2>${T.title}</h2><p class="lead">${T.tip}</p>
+      <div class="tapbox" id="suBox"><img id="suImg" src="${s.canvas.toDataURL("image/jpeg", .9)}" alt="Your selfie"><span class="dot" id="suDot"></span></div>
+      <div class="row2"><button class="soft" id="suBack" type="button">Back</button><button class="solid" id="suNext" type="button">${i < 2 ? "Looks right" : "Next"}</button></div>`);
+    let cur = spot.slice();
+    const place = () => { const im = $("suImg"); if (!im) return; const k = im.clientWidth / s.canvas.width; Object.assign($("suDot").style, { left: cur[0] * k + "px", top: cur[1] * k + "px" }); };
+    $("suImg").onload = place; addEventListener("resize", place, { once: true });
+    $("suBox").onclick = (e) => { const r = $("suImg").getBoundingClientRect(), k = s.canvas.width / r.width; cur = [(e.clientX - r.left) * k, (e.clientY - r.top) * k]; place(); };
+    $("suBack").onclick = () => (i ? stepTaps(i - 1) : stepSelfie());
+    $("suNext").onclick = () => { st.taps[T.k] = cur; i < 2 ? stepTaps(i + 1) : stepFavs(); };
+  }
+  function stepFavs(err) {
+    view(`<p class="kick">Step 3 of 3</p><h2>Things you <em>love</em></h2>
+      <p class="lead">Pick 3 to 10 photos you love the look of. Anything works: places, art, outfits, objects, colors. They teach the app your taste.</p>
+      <div class="favs" id="suFavs">${st.favs.map((f, i) => `<figure><img src="${f.thumb}" alt=""><button type="button" data-rm="${i}" aria-label="Remove">×</button></figure>`).join("")}</div>
+      ${err ? `<p class="err">${esc(err)}</p>` : ""}
+      <button class="soft" id="suAdd" type="button">${st.favs.length ? "Add more photos" : "Choose photos"}</button>
+      <input id="suFavFile" type="file" accept="image/*" multiple hidden>
+      <button class="solid" id="suBuild" type="button" ${st.favs.length >= 3 ? "" : "disabled"}>Build my profile</button>
+      <p class="note">${st.favs.length}/10 picked${st.favs.length < 3 ? ` · ${3 - st.favs.length} more to go` : ""}</p>`);
+    $("suAdd").onclick = () => { $("suFavFile").value = ""; $("suFavFile").click(); };
+    $("suFavFile").onchange = async () => {
+      const files = [...$("suFavFile").files].slice(0, 10 - st.favs.length);
+      for (const f of files) { try { const im = await loadImg(f), px = pixels(im, 900), t = pixels(im, 200); st.favs.push({ px, thumb: t.canvas.toDataURL("image/jpeg", .8) }); } catch {} }
+      stepFavs();
+    };
+    $("suFavs").onclick = (e) => { const b = e.target.closest("[data-rm]"); if (b) { st.favs.splice(+b.dataset.rm, 1); stepFavs(); } };
+    $("suBuild").onclick = build;
+  }
+  async function build() {
+    view(`<h2>Building your <em>profile</em></h2><p class="lead" id="suProg">Measuring your face…</p><div class="spin"></div>`);
+    try {
+      const P = st.P, s = st.selfie, raw = shapeMeasures(P), his = calibrate(raw);
+      const d = (a, b) => Math.hypot(P[a][0] - P[b][0], P[a][1] - P[b][1]), k = d(1, 15) / 300, R = (r) => Math.max(2, Math.round(r * k));
+      const mid = (a, b) => [(P[a][0] + P[b][0]) / 2, (P[a][1] + P[b][1]) / 2];
+      const pts = [[...st.taps.skin, R(18)], [...P[19], R(10)], [...P[24], R(10)], [...st.taps.hair, R(14)], [...st.taps.eye, R(6)], [P[8][0], P[8][1] - 15 * k, R(16)], [...mid(48, 33), R(10)], [...mid(14, 35), R(18)]];
+      const img = s.canvas.getContext("2d").getImageData(0, 0, s.canvas.width, s.canvas.height);
+      const col = (await ask("patches", img, { pts })).colors;
+      const avg = (a, b) => a.map((v, i) => (v + b[i]) / 2);
+      const skin = avg(col[0], col[7]), brow = avg(col[1], col[2]), hair = col[3], eye = col[4];
+      const coloring = [skin, brow, hair, eye, eye, col[5], col[6]];
+      const valueContrast = Math.abs(skin[0] - (brow[0] + hair[0]) / 2) / 255;
+      const levels = faceLevels(his, valueContrast);
+      $("suProg").textContent = "Learning your taste…";
+      const feats = [];
+      for (const f of st.favs) { const r = await ask("features", f.px.canvas.getContext("2d").getImageData(0, 0, f.px.canvas.width, f.px.canvas.height)); if (r.f) feats.push(r.f); }
+      if (feats.length < 3) throw new Error("couldn't read enough of your favorite photos");
+      const fav = {};
+      for (const key of Object.keys(feats[0])) { const v = feats.map((f) => f[key]), m = v.reduce((a, b) => a + b, 0) / v.length; const sd = Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length); fav[key] = { mean: m, spread: Math.max(sd, 0.03) }; }
+      const pick = FT.pickTheme({ skin, hair, eye });
+      const profile = { name: st.name, version: 1, made: Date.now(), theme: pick.key, read: pick, weights: WEIGHTS, metric_ranges: METRIC_RANGES, face_levels: levels, coloring_lab: coloring, fav_profile: fav, measures: his, raw_measures: raw, words: faceWords(his) };
+      localStorage.setItem("friendstyle.profile", JSON.stringify(profile));
+      done(profile);
+    } catch (e) { stepFavs("Couldn't build your profile: " + (e.message || e)); }
+  }
+  function done(p) {
+    FT.apply(p.theme, p.name); const T = window.THEME;
+    const sw = (list) => list.map(([n, h]) => `<div class="sw"><span style="background:${h}"></span>${esc(n)}</div>`).join("");
+    view(`<h1>${esc(p.name)} <em>Style</em></h1><p class="lead">You're all set. Here's what it read.</p>
+      <div class="card su-card"><h3>Your <em>colors</em>: ${esc(T.label.toLowerCase())}</h3><p class="note">${esc(T.why)}</p>
+        <p class="lab">Your core four</p><div class="sws">${sw(T.core)}</div><p class="lab">Also great</p><div class="sws">${sw(T.support)}</div>
+        <p class="note">Go easy on: ${esc(T.easy)}.</p></div>
+      <div class="card su-card"><h3>Your <em>face</em></h3><p class="note">${esc((w => w.charAt(0).toUpperCase() + w.slice(1))(p.words.join(", ")))}. Your scores weigh how well an item's lines, size and colors echo that.</p></div>
+      <p class="note">The app now uses your colors, and its background is shaped from your face.</p>
+      <button class="solid" id="suStart" type="button">Start scoring</button>`);
+    $("suStart").onclick = () => location.reload();
+  }
+  window.FriendSetup = {
+    start() { document.body.classList.add("setting-up"); root.hidden = false; st.name ? ((isIOS && !standalone()) ? stepHome() : stepSelfie()) : stepName(); if (st.name) setIcon(st.name); },
+    redo() { try { localStorage.removeItem("friendstyle.profile"); } catch {} location.reload(); },
+  };
+})();
