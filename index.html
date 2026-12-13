@@ -92,8 +92,12 @@ main{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 52px)
 #topline{color:var(--muted);font-size:16px;margin-top:6px}
 #big{font-variant-numeric:tabular-nums}
 /* score reveal: number counts up, then the verdict and rank slide in */
-#verdict,#rank{transition:opacity .45s ease,transform .45s ease}
-#result.counting #verdict,#result.counting #rank{opacity:0;transform:translateY(6px)}
+#big{white-space:nowrap}
+#verdict,#rank,#topline{transition:opacity .45s ease,transform .45s ease}
+#result.counting #verdict,#result.counting #rank,#result.counting #topline{opacity:0;transform:translateY(6px)}
+#result.reset #verdict,#result.reset #rank,#result.reset #topline{transition:none}
+#result{transition:opacity .2s ease}
+#result.waiting{opacity:.35}
 #rank{margin-top:10px;font-size:16px;line-height:1.3;color:var(--plum);background:rgba(255,255,255,.62);border-radius:14px;padding:9px 12px;box-shadow:inset 0 0 0 1px var(--line)}
 #rank b{font-weight:700}
 #result.glow{animation:glow 1.5s ease-out}
@@ -406,35 +410,45 @@ function rankLine(s) {
 function reveal(r, why) {
   const tok = ++revealTok, res = $("result"), big = $("big"), fb = $("fBar"), vb = $("vBar");
   const fw = Math.max(0, Math.min(100, r.f)) + "%", vw = Math.max(0, Math.min(100, r.v)) + "%", final = r.s.toFixed(1) + "%";
-  res.classList.remove("glow", "rare"); big.classList.remove("shine");
+  res.classList.remove("glow", "rare", "waiting"); big.classList.remove("shine"); big.style.width = "";
+  const wasShown = res.style.display === "block";
+  // hide the old verdict, rank and top % instantly (no fade-out flicker) before swapping in the new ones
+  if (!calm.matches) { res.classList.add("reset", "counting"); void res.offsetWidth; res.classList.remove("reset"); }
   res.style.display = "block";
   $("verdict").textContent = verdict(r.s);
   $("topline").textContent = `Top ${r.top}%`;
   const rk = rankLine(r.s); $("rank").innerHTML = rk; $("rank").hidden = !rk;
   $("fVal").textContent = Math.round(r.f); $("vVal").textContent = Math.round(r.v);
   $("why").innerHTML = `<h3>Why</h3>` + whyHTML(why);
-  res.scrollIntoView({ behavior: calm.matches ? "auto" : "smooth", block: "start" });
-  if (calm.matches) { big.textContent = final; fb.style.width = fw; vb.style.width = vw; return; }
-  res.classList.add("counting"); big.textContent = "0.0%";
+  big.textContent = final;
+  if (calm.matches) { fb.style.width = fw; vb.style.width = vw; res.scrollIntoView({ block: "start" }); return; }
+  // lock the number's width to the final score, so counting up never shifts the layout
+  big.style.width = Math.ceil(big.getBoundingClientRect().width) + "px"; big.textContent = "0.0%";
   fb.style.transition = vb.style.transition = "none"; fb.style.width = vb.style.width = "0%"; void fb.offsetWidth;
   fb.style.transition = vb.style.transition = "";
-  setTimeout(() => {
+  // scroll first, then count, so only one thing moves at a time
+  const top = res.getBoundingClientRect().top, needScroll = !wasShown || top < 0 || top > innerHeight * .35;
+  let started = false;
+  const go = () => { if (started) return; started = true; removeEventListener("scrollend", go); setTimeout(count, 120); };
+  if (needScroll) { addEventListener("scrollend", go, { once: true }); res.scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(go, 700); }
+  else go();
+  function count() {
     if (tok !== revealTok) return;
     fb.style.width = fw; vb.style.width = vw;
-    const t0 = performance.now(), dur = 1100;
+    const t0 = performance.now(), dur = 1000;
     const step = (now) => {
       if (tok !== revealTok) return;
-      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      const k = Math.max(0, Math.min(1, (now - t0) / dur)), e = 1 - Math.pow(1 - k, 3);
       big.textContent = k < 1 ? (r.s * e).toFixed(1) + "%" : final;
       if (k < 1) return requestAnimationFrame(step);
-      res.classList.remove("counting"); tap();
+      big.style.width = ""; res.classList.remove("counting"); tap();
       if (r.s >= 85) {   // Top match: glow and shine. 90+ is rare (2 of 849), so it pulses twice.
         void res.offsetWidth; res.classList.add("glow"); if (r.s >= 90) res.classList.add("rare");
         big.classList.add("shine"); setTimeout(tap, 140);
       }
     };
     requestAnimationFrame(step);
-  }, 250);
+  }
 }
 $("result").addEventListener("animationend", (e) => { if (e.target === $("big")) $("big").classList.remove("shine"); else if (e.target === $("result")) $("result").classList.remove("glow", "rare"); });
 catChips($("saveCats"), null, (c) => { saveCat = c; saveCatTouched = true; });
@@ -445,6 +459,7 @@ $("name").addEventListener("input", () => {
 $("scoreBtn").onclick = async () => {
   if (!photoLoaded || !ready) return;
   say("Scoring…"); $("scoreBtn").disabled = true; cropToken++;
+  $("result").classList.add("waiting");   // dim the old score so it's clear a new one is coming
   try {
     const bmp = await createImageBitmap(imgBmp);
     const sx = Math.round(crop.x * bmp.width), sy = Math.round(crop.y * bmp.height), sw = Math.max(40, Math.round(crop.w * bmp.width)), sh = Math.max(40, Math.round(crop.h * bmp.height));
@@ -464,7 +479,7 @@ $("scoreBtn").onclick = async () => {
     say("Done. Adjust the box and score again to compare.");
     reveal(r, why);
   } catch (e) { say("Couldn't read that photo. Try a screenshot instead."); }
-  finally { $("scoreBtn").disabled = false; }
+  finally { $("scoreBtn").disabled = false; $("result").classList.remove("waiting"); }
 };
 
 // ---------- sharp photos: kept in the phone's larger storage (IndexedDB), since the picks list has room for only small thumbnails ----------
