@@ -90,9 +90,20 @@ main{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 52px)
 #big{font-family:var(--serif);font-size:84px;line-height:.9;color:var(--plum)}
 #verdict{font-family:var(--serif);font-style:italic;font-size:30px;line-height:1.05;color:var(--plum)}
 #topline{color:var(--muted);font-size:16px;margin-top:6px}
+#big{font-variant-numeric:tabular-nums}
+/* score reveal: number counts up, then the verdict and rank slide in */
+#verdict,#rank{transition:opacity .45s ease,transform .45s ease}
+#result.counting #verdict,#result.counting #rank{opacity:0;transform:translateY(6px)}
+#rank{margin-top:10px;font-size:16px;line-height:1.3;color:var(--plum);background:rgba(255,255,255,.62);border-radius:14px;padding:9px 12px;box-shadow:inset 0 0 0 1px var(--line)}
+#rank b{font-weight:700}
+#result.glow{animation:glow 1.5s ease-out}
+#result.glow.rare{animation:glow 1.2s ease-out 2}
+@keyframes glow{0%{box-shadow:0 14px 40px rgba(31,51,84,.14)}25%{box-shadow:0 14px 40px rgba(31,51,84,.14),0 0 0 5px rgba(157,190,221,.8),0 0 60px 12px rgba(143,180,218,.65)}100%{box-shadow:0 14px 40px rgba(31,51,84,.14)}}
+#big.shine{background:linear-gradient(100deg,var(--plum) 35%,#A9C8E6 50%,var(--plum) 65%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 1.3s ease-out forwards}
+@keyframes shine{from{background-position:100% 0}to{background-position:0 0}}
 .bar{display:grid;grid-template-columns:5.6em minmax(0,1fr) 2.2em;gap:10px;align-items:center;font-size:16px;margin-top:10px}
 .bar i{display:block;height:8px;border-radius:99px;background:rgba(31,51,84,.1);overflow:hidden}
-.bar i b{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--coral),var(--dusk))}
+.bar i b{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--coral),var(--dusk));transition:width 1s cubic-bezier(.2,.8,.2,1)}
 .bar span:last-child{text-align:right;font-weight:500}
 #why{margin-top:18px;display:grid;gap:12px}
 #why h3,.sheet h3{font-family:var(--serif);font-weight:400;font-size:26px;margin:0;color:var(--plum)}
@@ -119,6 +130,7 @@ details.more[open]{display:grid;gap:10px}
 <section class="card" id="result" aria-live="polite">
   <div class="row"><div id="big"></div><div id="verdict"></div></div>
   <div id="topline"></div>
+  <div id="rank" hidden></div>
   <div class="bar"><span>Face fit</span><i><b id="fBar"></b></i><span id="fVal"></span></div>
   <div class="bar"><span>Favorites</span><i><b id="vBar"></b></i><span id="vVal"></span></div>
   <div id="why"></div>
@@ -371,6 +383,60 @@ function catChips(el, chosen, onPick) {
 // ---------- scoring ----------
 let last = null, saveCat = null, saveCatTouched = false;
 function verdict(s) { return s >= 85 ? "Top match" : s >= 80 ? "Strong match" : s >= 75 ? "Good match" : s >= 65 ? "So-so for you" : "Not your look"; }
+// ---------- score reveal: count up, buzz, glow for top matches, and show where it would land in My picks ----------
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+let revealTok = 0;
+// A light tap. Android uses vibrate; iPhone (iOS 18 and up) gives a tap when a hidden switch is flipped.
+function tap() {
+  try {
+    if (navigator.vibrate) { navigator.vibrate(15); return; }
+    const l = document.createElement("label"), i = document.createElement("input");
+    i.type = "checkbox"; i.setAttribute("switch", ""); l.appendChild(i);
+    l.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0;pointer-events:none";
+    document.body.appendChild(l); l.click(); l.remove();
+  } catch {}
+}
+function rankLine(s) {
+  const all = groups(); if (!all.length) return "";
+  const n = all.length + 1, above = all.filter((g) => g.s > s).length, beat = all[above];
+  if (above === 0) return `Would be your <b>new #1</b> · beats ${esc(beat.name)} (${beat.s.toFixed(1)}%)`;
+  if (!beat) return `Would land at <b>#${n}</b> of ${n} · below everything you've saved`;
+  return `Would land at <b>#${above + 1}</b> of ${n} · beats ${esc(beat.name)} (${beat.s.toFixed(1)}%)`;
+}
+function reveal(r, why) {
+  const tok = ++revealTok, res = $("result"), big = $("big"), fb = $("fBar"), vb = $("vBar");
+  const fw = Math.max(0, Math.min(100, r.f)) + "%", vw = Math.max(0, Math.min(100, r.v)) + "%", final = r.s.toFixed(1) + "%";
+  res.classList.remove("glow", "rare"); big.classList.remove("shine");
+  res.style.display = "block";
+  $("verdict").textContent = verdict(r.s);
+  $("topline").textContent = `Top ${r.top}%`;
+  const rk = rankLine(r.s); $("rank").innerHTML = rk; $("rank").hidden = !rk;
+  $("fVal").textContent = Math.round(r.f); $("vVal").textContent = Math.round(r.v);
+  $("why").innerHTML = `<h3>Why</h3>` + whyHTML(why);
+  res.scrollIntoView({ behavior: calm.matches ? "auto" : "smooth", block: "start" });
+  if (calm.matches) { big.textContent = final; fb.style.width = fw; vb.style.width = vw; return; }
+  res.classList.add("counting"); big.textContent = "0.0%";
+  fb.style.transition = vb.style.transition = "none"; fb.style.width = vb.style.width = "0%"; void fb.offsetWidth;
+  fb.style.transition = vb.style.transition = "";
+  setTimeout(() => {
+    if (tok !== revealTok) return;
+    fb.style.width = fw; vb.style.width = vw;
+    const t0 = performance.now(), dur = 1100;
+    const step = (now) => {
+      if (tok !== revealTok) return;
+      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      big.textContent = k < 1 ? (r.s * e).toFixed(1) + "%" : final;
+      if (k < 1) return requestAnimationFrame(step);
+      res.classList.remove("counting"); tap();
+      if (r.s >= 85) {   // Top match: glow and shine. 90+ is rare (2 of 849), so it pulses twice.
+        void res.offsetWidth; res.classList.add("glow"); if (r.s >= 90) res.classList.add("rare");
+        big.classList.add("shine"); setTimeout(tap, 140);
+      }
+    };
+    requestAnimationFrame(step);
+  }, 250);
+}
+$("result").addEventListener("animationend", (e) => { if (e.target === $("big")) $("big").classList.remove("shine"); else if (e.target === $("result")) $("result").classList.remove("glow", "rare"); });
 catChips($("saveCats"), null, (c) => { saveCat = c; saveCatTouched = true; });
 $("name").addEventListener("input", () => {
   if (saveCatTouched) return; saveCat = guessCat($("name").value); if (saveCat === "Other") saveCat = null;
@@ -394,16 +460,9 @@ $("scoreBtn").onclick = async () => {
     if (r.error || !isFinite(r.s)) { say("Couldn't score that photo" + (r.error ? ": " + r.error : ". Try a different crop.")); return; }
     const why = reasons(r);
     last = { s: r.s, f: r.f, v: r.v, top: r.top, thumb, why, hd };
-    $("result").style.display = "block";
-    $("big").textContent = r.s.toFixed(1) + "%";
-    $("verdict").textContent = verdict(r.s);
-    $("topline").textContent = `Top ${r.top}%`;
-    $("fBar").style.width = Math.max(0, Math.min(100, r.f)) + "%"; $("fVal").textContent = Math.round(r.f);
-    $("vBar").style.width = Math.max(0, Math.min(100, r.v)) + "%"; $("vVal").textContent = Math.round(r.v);
-    $("why").innerHTML = `<h3>Why</h3>` + whyHTML(why);
     $("saved").textContent = ""; $("saveBtn").disabled = false; $("saveBtn").textContent = "Save to My picks";
     say("Done. Adjust the box and score again to compare.");
-    $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+    reveal(r, why);
   } catch (e) { say("Couldn't read that photo. Try a screenshot instead."); }
   finally { $("scoreBtn").disabled = false; }
 };
@@ -510,6 +569,8 @@ $("save").addEventListener("submit", async (e) => {
   try {
     if (last.hd) { try { await idb.put(p.id, last.hd); p.hd = true; photoUp.add(p.id); } catch {} }
     await savePick(p); $("saveBtn").textContent = "Saved ✓";
+    const all = groups(), at = all.findIndex((g) => g.ps.some((x) => x.id === p.id));
+    if (at >= 0) { $("rank").innerHTML = `Saved at <b>#${at + 1}</b> of ${all.length}` + (at === 0 ? " · your new #1" : ""); $("rank").hidden = false; }
     $("saved").textContent = same ? "Added as another photo of " + same.name + ". Its score is now the average." : "Added to My picks.";
     $("name").value = ""; $("store").value = ""; $("link").value = ""; saveCatTouched = false; saveCat = null; catChips($("saveCats"), null, (c) => { saveCat = c; saveCatTouched = true; });
   } catch (err) { $("saveBtn").disabled = false; $("saved").textContent = "Couldn't save: " + (err.message || err); }
