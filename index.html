@@ -44,7 +44,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
 .card::after{content:"";position:absolute;inset:7px;border-radius:22px;border:1px solid rgba(255,255,255,.95);pointer-events:none}
 main{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 52px) 18px calc(env(safe-area-inset-bottom) + 48px);display:grid;gap:22px}
 /* welcome screen, Spotify-style: the Cs grows in on the icon's sapphire, holds a beat, then fades as the app builds in piece by piece; about 1 second, tap to skip */
-#intro{position:absolute;top:0;left:0;width:100%;height:100vh;height:100lvh;z-index:50;display:grid;place-items:center;background:linear-gradient(160deg,#2B5C99 0%,#1F4E8C 50%,#1F2A44 100%);color:#F3EEE3;transition:opacity .32s ease}
+#intro{position:absolute;top:0;left:0;width:100%;height:100vh;height:100lvh;z-index:50;display:grid;place-items:center;
+  background:linear-gradient(180deg,#F3EEE3 0,#F3EEE3 env(safe-area-inset-top,0px),#AFC0D2 calc(env(safe-area-inset-top,0px) + 70px),#3F6DA8 calc(env(safe-area-inset-top,0px) + 190px),rgba(43,92,153,0) calc(env(safe-area-inset-top,0px) + 320px)),
+             linear-gradient(160deg,#2B5C99 0%,#1F4E8C 50%,#1F2A44 100%);color:#F3EEE3;transition:opacity .32s ease}
 #intro::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 #intro .m1{font-family:var(--serif);font-size:104px;line-height:1;white-space:nowrap;margin-top:-8vh;animation:csIn .32s cubic-bezier(.2,.8,.2,1) both}
 @keyframes csIn{from{opacity:0;transform:scale(.62)}to{opacity:1;transform:scale(1)}}
@@ -891,7 +893,7 @@ $("restoreGo").onclick = async () => {
 }
 </script>
 <script>
-// The welcome screen sits in the page rather than pinned to the screen, so iOS doesn't tint the strip behind the clock blue and leave it there after it fades.
+// The welcome screen sits in the page rather than pinned to the screen, so iOS keeps the strip behind the clock cream; the screen's top starts in that same cream and melts into the sapphire, so there's no hard band.
 try { history.scrollRestoration = "manual"; } catch {}
 // Welcome screen: hold the Cs for a beat, then fade it while the page builds in top to bottom. A tap skips ahead.
 (() => {
