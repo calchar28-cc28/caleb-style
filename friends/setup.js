@@ -259,8 +259,27 @@
       <button class="solid" id="suStart" type="button">Start scoring</button>`);
     $("suStart").onclick = () => location.reload();
   }
+  // One-time import of Caleb's original profile (built with the precise desktop face tool), so he can switch to this version without redoing setup.
+  async function importCaleb() {
+    view(`<h2>Bringing over your <em>profile</em></h2><div class="spin"></div>`);
+    try {
+      const P = await (await fetch("../profile.json", { cache: "no-store" })).json();
+      const profile = { name: "Caleb", version: 1, made: Date.now(), theme: "deep-warm", palette: null, read: { key: "deep-warm", source: "original Caleb Style profile" }, selfies: "original",
+        weights: P.weights, metric_ranges: P.metric_ranges, face_levels: P.face_levels, coloring_lab: P.coloring_lab, fav_profile: P.fav_profile,
+        measures: { length_to_width: 1.65 }, words: ["longer than average", "a slightly wider jaw", "gently curved brows", "average-size features"] };
+      localStorage.setItem("friendstyle.profile", JSON.stringify(profile));
+      if (window.friendSetScored && Array.isArray(P.ref_scores)) window.friendSetScored(P.ref_scores);   // his 849-item curve, so Top % matches his app
+      saveName("Caleb");
+      try { history.replaceState(null, "", location.pathname + "#n=Caleb"); } catch {}
+      if (window.StyleCloud && window.StyleCloud.ready && !(await window.StyleCloud.signedIn())) {
+        stepAccount("new", "", () => location.reload());
+        const lead = root.querySelector(".lead"); if (lead) lead.textContent = "Your Caleb Style profile is loaded. Make an account so it's saved, then restore your picks from your backup file.";
+      } else location.reload();
+    } catch (e) { view(`<h2>Couldn't <em>import</em></h2><p class="lead">${esc(e.message || e)}</p>`); }
+  }
   window.FriendSetup = {
-    start() { document.body.classList.add("setting-up"); root.hidden = false; st.name ? ((isIOS && !standalone()) ? stepHome() : afterName()) : stepName(); if (st.name) setIcon(st.name); },
+    start() {
+      if (/(^|&)import=caleb(&|$)/.test(location.hash.slice(1))) { document.body.classList.add("setting-up"); root.hidden = false; return void importCaleb(); } document.body.classList.add("setting-up"); root.hidden = false; st.name ? ((isIOS && !standalone()) ? stepHome() : afterName()) : stepName(); if (st.name) setIcon(st.name); },
     account() { document.body.classList.add("setting-up"); root.hidden = false; stepAccount("new", "", () => { root.hidden = true; document.body.classList.remove("setting-up"); }); },
     redo() { try { localStorage.removeItem("friendstyle.profile"); } catch {} location.reload(); },
   };
