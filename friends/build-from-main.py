@@ -13,7 +13,7 @@ rep('<meta name="theme-color" content="#1F4E8C">', '''<meta name="theme-color" c
 <script src="themes.js?v=1"></script>
 <script src="prior.js?v=1"></script>
 <script>(() => { const t = window.THEME.t; document.documentElement.style.background = t.intro; const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t.intro; })();</script>''')
-s = s.replace('url(fonts/', 'url(../fonts/')
+s = s.replace('url(fonts/', 'url(../fonts/').replace('href="fonts/', 'href="../fonts/')
 # ---- theme colors instead of Caleb's fixed ones ----
 rep('.why.good li::before{content:"+";color:#2F4A35}', '.why.good li::before{content:"+";color:var(--good)}')
 s = s.replace('#9A4A3A', 'var(--bad)')

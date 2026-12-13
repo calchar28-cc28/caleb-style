@@ -16,12 +16,16 @@
 <script src="supabase.js?v=1"></script>
 <script src="cloud.js?v=1"></script>
 <script>(() => { const t = window.THEME.t; document.documentElement.style.background = t.intro; const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t.intro; })();</script>
+<link rel="preload" href="../fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/alegreya-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/alegreya-sans-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-@font-face{font-family:"Instrument Serif";src:url(../fonts/instrument-serif-latin-400-normal.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
-@font-face{font-family:"Instrument Serif";src:url(../fonts/instrument-serif-latin-400-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap}
-@font-face{font-family:"Alegreya Sans";src:url(../fonts/alegreya-sans-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:"Alegreya Sans";src:url(../fonts/alegreya-sans-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
-@font-face{font-family:"Alegreya Sans";src:url(../fonts/alegreya-sans-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Instrument Serif";src:url(../fonts/instrument-serif-latin-400-normal.woff2) format("woff2");font-weight:400;font-style:normal;font-display:block}
+@font-face{font-family:"Instrument Serif";src:url(../fonts/instrument-serif-latin-400-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:block}
+@font-face{font-family:"Alegreya Sans";src:url(../fonts/alegreya-sans-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:block}
+@font-face{font-family:"Alegreya Sans";src:url(../fonts/alegreya-sans-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:block}
+@font-face{font-family:"Alegreya Sans";src:url(../fonts/alegreya-sans-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:block}
 :root{color-scheme:light;--cream:#F3EEE3;--card:rgba(250,247,240,.74);--plum:#1F2A44;--ink:#1A2234;--muted:#5B6474;--line:rgba(31,42,68,.16);--coral:#5D86BF;--dusk:#1F4E8C;
   --serif:"Instrument Serif",Georgia,serif;--sans:"Alegreya Sans",system-ui,-apple-system,sans-serif}
 *{box-sizing:border-box;min-width:0}
@@ -50,7 +54,8 @@ main{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 52px)
 /* welcome screen, Spotify-style: the Cs grows in on the icon's sapphire, holds a beat, then fades as the app builds in piece by piece; about 1 second, tap to skip */
 #intro{position:absolute;top:0;left:0;width:100%;height:100vh;height:100lvh;z-index:50;display:grid;place-items:center;background:var(--intro);color:#F3EEE3;transition:opacity .32s ease}
 #intro::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-#intro .m1{font-family:var(--serif);font-size:104px;line-height:1;white-space:nowrap;margin-top:-8vh;animation:csIn .32s cubic-bezier(.2,.8,.2,1) both}
+#intro .m1{font-family:var(--serif);font-size:104px;line-height:1;white-space:nowrap;margin-top:-8vh;opacity:0}
+#intro.fonts .m1{animation:csIn .32s cubic-bezier(.2,.8,.2,1) both}
 @keyframes csIn{from{opacity:0;transform:scale(.62)}to{opacity:1;transform:scale(1)}}
 #intro.out{opacity:0;pointer-events:none}
 #intro.out .m1{transform:scale(1.06);transition:transform .32s ease}
@@ -937,7 +942,10 @@ try { history.scrollRestoration = "manual"; } catch {}
     if (!calmIntro) parts.forEach((p, n) => { p.style.setProperty("--n", n); p.classList.add("build"); });
     done(); setTimeout(() => { el.remove(); parts.forEach((p) => { p.classList.remove("build"); p.style.removeProperty("--n"); }); }, 1000);
   };
-  el.addEventListener("click", go); t = setTimeout(go, calmIntro ? 300 : 650);
+  el.addEventListener("click", go);
+  // wait for the real typeface (at most half a second) so the Cs never flashes in a stand-in font, then start the clock
+  const fontsIn = Promise.race([Promise.all(['104px "Instrument Serif"', 'italic 104px "Instrument Serif"', '19px "Alegreya Sans"'].map((f) => document.fonts.load(f))).catch(() => {}), new Promise((r) => setTimeout(r, 500))]);
+  fontsIn.then(() => { if (el.classList.contains("out")) return; el.classList.add("fonts"); t = setTimeout(go, calmIntro ? 300 : 650); });
 })();
 </script>
 <script>
