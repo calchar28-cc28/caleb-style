@@ -24,8 +24,11 @@
 .cr-dot span{width:46px;height:46px;border-radius:50%;box-shadow:0 4px 12px rgba(0,0,0,.12),inset 0 0 0 1px rgba(0,0,0,.08)}
 .cr .lab{display:block;margin:6px 0 0;font-size:13px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
 .cr .note{margin:0;font-size:16px;color:var(--muted)}
-.cr .note{line-height:1.55;text-wrap:pretty}.cr .cr-sup+.note{margin-top:10px}.cr .note+.note{margin-top:4px}
-#colorsSheet .btns{margin-top:16px}
+.cr .note{line-height:1.5;text-wrap:pretty}.cr .cr-sup+.note{margin-top:4px}
+/* My colors fits on one screen: a little less space up top and around the dots pays for the room the text needs */
+#colorsSheet[open]{display:flex;flex-direction:column;overflow:hidden}#colorsSheet form{gap:10px;flex:1 1 auto;min-height:0}#colorsSheet .cr{gap:9px}#colorsSheet .cr .lab{margin-top:2px}
+#colorsSheet .cr-sup{gap:8px 8px}#colorsSheet .cr-dot{gap:4px}#colorsSheet .cr-dot span{width:40px;height:40px}
+#colorsSheet .btns{margin-top:6px;position:sticky;bottom:0;padding:8px 0 2px;background:linear-gradient(rgba(var(--cream-rgb,243,238,227),0),var(--cream) 8px)}
 .cr-btns{display:grid;gap:10px}
 .cr.go .cr-tile{animation:crPop .62s cubic-bezier(.2,.9,.25,1.25) both;animation-delay:calc(var(--i) * 260ms + 350ms)}
 .cr.go .cr-dot{animation:crUp .5s ease both;animation-delay:calc(var(--i) * 90ms + 1500ms)}
