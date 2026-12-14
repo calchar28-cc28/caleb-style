@@ -29,9 +29,9 @@
   // ---------- styles (built on the app's own sheet, chip and pick-row styles) ----------
   const css = document.createElement("style");
   css.textContent = `
-#friendsCard{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:18px 18px 18px 22px;cursor:pointer}
-#friendsCard h2{font-size:36px}
-#fcSub{margin:4px 0 0;color:var(--muted);font-size:15px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#friendsCard{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px;padding:18px 18px 18px 22px;cursor:pointer}
+#friendsCard h2{font-size:36px;line-height:1.05;white-space:nowrap;overflow:hidden;padding-right:4px}
+#fcSub{margin:6px 0 0;color:var(--muted);font-size:15px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #myFriends{display:flex;align-items:center;gap:8px;width:max-content;max-width:100%;min-height:40px;padding:6px 14px;margin:0;font-weight:500;font-size:16px;color:var(--plum);background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px var(--line);white-space:nowrap}
 :root[data-look=editorial] #friendsCard #myFriends{letter-spacing:.08em;font-size:13px;padding-left:10px;padding-right:10px;gap:6px}   /* keeps the line beside it on one line */
 #myFriends::after{content:"+";font-size:22px;line-height:1;font-weight:400;margin-top:-2px}
@@ -166,9 +166,10 @@
   }
   // keep the line under "Friends" on one line: shrink its text a little (down to 12px) if a look or long counts would cut it off
   function fitSub() {
-    const sub = $("fcSub"); if (!sub) return;
-    sub.style.fontSize = ""; let px = parseFloat(getComputedStyle(sub).fontSize) || 15;
-    while (sub.scrollWidth > sub.clientWidth + 1 && px > 12) { px -= 0.5; sub.style.fontSize = px + "px"; }
+    const fit = (el, min, step) => { if (!el) return; el.style.fontSize = ""; let px = parseFloat(getComputedStyle(el).fontSize) || 15;
+      while (el.scrollWidth > el.clientWidth + 1 && px > min) { px -= step; el.style.fontSize = px + "px"; } };
+    fit(document.querySelector("#friendsCard h2"), 26, 1);   // the title too, so it never runs into the button
+    fit($("fcSub"), 12, 0.5);
   }
   addEventListener("resize", () => fitSub());
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitSub());
@@ -177,7 +178,7 @@
     const card = document.createElement("section"); card.className = "card"; card.id = "friendsCard";
     card.innerHTML = `<div><h2>Friends</h2><p id="fcSub">See what friends pick</p></div><button type="button" id="myFriends">Add friends</button>`;
     card.onclick = openFriends;   // the whole card opens Friends
-    $("picks").before(card); badge();
+    $("picks").before(card); badge(); fitSub();
   }
 
   // ---------- sheets ----------
