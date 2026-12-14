@@ -23,7 +23,8 @@
   // ---------- styles (built on the app's own sheet, chip and pick-row styles) ----------
   const css = document.createElement("style");
   css.textContent = `
-#myFriends{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px;font-weight:500;font-size:16px;color:var(--plum);background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px var(--line)}
+#myFriends{display:flex;align-items:center;gap:8px;width:max-content;max-width:100%;min-height:40px;padding:6px 14px;margin:-4px 0 14px;font-weight:500;font-size:16px;color:var(--plum);background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px var(--line)}
+#myFriends::after{content:"›";opacity:.5}
 #myFriends .badge{min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--dusk);color:var(--cream);font-size:13px;line-height:20px;text-align:center;font-weight:700}
 #friendsSheet form,#friendSheet form{gap:12px;padding-bottom:0}
 #friendsSheet h3{margin:0}
@@ -131,19 +132,17 @@
     badge();
   }
 
-  // ---------- the Friends button at the top, beside My colors ----------
+  // ---------- the "See friends' picks" button, just under My picks ----------
   function badge() {
     const b = $("myFriends"); if (!b) return;
     const n = people.filter((p) => p.status === "pending" && p.incoming).length;
-    b.innerHTML = `Friends${n ? `<b class="badge">${n}</b>` : ""}`;
-    b.setAttribute("aria-label", n ? `Friends, ${n} new request${n > 1 ? "s" : ""}` : "Friends");
+    b.innerHTML = `See friends’ picks${n ? `<b class="badge">${n}</b>` : ""}`;
+    b.setAttribute("aria-label", n ? `See friends’ picks, ${n} new friend request${n > 1 ? "s" : ""}` : "See friends’ picks");
   }
-  function addButton(tries = 0) {
-    if (!window.FRIEND || !window.FRIEND.profile || $("myFriends")) return;
-    const row = $("topPills");
-    if (!row && tries < 20) { setTimeout(() => addButton(tries + 1), 50); return; }
+  function addButton() {
+    if (!window.FRIEND || !window.FRIEND.profile || $("myFriends") || !$("sync")) return;
     const b = document.createElement("button"); b.type = "button"; b.id = "myFriends"; b.onclick = openFriends;
-    (row || $("top")).appendChild(b); badge();
+    $("sync").after(b); badge();
   }
 
   // ---------- sheets ----------
