@@ -69,14 +69,14 @@ body.setting-up #flow{opacity:1}
     const core = T.core.map(([n, h], i) => `<div class="cr-tile" style="--i:${i};background:${h};color:${textOn(h, T)}"><small>${i + 1}</small>${esc(n)}</div>`).join("");
     const sup = T.support.map(([n, h], i) => `<div class="cr-dot" style="--i:${i}"><span style="background:${h}"></span>${esc(n)}</div>`).join("");
     return `<div class="cr${opts.animate ? " go" : ""}">
-      <p class="lab">Your colors</p>
+      <p class="lab">${opts.who ? esc(opts.who) + "’s colors" : "Your colors"}</p>
       <h2 class="cr-kind" style="--d:150ms">${esc(cap(T.label))}</h2>
-      <p class="lab">Your core four</p>
+      <p class="lab">${opts.who ? "Core four" : "Your core four"}</p>
       <div class="cr-core">${core}</div>
       <p class="lab cr-after" style="--d:1400ms">Also great</p>
       <div class="cr-sup">${sup}</div>
-      <p class="note cr-after" style="--d:2100ms">${esc(T.why)}</p>
-      <p class="note cr-after" style="--d:2200ms">Go easy on: ${esc(T.easy)}.</p>
+      ${opts.who ? "" : `<p class="note cr-after" style="--d:2100ms">${esc(T.why)}</p>
+      <p class="note cr-after" style="--d:2200ms">Go easy on: ${esc(T.easy)}.</p>`}
     </div>`;
   }
 
@@ -196,5 +196,5 @@ body.setting-up #flow{opacity:1}
   const boot = () => { addButton(); addFlow(); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 
-  window.FriendColors = { reveal, wireReveal, openSheet, share, cardBlob, addButton };
+  window.FriendColors = { reveal, wireReveal, openSheet, share, cardBlob, addButton, panel };
 })();

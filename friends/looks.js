@@ -35,7 +35,7 @@
     [".pk .s,.pk .x", 12.5], [".sel select", 14], [".sheet.compact .why li", 14.5], [".phs figure", 12], [".phs button,.ph button", 13.5],
     [".sheet .hd .s", 13.5], [".sheet label", 12.5], [".viewer span", 13.5], ["#restoreBox textarea", 14.5],
     [".cr-tile", 16], [".cr-tile small", 12], [".cr-dot", 13.5], [".cr .lab", 12], [".cr .note", 13.5],
-    ["#myColors,#myLook", 14], ["#cardView p", 14.5], [".lk-why", 14.5], [".lk", 12.5], [".btns button", 14.5], [".sheet p", 14.5],
+    ["#myColors,#myLook,#myFriends", 14], ["#cardView p", 14.5], [".lk-why", 14.5], [".lk", 12.5], [".btns button", 14.5], [".sheet p", 14.5],
   ];
   const HEADS = {
     dreamy: [["#top h1", 42], ["#setup h1", 42], ["#setup h2", 34], ["#setup h3", 22], ["#pickBig", 24], ["#big", 76], ["#verdict", 21],
@@ -47,7 +47,7 @@
     editorial: [["#top h1", 50], ["#setup h1", 48], ["#setup h2", 38], ["#setup h3", 22], ["#pickBig", 28], ["#pickBig small", 14.5], ["#big", 72], ["#verdict", 34],
       ["#why h3,.sheet h3", 23], ["#picks h2", 38], [".sec", 24], [".sec.rest", 20], [".pk.top .p", 31], [".pk .p", 28],
       [".sheet.compact .hd .p", 34], [".sheet.compact h3", 20], [".sheet .hd .p", 38], [".cr .cr-kind", 30],
-      ["button", 13.5], [".btns button", 12.5], [".chip", 12], [".lab,.cr .lab,#setup .kick", 11.5], ["#myColors,#myLook", 12.5], [".pk .x", 11.5], [".sel select", 12.5], ["#backup button,#sSave,#sRestore", 11.5], ["#pasteLink,#adjustBtn", 11.5, [".pk .t", 14.5], [".pk .s", 12]]],
+      ["button", 13.5], [".btns button", 12.5], [".chip", 12], [".lab,.cr .lab,#setup .kick", 11.5], ["#myColors,#myLook,#myFriends", 12.5], [".pk .x", 11.5], [".sel select", 12.5], ["#backup button,#sSave,#sRestore", 11.5], ["#pasteLink,#adjustBtn", 11.5, [".pk .t", 14.5], [".pk .s", 12]]],
     film: [["#top h1", 44], ["#setup h1", 42], ["#setup h2", 34], ["#setup h3", 21], ["#pickBig", 24], ["#big", 62], ["#verdict", 24],
       ["#why h3,.sheet h3", 22], ["#picks h2", 34], [".sec", 23], [".sec.rest", 19], [".pk.top .p", 31], [".pk .p", 28],
       [".sheet.compact .hd .p", 32], [".sheet.compact h3", 18.5], [".sheet .hd .p", 36], [".cr .cr-kind", 28],
@@ -64,7 +64,7 @@
 @@{--serif:"Bodoni Moda",Georgia,serif;--sans:Archivo,system-ui,sans-serif}
 @@ body{font-size:16.5px}
 @@ h1,@@ h2,@@ #big,@@ .pk .p,@@ .sec{font-weight:500}
-@@ button,@@ .chip,@@ #sync,@@ #myColors,@@ #myLook,@@ .sel select{border-radius:6px}
+@@ button,@@ .chip,@@ #sync,@@ #myColors,@@ #myLook,@@ #myFriends,@@ .sel select{border-radius:6px}
 @@ button{font-weight:600}
 @@ .solid{box-shadow:3px 3px 0 rgba(31,42,68,.35)}
 @@ .soft{box-shadow:inset 0 0 0 1.5px var(--plum)}
@@ -84,7 +84,7 @@
 @@ body{font-size:17px}
 @@ h1,@@ h2,@@ h3,@@ #big,@@ #verdict,@@ .pk .p,@@ .sec,@@ #why h3,@@ .sheet h3{font-weight:600}
 @@ button,@@ .sel select{border-radius:12px}
-@@ .chip,@@ #sync,@@ #myColors,@@ #myLook{border-radius:10px}
+@@ .chip,@@ #sync,@@ #myColors,@@ #myLook,@@ #myFriends{border-radius:10px}
 @@ .card{border-radius:16px;box-shadow:0 10px 30px rgba(31,42,68,.12),inset 0 0 0 1px var(--line)}
 @@ .card::after{border-radius:10px;border-color:rgba(255,255,255,.7)}
 @@ .sheet{border-radius:18px 18px 0 0}
@@ -104,7 +104,7 @@
 @@ .sheet form>h3:not(:first-child),@@ .sheet form>.sec:not(:first-child){margin-top:8px}
 @@ #grain{opacity:.75}
 @@ button,@@ .sel select{border-radius:8px}
-@@ .chip,@@ #sync,@@ #myColors,@@ #myLook{border-radius:4px}
+@@ .chip,@@ #sync,@@ #myColors,@@ #myLook,@@ #myFriends{border-radius:4px}
 @@ .card{border-radius:8px;box-shadow:0 6px 0 rgba(31,42,68,.14),inset 0 0 0 1px rgba(31,42,68,.3)}
 @@ .card::after{display:none}
 @@ .sheet{border-radius:10px 10px 0 0}
@@ -134,7 +134,7 @@
 @@ #pickBig{text-transform:none;letter-spacing:0;font-style:italic}@@ #pickBig small{font-family:var(--sans);font-style:normal}
 @@ .sel select{border-radius:0;letter-spacing:.1em;text-transform:uppercase;font-size:13px}
 @@ .chip{border-radius:0;letter-spacing:.1em;text-transform:uppercase;font-size:13px}
-@@ #sync,@@ #myColors,@@ #myLook{border-radius:0}
+@@ #sync,@@ #myColors,@@ #myLook,@@ #myFriends{border-radius:0}
 @@ .card{border-radius:2px;box-shadow:0 12px 30px rgba(18,26,44,.14),inset 0 0 0 1px rgba(31,42,68,.3)}
 @@ .card::after{display:none}
 @@ .sheet{border-radius:0}
@@ -169,7 +169,7 @@
 @@ #why h3,@@ .sheet h3{font-style:italic;font-weight:400}
 @@ button{font-weight:400;letter-spacing:.01em;padding-left:14px;padding-right:14px;white-space:nowrap}
 @@ .solid{background:var(--dusk)}
-@@ .soft,@@ .chip,@@ #sync,@@ #myColors,@@ #myLook{background:rgba(var(--gc),.14);box-shadow:none}
+@@ .soft,@@ .chip,@@ #sync,@@ #myColors,@@ #myLook,@@ #myFriends{background:rgba(var(--gc),.14);box-shadow:none}
 @@ .card{border-radius:44px;padding:22px 20px 20px;box-shadow:0 16px 40px rgba(18,26,44,.10)}
 @@ .card::after{border-radius:37px}
 @@ #status{padding:4px 12px 2px;text-align:center}
@@ -205,7 +205,7 @@
 @@ .cr{gap:10px}
 @@ #why h3{margin-bottom:2px}
 @@ button{white-space:nowrap}
-@@ h1,@@ h2,@@ h3,@@ .sec,@@ #verdict,@@ button,@@ .chip,@@ .lab,@@ #setup .kick,@@ #sync,@@ #myColors,@@ #myLook{text-transform:lowercase}
+@@ h1,@@ h2,@@ h3,@@ .sec,@@ #verdict,@@ button,@@ .chip,@@ .lab,@@ #setup .kick,@@ #sync,@@ #myColors,@@ #myLook,@@ #myFriends{text-transform:lowercase}
 @@ h1,@@ h2,@@ .sec,@@ #why h3,@@ .sheet h3{font-weight:400;letter-spacing:0;line-height:1.1}
 @@ em,@@ .sec em{font-style:normal}
 @@ #top{gap:12px}
@@ -220,7 +220,7 @@
 @@ .why.good li::before{content:"✦";color:var(--dusk)}
 @@ button{font-weight:500;padding-left:14px;padding-right:14px}
 @@ .solid{font-weight:600;background:linear-gradient(90deg,var(--coral),var(--dusk));color:#fff;box-shadow:0 10px 22px rgba(var(--gc),.35)}
-@@ .soft,@@ .chip,@@ #sync,@@ #myColors,@@ #myLook{background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.9)}
+@@ .soft,@@ .chip,@@ #sync,@@ #myColors,@@ #myLook,@@ #myFriends{background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.9)}
 @@ .card{border-radius:34px;padding:20px 18px 18px;background:rgba(255,255,255,.5);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 20px 50px rgba(var(--gc),.18),inset 0 0 0 1px rgba(255,255,255,.85)}
 @@ .card::after{display:none}
 @@ #status{padding:2px 8px 4px}

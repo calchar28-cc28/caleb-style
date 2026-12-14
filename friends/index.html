@@ -12,10 +12,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#1F4E8C">
 <script src="themes.js?v=1"></script>
-<script src="looks.js?v=15"></script>
+<script src="looks.js?v=16"></script>
 <script src="prior.js?v=1"></script>
 <script src="supabase.js?v=1"></script>
-<script src="cloud.js?v=1"></script>
+<script src="cloud.js?v=2"></script>
 <script>(() => { const t = window.THEME.t; document.documentElement.style.background = t.intro; const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t.intro; })();</script>
 <link rel="preload" href="../fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
@@ -269,6 +269,8 @@ details.more[open]{display:grid;gap:10px}
 .pk .t a{color:var(--plum);text-decoration-color:rgba(31,42,68,.3)}
 .pk .s{font-size:14px;color:var(--muted);margin-top:2px}
 .pk .s span{white-space:nowrap}
+.pk .s .gotTag{font-weight:500;color:var(--good)}
+.gotBtn[aria-pressed=true]{background:var(--good);color:var(--cream)}
 .pk .p{font-family:var(--serif);font-size:30px;line-height:1;text-align:right;color:var(--plum)}
 .pk .x{background:transparent;color:var(--muted);min-height:32px;padding:0 4px;font-size:14px;font-weight:400}
 #backup{margin-top:18px;display:flex;flex-wrap:wrap;gap:10px}
@@ -672,7 +674,7 @@ function groups() {
     const s = Math.round(avg("s") * 10) / 10;
     return { ps, id: ps[0].id, name: ps[0].name || "Untitled item", store: ps.find((p) => p.store)?.store || "", link: ps.find((p) => p.link)?.link || "",
              cat: catOf(ps[0]), s, f: avg("f"), v: avg("v"), top: ps.length > 1 ? topOf(s, ps[0].top) : ps[0].top, thumb: ps[0].thumb, why: ps[0].why,
-             hd: ps.some((p) => p.hd), hdId: (ps.find((p) => p.hd) || ps[0]).id };
+             hd: ps.some((p) => p.hd), hdId: (ps.find((p) => p.hd) || ps[0]).id, got: Math.max(0, ...ps.map((p) => Number(p.got) || 0)) };
   }).sort((a, b) => b.s - a.s);
 }
 const thumbSrc = (t) => (t && String(t).startsWith("data:image/") ? esc(t) : "");
@@ -680,19 +682,21 @@ const fmtDate = (ms) => new Date(ms).toLocaleDateString(undefined, { month: "sho
 function render() {
   const all = groups();
   const counts = {}; all.forEach((g) => (counts[g.cat] = (counts[g.cat] || 0) + 1));
-  if (filter !== "All" && !counts[filter]) filter = "All";
-  const cats = [...CATS, "Other"].filter((c) => counts[c]);
+  const nGot = all.filter((g) => g.got).length;
+  if (filter !== "All" && filter !== "Got it" && !counts[filter]) filter = "All";
+  if (filter === "Got it" && !nGot) filter = "All";
+  const cats = [...CATS, "Other"].filter((c) => counts[c]).concat(nGot ? ["Got it"] : []);
   $("filters").hidden = all.length < 2;
-  $("filters").innerHTML = ["All", ...cats].map((c) => `<button type="button" class="chip" data-f="${c}" aria-pressed="${c === filter}">${c}<span class="n">${c === "All" ? all.length : counts[c]}</span></button>`).join("");
-  const shown = filter === "All" ? all : all.filter((g) => g.cat === filter);
+  $("filters").innerHTML = ["All", ...cats].map((c) => `<button type="button" class="chip" data-f="${c}" aria-pressed="${c === filter}">${c}<span class="n">${c === "All" ? all.length : c === "Got it" ? nGot : counts[c]}</span></button>`).join("");
+  const shown = filter === "All" ? all : filter === "Got it" ? all.filter((g) => g.got) : all.filter((g) => g.cat === filter);
   $("pickMeta").textContent = all.length ? `${picks.length} saved, best match first.` : "Nothing saved yet. Score something and tap Save to My picks.";
   syncLabel(); $("sync").hidden = false;   // always reachable, so a fresh install can reconnect and pull picks back
-  const nTop = shown.length >= 6 ? 5 : 0;
+  const nTop = shown.length >= 6 && filter !== "Got it" ? 5 : 0;
   const row = (g, i) => {
     const link = /^https:\/\//.test(g.link) ? `<a href="${esc(g.link)}" target="_blank" rel="noopener">${esc(g.name)}</a>` : esc(g.name);
     const extra = g.ps.length > 1 ? `${g.ps.length} photos (${g.ps[g.ps.length - 1].s.toFixed(1)} to ${g.ps[0].s.toFixed(1)}) · ` : "";
     return `<div class="pk${i < nTop ? " top" : ""}" data-g="${esc(g.id)}"><img src="${thumbSrc(g.thumb)}" alt=""${g.hd ? ` data-hd="${esc(g.hdId)}"` : ""}>
-      <div><div class="t">#${i + 1} · ${link}</div><div class="s">${[g.store ? esc(g.store) : "", extra ? esc(extra.replace(/ · $/, "")) : "", "face " + Math.round(g.f), "favorites " + Math.round(g.v), g.top ? "top " + esc(g.top) + "%" : ""].filter(Boolean).map((x) => `<span>${x}</span>`).join(" · ")}</div></div>
+      <div><div class="t">#${i + 1} · ${link}</div><div class="s">${[g.got ? `<b class="gotTag">✓ Got it</b>` : "", g.store ? esc(g.store) : "", extra ? esc(extra.replace(/ · $/, "")) : "", "face " + Math.round(g.f), "favorites " + Math.round(g.v), g.top ? "top " + esc(g.top) + "%" : ""].filter(Boolean).map((x) => `<span>${x}</span>`).join(" · ")}</div></div>
       <div><div class="p">${g.s.toFixed(1)}%</div>${g.ps.length === 1 ? `<button class="x" type="button" data-id="${esc(g.id)}">Remove</button>` : ""}</div></div>`;
   };
   $("list").innerHTML = (nTop ? `<h3 class="sec">Top <em>picks</em></h3>` : "")
@@ -700,7 +704,9 @@ function render() {
     + (nTop ? `<h3 class="sec rest">${filter === "All" ? "Everything else" : "More " + filter.toLowerCase()}</h3>` : "")
     + shown.slice(nTop).map((g, j) => row(g, j + nTop)).join("");
   sharpen($("picks"));
+  window.dispatchEvent(new Event("pickschanged"));   // friends.js keeps your shared card up to date
 }
+window.StylePicks = { groups: () => groups() };
 $("filters").onclick = (e) => { const b = e.target.closest("[data-f]"); if (b) { filter = b.dataset.f; render(); } };
 // One-time safety copy: the first time this version opens, keep an untouched copy of your picks under a separate name.
 try { const SNAP = "friendstyle.picks.v1.before-update"; if (localStorage.getItem(SNAP) === null && localStorage.getItem(LKEY) !== null) localStorage.setItem(SNAP, localStorage.getItem(LKEY)); } catch {}
@@ -743,7 +749,7 @@ function openSheet(gid) {
   const many = g.ps.length > 1;
   f.innerHTML = `<div class="hd" tabindex="-1" autofocus><img id="eImg" src="${thumbSrc(g.thumb)}" alt="Open full screen"${g.hd ? ` data-hd="${esc(g.hdId)}"` : ""}><div><div class="p">${g.s.toFixed(1)}%</div><div class="s">${verdict(g.s)}${g.top ? " · top " + esc(g.top) + "%" : ""}${many ? " · average of " + g.ps.length + " photos" : ""}</div></div></div>
     <input id="eName" value="${esc(g.name)}" placeholder="Name" aria-label="Name" autocomplete="off">
-    <div class="meta"><label class="sel"><select id="eCat" aria-label="Category">${opts}</select></label>${many ? `<div class="phs">${g.ps.map((p) => `<figure><img src="${thumbSrc(p.thumb)}" alt="${Number(p.s).toFixed(1)}%"${p.hd ? ` data-hd="${esc(p.id)}"` : ""} data-view="${esc(p.id)}"><button type="button" data-rm="${esc(p.id)}" aria-label="Remove this photo">×</button></figure>`).join("")}</div>` : ""}</div>
+    <div class="meta"><label class="sel"><select id="eCat" aria-label="Category">${opts}</select></label><button type="button" class="chip gotBtn" id="eGot" aria-pressed="${!!g.got}">${g.got ? "✓ Got it · " + fmtDate(g.got) : "Got it"}</button>${many ? `<div class="phs">${g.ps.map((p) => `<figure><img src="${thumbSrc(p.thumb)}" alt="${Number(p.s).toFixed(1)}%"${p.hd ? ` data-hd="${esc(p.id)}"` : ""} data-view="${esc(p.id)}"><button type="button" data-rm="${esc(p.id)}" aria-label="Remove this photo">×</button></figure>`).join("")}</div>` : ""}</div>
     <details class="more"><summary>${g.store || g.link ? esc([g.store, g.link ? "link saved" : ""].filter(Boolean).join(" · ")) : "Store and link"}</summary>
       <input id="eStore" value="${esc(g.store)}" placeholder="Store (optional)" aria-label="Store" autocomplete="off">
       <input id="eLink" value="${esc(g.link)}" placeholder="Link (optional)" aria-label="Link" inputmode="url" autocomplete="off">
@@ -752,6 +758,12 @@ function openSheet(gid) {
     <div class="btns foot three"><button type="button" class="rm" id="eRemove">Remove</button><button type="button" class="soft" id="eClose">Close</button><button type="button" class="solid" id="eSave">Save</button></div>`;
   $("sheet").classList.add("compact");
   $("eCat").onchange = () => (cat = $("eCat").value);
+  // Got it: marks the item as bought (all its photos), saves right away, and shows on your friends' view if you share Recently got
+  $("eGot").onclick = () => {
+    const ids = new Set(g.ps.map((p) => p.id)), on = !g.got, when = on ? Date.now() : 0;
+    saveAll(readLocal().map((p) => { if (!ids.has(p.id)) return p; const { got, ...rest } = p; return on ? { ...rest, got: when } : rest; }));
+    g.got = when; const b = $("eGot"); b.setAttribute("aria-pressed", String(on)); b.textContent = on ? "✓ Got it · " + fmtDate(when) : "Got it";
+  };
   sharpen(f);
   $("eImg").onclick = () => view(g.hd ? g.hdId : null, g.thumb);
   f.querySelectorAll("[data-view]").forEach((im) => (im.onclick = () => view(im.dataset.hd || null, im.src)));
@@ -940,8 +952,9 @@ document.getElementById("who").textContent = window.FRIEND.name || "Your";
 document.getElementById("introL").textContent = window.FRIEND_INITIAL || "S";
 </script>
 <script src="palette.js?v=3"></script>
-<script src="colors.js?v=8"></script>
+<script src="colors.js?v=9"></script>
 <script src="setup.js?v=20"></script>
+<script src="friendlist.js?v=1"></script>
 <script>if (!window.FRIEND.profile) window.FriendSetup.start();</script>
 <script>
 // The welcome screen is the friend's signature color. The page starts in it too, so iOS colors the strip behind the clock to match, and it switches back to soft white the moment the screen starts to fade.

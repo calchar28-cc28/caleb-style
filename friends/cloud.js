@@ -13,6 +13,7 @@
     if (/already registered|already exists/i.test(m)) return "There's already an account with that email. Sign in instead.";
     if (/password should be at least/i.test(m)) return "Use a password with at least 6 characters.";
     if (/fetch|network|load failed/i.test(m)) return "Can't reach the server. Check your connection and try again.";
+    if (/friend_cards|friendships|add_friend|my_friends/i.test(m) && /does not exist|not find|schema cache/i.test(m)) return "Friends aren't switched on in the database yet.";
     return m;
   };
   const b64ToBlob = (b64) => { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type: "image/jpeg" }); };
@@ -55,8 +56,27 @@
       return { ok: true };
     },
     async photo(path) { need(); const { data, error } = await sb.storage.from("photos").download(path); if (error || !data) return null; return blobToB64(data); },
+    // ---------- friends (tables and rules in supabase-friends.sql) ----------
+    friends: {
+      async myCard() { const id = await uid(); const { data, error } = await sb.from("friend_cards").select("code,name,shares,card").eq("user_id", id).maybeSingle(); if (error) throw new Error(friendly(error)); return data; },
+      // writes only what you've switched on; the code is made by the database the first time
+      async publish(name, shares, card) {
+        const id = await uid();
+        const { data, error } = await sb.from("friend_cards").upsert({ user_id: id, name, shares, card, updated_at: new Date().toISOString() }).select("code").single();
+        if (error) throw new Error(friendly(error)); return data && data.code;
+      },
+      async add(code) { need(); const { data, error } = await sb.rpc("add_friend", { friend_code: code }); if (error) throw new Error(friendly(error)); return data; },
+      async list() { need(); const { data, error } = await sb.rpc("my_friends"); if (error) throw new Error(friendly(error)); return data || []; },
+      async cards(ids) { if (!ids.length) return []; need(); const { data, error } = await sb.from("friend_cards").select("user_id,name,card,updated_at").in("user_id", ids); if (error) throw new Error(friendly(error)); return data || []; },
+      async accept(otherId) { const id = await uid(); const { error } = await sb.from("friendships").update({ status: "accepted" }).eq("requester", otherId).eq("addressee", id); if (error) throw new Error(friendly(error)); },
+      async remove(otherId) {
+        const id = await uid();
+        const { error } = await sb.from("friendships").delete().or(`and(requester.eq.${id},addressee.eq.${otherId}),and(requester.eq.${otherId},addressee.eq.${id})`); if (error) throw new Error(friendly(error));
+      },
+    },
     async deleteEverything() {
       const id = await uid();
+      try { await sb.from("friendships").delete().or(`requester.eq.${id},addressee.eq.${id}`); await sb.from("friend_cards").delete().eq("user_id", id); } catch {}
       const { data } = await sb.storage.from("photos").list(id, { limit: 1000 });
       if (data && data.length) await sb.storage.from("photos").remove(data.map((f) => `${id}/${f.name}`));
       await sb.from("picks").delete().eq("user_id", id); await sb.from("profiles").delete().eq("user_id", id);
