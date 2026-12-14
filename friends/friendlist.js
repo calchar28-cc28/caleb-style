@@ -33,6 +33,7 @@
 #friendsCard h2{font-size:36px}
 #fcSub{margin:4px 0 0;color:var(--muted);font-size:15px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #myFriends{display:flex;align-items:center;gap:8px;width:max-content;max-width:100%;min-height:40px;padding:6px 14px;margin:0;font-weight:500;font-size:16px;color:var(--plum);background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px var(--line);white-space:nowrap}
+:root[data-look=editorial] #friendsCard #myFriends{letter-spacing:.08em;font-size:13px;padding-left:10px;padding-right:10px;gap:6px}   /* keeps the line beside it on one line */
 #myFriends::after{content:"+";font-size:22px;line-height:1;font-weight:400;margin-top:-2px}
 #myFriends .badge,.fbadge{min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--dusk);color:var(--cream);font-size:13px;line-height:20px;text-align:center;font-weight:700}
 #friendsSheet form,#friendSheet form,#unameSheet form{gap:12px;padding-bottom:0}
@@ -159,9 +160,18 @@
     const following = people.filter((p) => p.direction === "out" && p.status === "accepted").length, followers = people.filter((p) => p.direction === "in" && p.status === "accepted").length;
     const sub = $("fcSub");
     if (sub) sub.textContent = n ? `${n} new follow request${n > 1 ? "s" : ""}` : following || followers ? `${following} following · ${followers} follower${followers === 1 ? "" : "s"}` : "See what friends pick";
+    fitSub();
     b.innerHTML = `Add friends${n ? `<b class="badge">${n}</b>` : ""}`;
     b.setAttribute("aria-label", n ? `Add friends, ${n} follow request${n > 1 ? "s" : ""}` : "Add friends");
   }
+  // keep the line under "Friends" on one line: shrink its text a little (down to 12px) if a look or long counts would cut it off
+  function fitSub() {
+    const sub = $("fcSub"); if (!sub) return;
+    sub.style.fontSize = ""; let px = parseFloat(getComputedStyle(sub).fontSize) || 15;
+    while (sub.scrollWidth > sub.clientWidth + 1 && px > 12) { px -= 0.5; sub.style.fontSize = px + "px"; }
+  }
+  addEventListener("resize", () => fitSub());
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitSub());
   function addButton() {
     if (!window.FRIEND || !window.FRIEND.profile || $("myFriends") || !$("picks")) return;
     const card = document.createElement("section"); card.className = "card"; card.id = "friendsCard";
