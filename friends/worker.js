@@ -1,5 +1,5 @@
 // Friend Style scorer worker: the same OpenCV scorer as Caleb's app, but the profile comes from the friend's own setup (sent from the page).
-importScripts("../opencv-noeval.js", "../scorer.js?v=6");
+importScripts("../opencv-noeval.js", "../scorer.js?v=6", "lbf.js?v=1", "haar.js?v=1");
 let PROFILE = null;
 const cvReady = new Promise((res) => { const t = () => (self.cv && self.cv.Mat ? res() : setTimeout(t, 40)); t(); });
 cvReady.then(() => postMessage({ kind: "ready" })).catch((e) => postMessage({ kind: "fail", error: String(e) }));
@@ -70,6 +70,35 @@ function regions(cv, rgba, w, h, P) {
   const eye = eyePx.length >= 6 ? mid3(eyePx) : (spot(...mp(37, 40), Math.max(2, Math.round(rr / 3))) || skin);
   return { skin, hair, eye, n: { skin: skinPx.length, hair: hairPx.length, eye: eyePx.length } };
 }
+// The desktop face reading (the same method that built Caleb's original profile): OpenCV's Haar face finder, then the LBF
+// 68-point face model, then the original 7 color spots. The face points are averaged over 27 boxes around the found face,
+// so a pixel or two of difference in how a phone decodes the photo can't swing the reading.
+async function desktop(cv, rgba, w, h) {
+  await Promise.all([HAAR.load("haar.json?v=1"), LBF.load("lbf.bin.gz?v=1")]);
+  const g = LBF.gray(rgba, w, h);
+  let faces = HAAR.detect(g, w, h, { scaleFactor: 1.1, minNeighbors: 6, minSize: [Math.trunc(w / 5), Math.trunc(w / 5)] });
+  if (!faces.length) faces = HAAR.detect(g, w, h, { scaleFactor: 1.1, minNeighbors: 6, minSize: [Math.trunc(w / 8), Math.trunc(w / 8)] });
+  if (!faces.length) return { error: "noface" };
+  const box = faces.reduce((a, b) => (b[2] * b[3] > a[2] * a[3] ? b : a));
+  const P = LBF.fitAveraged(g, w, h, box);
+  // colors: the original spots, sized to the face the same way they were for Caleb's photo (a 784 px face box)
+  const im = S().loadBGR(cv, rgba, w, h, Math.max(w, h));
+  const lab = new cv.Mat(); cv.cvtColor(im, lab, cv.COLOR_BGR2Lab); im.delete();
+  const d = lab.data, k = box[2] / 784;
+  const patch = (pt, r0) => {
+    const r = Math.max(2, Math.round(r0 * k)), x = Math.trunc(pt[0]), y = Math.trunc(pt[1]);
+    let L = 0, A = 0, B = 0, n = 0;
+    for (let yy = Math.max(y - r, 0); yy < Math.min(y + r, h); yy++) for (let xx = Math.max(x - r, 0); xx < Math.min(x + r, w); xx++) { const i = (yy * w + xx) * 3; L += d[i]; A += d[i + 1]; B += d[i + 2]; n++; }
+    return n ? [L / n, A / n, B / n] : [128, 128, 128];
+  };
+  const mid = (a, b) => [(P[a][0] + P[b][0]) / 2, (P[a][1] + P[b][1]) / 2], dist = (a, b) => Math.hypot(P[a][0] - P[b][0], P[a][1] - P[b][1]);
+  const avg2 = (a, b) => a.map((v, i) => (v + b[i]) / 2), bm = mid(19, 24);
+  const skin = avg2(patch(mid(2, 31), 18), patch(mid(14, 35), 18)), brow = avg2(patch(P[19], 10), patch(P[24], 10));
+  const hair = patch([bm[0], bm[1] - 1.1 * dist(27, 33)], 14);
+  const coloring = [skin, brow, hair, patch(mid(37, 40), 6), patch(mid(43, 46), 6), patch([P[8][0], P[8][1] - 15 * k], 16), patch(mid(48, 33), 10)];
+  lab.delete();
+  return { P, box, coloring };
+}
 onmessage = async (e) => {
   const m = e.data; await cvReady;
   try {
@@ -79,6 +108,7 @@ onmessage = async (e) => {
       const im = S().loadBGR(cv, new Uint8ClampedArray(m.buf), m.w, m.h); const f = S().features(cv, im, null); im.delete();
       postMessage({ kind: "result", id: m.id, f }); return;
     }
+    if (m.kind === "desktop") { postMessage({ kind: "result", id: m.id, desk: await desktop(cv, new Uint8ClampedArray(m.buf), m.w, m.h) }); return; }
     if (m.kind === "regions") { postMessage({ kind: "result", id: m.id, regions: regions(cv, new Uint8ClampedArray(m.buf), m.w, m.h, m.pts) }); return; }
     if (m.kind === "patches") { postMessage({ kind: "result", id: m.id, colors: patches(cv, new Uint8ClampedArray(m.buf), m.w, m.h, m.pts) }); return; }
     if (!PROFILE) throw new Error("set up your profile first");

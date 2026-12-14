@@ -339,7 +339,7 @@ let ready = false, nextId = 1; const waiting = new Map();
 let worker = null;
 try {
   if (!window.FRIEND.profile) throw new Error("setup first");
-  worker = new Worker("worker.js?v=3");
+  worker = new Worker("worker.js?v=4");
   worker.onmessage = (e) => {
     const m = e.data;
     if (m.kind === "ready") { worker.postMessage({ kind: "profile", profile: window.FRIEND.profile }); ready = true; $("scoreBtn").disabled = !photoLoaded; if (photoLoaded) autoCrop(); else say("Ready. Pick a photo to start."); }
@@ -929,7 +929,7 @@ document.getElementById("introL").textContent = window.FRIEND_INITIAL || "S";
 </script>
 <script src="palette.js?v=3"></script>
 <script src="colors.js?v=5"></script>
-<script src="setup.js?v=18"></script>
+<script src="setup.js?v=19"></script>
 <script>if (!window.FRIEND.profile) window.FriendSetup.start();</script>
 <script>
 // The welcome screen is the friend's signature color. The page starts in it too, so iOS colors the strip behind the clock to match, and it switches back to soft white the moment the screen starts to fade.

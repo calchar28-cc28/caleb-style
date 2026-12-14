@@ -26,7 +26,7 @@ rep('<div class="m1">C<em>s</em></div>', '<div class="m1"><span id="introL">S</s
 s = s.replace('"calebstyle.', '"friendstyle.').replace('indexedDB.open("calebstyle", 1)', 'indexedDB.open("friendstyle", 1)')
 assert 'calebstyle' not in s, [m.start() for m in re.finditer('calebstyle', s)]
 # ---- scorer: friends' own worker, sent their profile; nothing starts until setup is done ----
-rep('  worker = new Worker("worker.js?v=6");', '  if (!window.FRIEND.profile) throw new Error("setup first");\n  worker = new Worker("worker.js?v=3");')
+rep('  worker = new Worker("worker.js?v=6");', '  if (!window.FRIEND.profile) throw new Error("setup first");\n  worker = new Worker("worker.js?v=4");')
 rep('if (m.kind === "ready") { ready = true;', 'if (m.kind === "ready") { worker.postMessage({ kind: "profile", profile: window.FRIEND.profile }); ready = true;')
 rep('} catch (e) { say("The scorer couldn\'t start on this device."); }', '} catch (e) { if (window.FRIEND.profile) say("The scorer couldn\'t start on this device."); }')
 # ---- no reference catalog for friends, so no "top %" ----
@@ -104,7 +104,7 @@ document.getElementById("introL").textContent = window.FRIEND_INITIAL || "S";
 </script>
 <script src="palette.js?v=3"></script>
 <script src="colors.js?v=5"></script>
-<script src="setup.js?v=18"></script>
+<script src="setup.js?v=19"></script>
 <script>if (!window.FRIEND.profile) window.FriendSetup.start();</script>
 <script>
 // The welcome screen''')

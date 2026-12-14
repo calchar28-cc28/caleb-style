@@ -49,16 +49,38 @@
   }
 
   // ---------- the scorer worker (shared with the main app) ----------
-  let W = null, nextId = 1; const waiting = new Map(), ready = new Promise((res) => { W = new Worker("worker.js?v=3"); W.onmessage = (e) => { if (e.data.kind === "ready") res(); if (waiting.has(e.data.id)) { waiting.get(e.data.id)(e.data); waiting.delete(e.data.id); } }; });
+  let W = null, nextId = 1; const waiting = new Map(), ready = new Promise((res) => { W = new Worker("worker.js?v=4"); W.onmessage = (e) => { if (e.data.kind === "ready") res(); if (waiting.has(e.data.id)) { waiting.get(e.data.id)(e.data); waiting.delete(e.data.id); } }; });
   const ask = (kind, d, extra) => ready.then(() => new Promise((res) => { const id = nextId++; waiting.set(id, res); W.postMessage({ kind, id, buf: d.data.buffer, w: d.width, h: d.height, ...extra }, [d.data.buffer]); }));
   const pixels = (img, max) => { const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
     const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(img, 0, 0, c.width, c.height); return { canvas: c, data: x.getImageData(0, 0, c.width, c.height), k }; };
   const loadImg = (file) => new Promise((res, rej) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = u; });
 
-  // ---------- face-api (loaded only during setup) ----------
-  let faceReady = null;
-  const loadFace = () => faceReady || (faceReady = new Promise((res, rej) => { const s = document.createElement("script"); s.src = "face-api.js"; s.onload = res; s.onerror = () => rej(new Error("couldn't load the face finder")); document.head.appendChild(s); })
-    .then(() => Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri("models"), faceapi.nets.faceLandmark68Net.loadFromUri("models")])));
+  // ---------- the desktop face reading (Haar face finder + LBF face points + the original color spots), run in the worker ----------
+  // The photo is read at full size, the way the original setup read Caleb's photo. The face model is a one-time ~15 MB download.
+  // The desktop tool read a photo's stored color values as they are, without converting its color profile. iPhone photos are
+  // stored in Display P3, so for those the pixels are read in P3 (which keeps the stored values); everything else in sRGB.
+  async function isP3(file) {
+    try {
+      const b = new Uint8Array(await file.slice(0, 262144).arrayBuffer());
+      const hit = (s, wide) => { const n = wide ? s.length * 2 : s.length;
+        outer: for (let i = 0; i + n <= b.length; i++) { for (let j = 0; j < s.length; j++) { const c = s.charCodeAt(j); if (wide ? (b[i + 2 * j] !== 0 || b[i + 2 * j + 1] !== c) : b[i + j] !== c) continue outer; } return true; } return false; };
+      return hit("Display P3", false) || hit("Display P3", true);
+    } catch { return false; }
+  }
+  function rawPixels(img, max, p3) {
+    const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    const space = p3 ? "display-p3" : "srgb";
+    let x; try { x = c.getContext("2d", { willReadFrequently: true, colorSpace: space }); } catch { x = c.getContext("2d", { willReadFrequently: true }); }
+    x.drawImage(img, 0, 0, c.width, c.height);
+    let data; try { data = x.getImageData(0, 0, c.width, c.height, { colorSpace: space }); } catch { data = x.getImageData(0, 0, c.width, c.height); }
+    return { canvas: c, data, k };
+  }
+  async function readFace(file, msg) {
+    const img = await loadImg(file), px = rawPixels(img, 4096, await isP3(file));
+    const slow = setTimeout(() => { if (msg && msg.isConnected) msg.textContent = "Getting the face reader ready. This is a one-time download (about 15 MB)…"; }, 1500);
+    try { const m = await ask("desktop", px.data); if (m.error) throw new Error(m.error); return m.desk && !m.desk.error ? m.desk : null; }
+    finally { clearTimeout(slow); }
+  }
 
   // ---------- state ----------
   const st = { name: (window.FRIEND && window.FRIEND.name) || "", selfie: null, P: null, shots: [], favs: [] };
@@ -169,15 +191,11 @@
       <input id="suFile" type="file" accept="image/*" capture="user" hidden><input id="suFile2" type="file" accept="image/*" hidden>
       <p class="note" id="suMsg"></p>`);
     const onFile = async (f) => {
-      if (!f) return; $("suMsg").textContent = "Finding your face…"; $("suCam").disabled = $("suLib").disabled = true;
+      if (!f) return; $("suMsg").textContent = "Reading your face…"; $("suCam").disabled = $("suLib").disabled = true;
       try {
-        const img = await loadImg(f); await loadFace();
-        const px = pixels(img, 900);
-        const det = await faceapi.detectSingleFace(px.canvas, new faceapi.TinyFaceDetectorOptions({ inputSize: 512, scoreThreshold: 0.35 })).withFaceLandmarks();
-        if (!det) return stepSelfie("Couldn't find a face in that photo. Try one that's straight on, in good light.");
-        const P = det.landmarks.positions.map((p) => [p.x, p.y]);
-        if (!st.shots.length) { st.P = P; st.selfie = px; }   // the first selfie is used to read colors
-        st.shots.push(P); stepMore();
+        const r = await readFace(f, $("suMsg"));
+        if (!r) return stepSelfie("Couldn't find a face in that photo. Try one that's straight on, in good light, with your face filling more of the frame.");
+        st.shots.push(r); stepMore();
       } catch (e) { stepSelfie("Something went wrong reading that photo: " + (e.message || e)); }
     };
     $("suCam").onclick = () => { $("suFile").value = ""; $("suFile").click(); }; $("suLib").onclick = () => { $("suFile2").value = ""; $("suFile2").click(); };
@@ -193,10 +211,10 @@
     $("suOn").onclick = () => stepFavs();
     $("suMoreBtn").onclick = () => { $("suFile3").value = ""; $("suFile3").click(); };
     $("suFile3").onchange = async () => {
-      const f = $("suFile3").files[0]; if (!f) return; $("suMsg").textContent = "Finding your face…";
-      try { const img = await loadImg(f), px = pixels(img, 900); const det = await faceapi.detectSingleFace(px.canvas, new faceapi.TinyFaceDetectorOptions({ inputSize: 512, scoreThreshold: 0.35 })).withFaceLandmarks();
-        if (!det) { $("suMsg").textContent = "Couldn't find a face in that one. Try another, or continue."; return; }
-        st.shots.push(det.landmarks.positions.map((p) => [p.x, p.y])); stepMore();
+      const f = $("suFile3").files[0]; if (!f) return; $("suMsg").textContent = "Reading your face…";
+      try { const r = await readFace(f, $("suMsg"));
+        if (!r) { $("suMsg").textContent = "Couldn't find a face in that one. Try another, or continue."; return; }
+        st.shots.push(r); stepMore();
       } catch (e) { $("suMsg").textContent = "Couldn't read that photo."; }
     };
   }
@@ -221,20 +239,12 @@
   async function build() {
     view(`<h2>Building your <em>profile</em></h2><p class="lead" id="suProg">Measuring your face…</p><div class="spin"></div>`);
     try {
-      const P = st.P, s = st.selfie, raw = shapeMeasures(P);
-      const each = st.shots.map((Q) => calibrate(shapeMeasures(Q))), his = {};
+      const raw = shapeMeasures(st.shots[0].P);
+      const each = st.shots.map((r) => shapeMeasures(r.P)), his = {};
       for (const k in each[0]) his[k] = each.reduce((a, m) => a + m[k], 0) / each.length;   // average across selfies
-      const d = (a, b) => Math.hypot(P[a][0] - P[b][0], P[a][1] - P[b][1]), k = d(1, 15) / 300, R = (r) => Math.max(2, Math.round(r * k));
-      const mid = (a, b) => [(P[a][0] + P[b][0]) / 2, (P[a][1] + P[b][1]) / 2];
-      // skin, hair and eyes are read from whole areas of the selfie (no tapping); brows, chin and lips stay small patches, as in the original setup
-      const grab = () => s.canvas.getContext("2d").getImageData(0, 0, s.canvas.width, s.canvas.height);
-      const reg = (await ask("regions", grab(), { pts: P })).regions;
-      if (!reg) throw new Error("couldn't read the colors in your selfie");
-      const pts = [[...P[19], R(10)], [...P[24], R(10)], [P[8][0], P[8][1] - 15 * k, R(16)], [...mid(48, 33), R(10)]];
-      const col = (await ask("patches", grab(), { pts })).colors;
-      const avg = (a, b) => a.map((v, i) => (v + b[i]) / 2);
-      const skin = reg.skin, brow = avg(col[0], col[1]), hair = reg.hair, eye = reg.eye;
-      const coloring = [skin, brow, hair, eye, eye, col[2], col[3]];
+      // colors: the original 7 spots, averaged across selfies
+      const coloring = st.shots[0].coloring.map((_, ci) => [0, 1, 2].map((ch) => st.shots.reduce((a, r) => a + r.coloring[ci][ch], 0) / st.shots.length));
+      const skin = coloring[0], brow = coloring[1], hair = coloring[2], eye = coloring[3].map((v, i) => (v + coloring[4][i]) / 2);
       const valueContrast = Math.abs(skin[0] - (brow[0] + hair[0]) / 2) / 255;
       const levels = faceLevels(his, valueContrast);
       $("suProg").textContent = "Learning your taste…";
@@ -245,7 +255,7 @@
       for (const key of Object.keys(feats[0])) { const v = feats.map((f) => f[key]), m = v.reduce((a, b) => a + b, 0) / v.length; const sd = Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length); fav[key] = { mean: m, spread: Math.max(sd, 0.03) }; }
       const pick = FT.pickTheme({ skin, hair, eye });
       let palette = null; try { palette = window.FriendPalette ? window.FriendPalette.build({ skin, hair, eye }) : null; } catch {}   // exact palette; the families are the fallback
-      const profile = { name: st.name, version: 1, made: Date.now(), theme: pick.key, palette, read: pick, selfies: st.shots.length, weights: WEIGHTS, metric_ranges: METRIC_RANGES, face_levels: levels, coloring_lab: coloring, fav_profile: fav, measures: his, raw_measures: raw, words: faceWords(his) };
+      const profile = { name: st.name, version: 2, method: "desktop", made: Date.now(), theme: pick.key, palette, read: pick, selfies: st.shots.length, weights: WEIGHTS, metric_ranges: METRIC_RANGES, face_levels: levels, coloring_lab: coloring, fav_profile: fav, measures: his, raw_measures: raw, words: faceWords(his) };
       localStorage.setItem("friendstyle.profile", JSON.stringify(profile));
       if (window.StyleCloud && await window.StyleCloud.signedIn()) { $("suProg").textContent = "Saving to your account…"; await window.StyleCloud.saveProfile(profile).catch(() => {}); }
       done(profile);
