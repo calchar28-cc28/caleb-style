@@ -39,7 +39,7 @@
   ];
   const HEADS = {
     dreamy: [["#top h1", 42], ["#setup h1", 42], ["#setup h2", 34], ["#setup h3", 22], ["#pickBig", 24], ["#big", 76], ["#verdict", 21],
-      ["#why h3,.sheet h3", 22], ["#picks h2", 32], [".sec", 23], [".sec.rest", 19], [".pk.top .p", 30], [".pk .p", 26],
+      ["#why h3,.sheet h3", 22], ["#picks h2", 32], [".sec", 23], [".sec.rest", 19], [".pk.top .p", 26], [".pk .p", 23],
       [".sheet.compact .hd .p", 34], [".sheet.compact h3", 19], [".sheet .hd .p", 38], [".cr .cr-kind", 28]],
     romantic: [["#top h1", 54], ["#setup h1", 50], ["#setup h2", 40], ["#setup h3", 24], ["#pickBig", 28], ["#big", 78], ["#verdict", 36],
       ["#why h3,.sheet h3", 25], ["#picks h2", 40], [".sec", 26], [".sec.rest", 21], [".pk.top .p", 32], [".pk .p", 28],
@@ -193,20 +193,30 @@
 @@ button{font-weight:500;padding-left:14px;padding-right:14px}
 @@ .solid{font-weight:600;background:linear-gradient(90deg,var(--coral),var(--dusk));color:#fff;box-shadow:0 10px 22px rgba(var(--gc),.35)}
 @@ .soft,@@ .chip,@@ #sync,@@ #myColors{background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.9)}
-@@ .card{border-radius:34px;padding:20px 18px 18px;background:rgba(255,255,255,.5);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 20px 50px rgba(var(--gc),.18),inset 0 0 0 1px rgba(255,255,255,.85)}
+@@ .card{border-radius:44px;padding:22px 20px 20px;background:rgba(255,255,255,.5);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 20px 50px rgba(var(--gc),.18),inset 0 0 0 1px rgba(255,255,255,.85)}
 @@ .card::after{display:none}
-@@ #status{padding:2px 8px 4px}
-@@ .sheet{border-radius:36px 36px 0 0}
-@@ #stage,@@ #pickBig,@@ .tapbox{border-radius:24px}
-@@ #stage img{border-radius:18px}
-@@ .pk{border-radius:26px;background:rgba(255,255,255,.6)}@@ .pk img{border-radius:18px}
-@@ #rank,@@ .ph{border-radius:20px}
-@@ .cr-tile{border-radius:24px}
+@@ #status{padding:4px 12px 2px;text-align:center}
+@@ .sheet{border-radius:44px 44px 0 0}
+@@ .sheet form{padding-left:22px;padding-right:22px}
+@@ #stage,@@ #pickBig,@@ .tapbox{border-radius:32px}
+@@ #stage img{border-radius:26px}
+@@ .pk{border-radius:44px;padding:10px 20px 10px 10px;background:rgba(255,255,255,.6);grid-template-columns:64px minmax(0,1fr) auto;grid-template-areas:"img t pd" "img s s";column-gap:12px;row-gap:3px}
+@@ .pk img{border-radius:50%;grid-area:img;width:64px;height:64px;align-self:center}
+@@ .pk>div:first-of-type{display:contents}
+@@ .pk .t{grid-area:t;align-self:end}@@ .pk .s{grid-area:s;align-self:start;margin-top:0}
+@@ .pk>div:last-of-type{grid-area:pd;align-self:end;text-align:right}
+@@ .sheet .hd img,@@ .hd img{border-radius:50%}
+@@ #rank{border-radius:999px;padding:10px 20px;text-align:center}
+@@ .ph{border-radius:999px;padding:6px 16px 6px 6px}@@ .ph img{border-radius:50%}
+@@ .cr-tile{border-radius:999px;align-items:center;justify-content:center;text-align:center;padding:0 22px}
+@@ .cr-tile small{left:0;right:0;top:16px;text-align:center}
 @@ #scoreBar{height:14px;padding:3px;background:rgba(var(--gc),.14)}
 @@ #scoreBar b{background:linear-gradient(90deg,var(--good),var(--coral),var(--dusk))}
 @@ .bar i{height:10px}
-@@ #setup input,@@ #save input,@@ .sheet input{border-radius:999px;background:rgba(255,255,255,.7)}
-@@ #restoreBox textarea{border-radius:22px}`),
+@@ #setup input,@@ #save input,@@ .sheet input{border-radius:999px;padding-left:20px;padding-right:20px;background:rgba(255,255,255,.7)}
+@@ .sel select{padding-left:20px;background:linear-gradient(90deg,var(--coral),var(--dusk))}
+@@ .chip[aria-pressed=true]{background:linear-gradient(90deg,var(--coral),var(--dusk));color:#fff;box-shadow:none}
+@@ #restoreBox textarea{border-radius:28px;padding:16px 20px}`),
   ].join("\n") + `
 /* every look: two buttons side by side always fit on one line each */
 :root[data-look] .btns button{padding:0 10px;white-space:nowrap;font-size:16px}
@@ -221,6 +231,7 @@
 .lk,.lk *{text-transform:none!important;letter-spacing:normal!important}
 .lk{position:relative;min-height:84px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:9px 9px 8px;background:#FBF8F1;color:var(--plum);text-align:left;font:500 13px var(--sans);box-shadow:none;transform:none;white-space:nowrap}
 .lk .aa{line-height:1;color:var(--plum);font-weight:400;font-style:normal}
+.lk.round{align-items:center;justify-content:center;gap:6px;text-align:center}
 .lk[aria-pressed=true]{box-shadow:0 0 0 2px var(--cream),0 0 0 4px var(--dusk)}
 .lk .for{position:absolute;top:-10px;right:4px;background:var(--dusk);color:var(--cream);font-size:11px;font-weight:700;padding:3px 7px;border-radius:999px;letter-spacing:0;text-transform:none}
 .lk-why{margin:0;font-size:16px;color:var(--ink)}
@@ -306,7 +317,7 @@ ${SIZES}`;
   function tiles(current, suggested) {
     loadTileFonts();
     return `<div class="lk-grid">${ORDER.map((k) => { const t = LOOKS[k].tile;
-      return `<button type="button" class="lk" data-lk="${k}" aria-pressed="${k === current}" style="border-radius: ${t.r}; ${t.extra}">${k === suggested ? '<span class="for">For you</span>' : ""}<span class="aa" style="font-family: ${t.font}; font-size: ${t.size}px">Aa</span><span>${LOOKS[k].name}</span></button>`; }).join("")}</div>`;
+      return `<button type="button" class="lk${parseInt(t.r) >= 30 ? " round" : ""}" data-lk="${k}" aria-pressed="${k === current}" style="border-radius: ${t.r}; ${t.extra}">${k === suggested ? '<span class="for">For you</span>' : ""}<span class="aa" style="font-family: ${t.font}; font-size: ${t.size}px">Aa</span><span>${LOOKS[k].name}</span></button>`; }).join("")}</div>`;
   }
   function wire(root, onPick) {
     root.querySelectorAll("[data-lk]").forEach((b) => b.onclick = () => {
