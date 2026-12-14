@@ -21,6 +21,23 @@
   const sparkle = (fill) => `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cpath d='M10 0 L12 8 L20 10 L12 12 L10 20 L8 12 L0 10 L8 8 Z' fill='${fill}'/%3E%3C/svg%3E")`;
   const divider = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='10' viewBox='0 0 72 10'%3E%3Cpath d='M0 5 H30 M42 5 H72' stroke='%231F4E8C' stroke-width='.8'/%3E%3Cpath d='M36 0 L37.4 3.6 L41 5 L37.4 6.4 L36 10 L34.6 6.4 L31 5 L34.6 3.6 Z' fill='%235D86BF'/%3E%3C/svg%3E")`;
 
+
+  // Quicksand runs about a quarter wider than Classic's type, so Dreamy sets every text size to fill the screen the way Classic does.
+  const DREAMY_SIZES = [
+    ["body", 15.5], ["button", 15], ["#top h1", 42], ["#top p", 16.5], ["#setup h1", 42], ["#setup h2", 34], ["#setup h3", 22],
+    ["#setup .lead", 16.5], ["#setup .note,#setup .err,#setup .link,#setup .seg button", 14], ["#setup .kick", 12.5], ["#setup label", 13],
+    ["#setup input", 16], ["#setup .steps,#setup .tips", 15], ["#pickBig", 24], ["#pickBig small", 14], ["#status", 13.5],
+    ["#big", 76], ["#verdict", 21], ["#topline,#rank,.bar", 14], ["#why h3,.sheet h3", 22], [".why li", 15], [".lab", 12],
+    [".chip", 14], [".chip .n", 12.5], ["details.more summary,.sheet details.more summary", 14], ["#save input,.sheet input", 15.5],
+    ["#hint,#saved,#pasteLink", 13.5], ["#picks h2", 32], ["#pickMeta", 14], ["#sync", 13.5], [".sheet .note", 13.5],
+    [".sec", 23], [".sec.rest", 19], [".pk.top .p", 30], [".pk .p", 26], [".pk .s,.pk .x", 12.5], [".sheet.compact .hd .p", 34],
+    [".sel select", 14], [".sheet.compact h3", 19], [".sheet.compact .why li", 14.5], [".phs figure", 12], [".phs button,.ph button", 13.5],
+    [".sheet .hd .p", 38], [".sheet .hd .s", 13.5], [".sheet label", 12.5], [".viewer span", 13.5], ["#restoreBox textarea", 14.5],
+    [".cr .cr-kind", 28], [".cr-tile", 16], [".cr-tile small", 12], [".cr-dot", 13.5], [".cr .lab", 12], [".cr .note", 13.5],
+    ["#myColors", 14], ["#cardView p", 14.5], [".lk-why", 14.5],
+    [".btns button", 14.5], [".sheet p", 14.5],
+  ].map(([sel, px]) => sel.split(",").map(x => ":root[data-look=dreamy] " + x.trim()).join(",") + `{font-size:${px}px}`).join("\n");
+
   // Each look restyles every screen: fonts, corners, borders, shadows, case and a few signature touches.
   const S = (k, body) => body.replace(/@@/g, `:root[data-look=${k}]`);
   const CSS = [
@@ -137,40 +154,50 @@
 @@ #restoreBox textarea{border-radius:22px}`),
     S("dreamy", `
 @@{--serif:Quicksand,system-ui,sans-serif;--sans:Quicksand,system-ui,sans-serif}
-@@ body{font-size:17px;font-weight:500}
+@@ body{line-height:1.5;font-weight:500}
+@@ .sheet form>h3:not(:first-child),@@ .sheet form>.sec:not(:first-child){margin-top:10px}
+@@ .sheet form>p{line-height:1.5}
+@@ .why li{padding:1px 0}
+@@ .cr{gap:10px}
+@@ #why h3{margin-bottom:2px}
+@@ button{white-space:nowrap}
 @@ h1,@@ h2,@@ h3,@@ .sec,@@ #verdict,@@ button,@@ .chip,@@ .lab,@@ #setup .kick,@@ #sync,@@ #myColors{text-transform:lowercase}
-@@ h1,@@ h2,@@ .sec,@@ #why h3,@@ .sheet h3{font-weight:400;letter-spacing:.01em}
-@@ #top h1{font-size:44px}@@ #setup h1{font-size:44px}@@ #picks h2{font-size:34px}
+@@ h1,@@ h2,@@ .sec,@@ #why h3,@@ .sheet h3{font-weight:400;letter-spacing:0;line-height:1.1}
 @@ em,@@ .sec em{font-style:normal}
+@@ #top{gap:12px}
+@@ #top p{line-height:1.45}
+@@ #picks h2{margin-bottom:6px}
+@@ .lab{letter-spacing:.02em}
 @@ #big{font-weight:300;letter-spacing:-.02em}
-@@ #verdict{font-style:normal;font-weight:600;font-size:22px;color:var(--dusk)}
+@@ #verdict{font-style:normal;font-weight:600;color:var(--dusk)}
 @@ #verdict::after,@@ #why h3::after{content:" ✦"}
 @@ #top{position:relative}
 @@ #top::before{content:"";position:absolute;right:6px;top:-18px;width:60px;height:46px;pointer-events:none;background:${sparkle("%23FFFFFF")} no-repeat 0 18px/18px,${sparkle("%23FFFFFF")} no-repeat 38px 0/12px,${sparkle("%23FFFFFF")} no-repeat 30px 30px/10px;opacity:.9}
 @@ .why.good li::before{content:"✦";color:var(--dusk)}
-@@ button{font-weight:600}
-@@ .solid{background:linear-gradient(90deg,var(--coral),var(--dusk));color:#fff;box-shadow:0 10px 22px rgba(var(--gc),.35)}
+@@ button{font-weight:500;padding-left:14px;padding-right:14px}
+@@ .solid{font-weight:600;background:linear-gradient(90deg,var(--coral),var(--dusk));color:#fff;box-shadow:0 10px 22px rgba(var(--gc),.35)}
 @@ .soft,@@ .chip,@@ #sync,@@ #myColors{background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.9)}
-@@ .card{border-radius:36px;background:rgba(255,255,255,.5);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 20px 50px rgba(var(--gc),.18),inset 0 0 0 1px rgba(255,255,255,.85)}
+@@ .card{border-radius:34px;padding:20px 18px 18px;background:rgba(255,255,255,.5);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 20px 50px rgba(var(--gc),.18),inset 0 0 0 1px rgba(255,255,255,.85)}
 @@ .card::after{display:none}
-@@ .sheet{border-radius:40px 40px 0 0}
-@@ #stage,@@ #pickBig,@@ .tapbox{border-radius:44px}
-@@ #stage img{border-radius:28px}
-@@ .pk{border-radius:28px;background:rgba(255,255,255,.6)}@@ .pk img{border-radius:22px}
-@@ #rank,@@ .ph{border-radius:22px}
-@@ .cr-tile{border-radius:28px}
+@@ #status{padding:2px 8px 4px}
+@@ .sheet{border-radius:36px 36px 0 0}
+@@ #stage,@@ #pickBig,@@ .tapbox{border-radius:24px}
+@@ #stage img{border-radius:18px}
+@@ .pk{border-radius:26px;background:rgba(255,255,255,.6)}@@ .pk img{border-radius:18px}
+@@ #rank,@@ .ph{border-radius:20px}
+@@ .cr-tile{border-radius:24px}
 @@ #scoreBar{height:14px;padding:3px;background:rgba(var(--gc),.14)}
 @@ #scoreBar b{background:linear-gradient(90deg,var(--good),var(--coral),var(--dusk))}
 @@ .bar i{height:10px}
 @@ #setup input,@@ #save input,@@ .sheet input{border-radius:999px;background:rgba(255,255,255,.7)}
-@@ #restoreBox textarea{border-radius:24px}`),
+@@ #restoreBox textarea{border-radius:22px}`),
   ].join("\n") + `
 /* every look: two buttons side by side always fit on one line each */
 :root[data-look] .btns button{padding:0 10px;white-space:nowrap;font-size:16px}
 :root[data-look=sharp] .btns button,:root[data-look=film] .btns button{font-size:15px}
 :root[data-look=editorial] .btns button{font-size:12.5px;letter-spacing:.1em}
 :root[data-look=editorial] .chip{font-size:12px;letter-spacing:.06em;padding:0 10px}
-:root[data-look=dreamy] .chip,:root[data-look=romantic] .chip{padding:0 12px}
+:root[data-look=dreamy] .chip{padding:0 13px}:root[data-look=romantic] .chip{padding:0 12px}
 /* the welcome mark stays the house Cs in every look */
 #intro .m1{font-family:"Instrument Serif",Georgia,serif}
 /* look picker tiles */
@@ -180,7 +207,8 @@
 .lk .aa{line-height:1;color:var(--plum);font-weight:400;font-style:normal}
 .lk[aria-pressed=true]{box-shadow:0 0 0 2px var(--cream),0 0 0 4px var(--dusk)}
 .lk .for{position:absolute;top:-10px;right:4px;background:var(--dusk);color:var(--cream);font-size:11px;font-weight:700;padding:3px 7px;border-radius:999px;letter-spacing:0;text-transform:none}
-.lk-why{margin:0;font-size:16px;color:var(--ink)}`;
+.lk-why{margin:0;font-size:16px;color:var(--ink)}
+${DREAMY_SIZES}`;
 
   // The looks' fonts ship with the app (in ../fonts/looks, all SIL Open Font License), so they work offline and look the same on every phone.
   // Declaring them costs nothing: a phone downloads only the files the look in use actually draws with.
