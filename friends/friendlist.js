@@ -55,6 +55,7 @@
 .fp .av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-family:var(--serif);font-size:24px;color:#fff;background:var(--dusk);box-shadow:0 4px 10px rgba(31,42,68,.15)}
 .fp .nm{font-weight:500;line-height:1.2;overflow-wrap:anywhere}
 .fp .sb{font-size:14px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
+.av{overflow:hidden}.av img{width:100%;height:100%;object-fit:cover;display:block}
 .fp .dots{display:flex}.fp .dots i{width:16px;height:16px;border-radius:50%;margin-left:-4px;box-shadow:0 0 0 2px var(--cream)}
 .fp .acts{display:flex;gap:6px;align-items:center}
 .fp .acts button{min-height:36px;padding:0 14px;font-size:15px;white-space:nowrap}
@@ -168,7 +169,11 @@
       d.addEventListener("click", (e) => { if (e.target === d) d.close(); }); }
     return d;
   }
-  const avatar = (name, card) => { const t = card && card.card && card.card.palette && card.card.palette.t; return `<span class="av"${t ? ` style="background:${esc(t.dusk)}"` : ""}>${esc(initial(name))}</span>`; };
+  // a profile picture when the person has one (only approved followers can read it), otherwise their initial in their color
+  const avatar = (name, card) => {
+    const k = card && card.card, t = k && k.palette && k.palette.t, pic = k && /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(k.avatar || "") ? k.avatar : "";
+    return `<span class="av"${t ? ` style="background:${esc(t.dusk)}"` : ""}>${pic ? `<img src="${pic}" alt="">` : esc(initial(name))}</span>`;
+  };
   const handle = (u) => (u ? "@" + u : "");
   function summary(c) {
     const k = (c && c.card) || {}, bits = [];
