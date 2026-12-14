@@ -48,6 +48,10 @@
       ["#why h3,.sheet h3", 23], ["#picks h2", 38], [".sec", 24], [".sec.rest", 20], [".pk.top .p", 28], [".pk .p", 25],
       [".sheet.compact .hd .p", 34], [".sheet.compact h3", 20], [".sheet .hd .p", 38], [".cr .cr-kind", 30],
       ["button", 13.5], [".btns button", 12.5], [".chip", 12], [".lab,.cr .lab,#setup .kick", 11.5], ["#myColors", 12.5], [".pk .x", 11.5], [".sel select", 12.5], ["#backup button,#sSave,#sRestore", 11.5], ["#pasteLink", 11.5]],
+    film: [["#top h1", 44], ["#setup h1", 42], ["#setup h2", 34], ["#setup h3", 21], ["#pickBig", 24], ["#big", 62], ["#verdict", 24],
+      ["#why h3,.sheet h3", 22], ["#picks h2", 34], [".sec", 23], [".sec.rest", 19], [".pk.top .p", 26], [".pk .p", 23],
+      [".sheet.compact .hd .p", 32], [".sheet.compact h3", 18.5], [".sheet .hd .p", 36], [".cr .cr-kind", 28],
+      ["#topline,#pickMeta", 12.5], ["#status", 12], [".lab,.cr .lab,#setup .kick", 11]],
   };
   const TEXT_SCALE = { editorial: 1.06 };
   const SIZES = Object.keys(HEADS).map(k => TEXT.map(([sel, px]) => [sel, Math.round(px * (TEXT_SCALE[k] || 1) * 2) / 2]).concat(HEADS[k])
@@ -94,8 +98,10 @@
 @@ .cr-dot span{border-radius:10px}`),
     S("film", `
 @@{--serif:"Libre Caslon Text",Georgia,serif;--sans:Karla,system-ui,sans-serif;--mono:"Courier Prime",ui-monospace,monospace}
-@@ body{font-size:17px}
-@@ #top h1{font-size:46px}@@ #big{font-size:70px}@@ #picks h2{font-size:36px}@@ #setup h1{font-size:44px}
+@@ body{line-height:1.5}
+@@ button{white-space:nowrap;padding-left:12px;padding-right:12px}
+@@ #top{gap:12px}@@ #picks h2{margin-bottom:6px}
+@@ .sheet form>h3:not(:first-child),@@ .sheet form>.sec:not(:first-child){margin-top:8px}
 @@ #grain{opacity:.75}
 @@ button,@@ .sel select{border-radius:8px}
 @@ .chip,@@ #sync,@@ #myColors{border-radius:4px}
@@ -108,9 +114,14 @@
 @@ #scoreBar,@@ #scoreBar b,@@ .bar i,@@ .bar i b{border-radius:0}
 @@ #setup input,@@ #save input,@@ .sheet input,@@ #restoreBox textarea{border-radius:4px}
 @@ #setup .seg{border-radius:8px}@@ #setup .seg button{border-radius:5px}
-@@ .lab,@@ #setup .kick,@@ #topline,@@ .pk .s,@@ #pickMeta,@@ #status{font-family:var(--mono)}
+@@ .lab,@@ #setup .kick,@@ #topline,@@ #pickMeta,@@ #status{font-family:var(--mono)}
 @@ .lab,@@ #setup .kick{letter-spacing:.06em;font-weight:700}
-@@ .cr-dot span{border-radius:2px}`),
+@@ .cr-dot span{border-radius:2px}
+@@ .pk{grid-template-columns:64px minmax(0,1fr) auto;grid-template-areas:"img t pd" "img s s";column-gap:12px;row-gap:3px;padding:10px 14px 10px 10px}
+@@ .pk img{grid-area:img;width:64px;height:64px;align-self:center}
+@@ .pk>div:first-of-type{display:contents}
+@@ .pk .t{grid-area:t;align-self:end}@@ .pk .s{grid-area:s;align-self:start;margin-top:0}
+@@ .pk>div:last-of-type{grid-area:pd;align-self:end;text-align:right}`),
     S("editorial", `
 @@{--serif:"Playfair Display",Georgia,serif;--sans:Jost,system-ui,sans-serif;--hand:Caveat,cursive}
 @@ body{font-weight:400;line-height:1.5}
