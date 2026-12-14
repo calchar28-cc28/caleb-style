@@ -23,20 +23,30 @@
 
 
   // Quicksand runs about a quarter wider than Classic's type, so Dreamy sets every text size to fill the screen the way Classic does.
-  const DREAMY_SIZES = [
-    ["body", 15.5], ["button", 15], ["#top h1", 42], ["#top p", 16.5], ["#setup h1", 42], ["#setup h2", 34], ["#setup h3", 22],
+  // Dreamy's Quicksand and Romantic's Mulish run about a fifth wider than Classic's type, so those looks set every text size to fill the screen the way Classic does.
+  // Text sizes shared by both; headings differ per look because their typefaces differ.
+  const TEXT = [
+    ["body", 15.5], ["button", 15], ["#top p", 16.5],
     ["#setup .lead", 16.5], ["#setup .note,#setup .err,#setup .link,#setup .seg button", 14], ["#setup .kick", 12.5], ["#setup label", 13],
-    ["#setup input", 16], ["#setup .steps,#setup .tips", 15], ["#pickBig", 24], ["#pickBig small", 14], ["#status", 13.5],
-    ["#big", 76], ["#verdict", 21], ["#topline,#rank,.bar", 14], ["#why h3,.sheet h3", 22], [".why li", 15], [".lab", 12],
+    ["#setup input", 16], ["#setup .steps,#setup .tips", 15], ["#pickBig small", 14], ["#status", 13.5],
+    ["#topline,#rank,.bar", 14], [".why li", 15], [".lab", 12],
     [".chip", 14], [".chip .n", 12.5], ["details.more summary,.sheet details.more summary", 14], ["#save input,.sheet input", 15.5],
-    ["#hint,#saved,#pasteLink", 13.5], ["#picks h2", 32], ["#pickMeta", 14], ["#sync", 13.5], [".sheet .note", 13.5],
-    [".sec", 23], [".sec.rest", 19], [".pk.top .p", 30], [".pk .p", 26], [".pk .s,.pk .x", 12.5], [".sheet.compact .hd .p", 34],
-    [".sel select", 14], [".sheet.compact h3", 19], [".sheet.compact .why li", 14.5], [".phs figure", 12], [".phs button,.ph button", 13.5],
-    [".sheet .hd .p", 38], [".sheet .hd .s", 13.5], [".sheet label", 12.5], [".viewer span", 13.5], ["#restoreBox textarea", 14.5],
-    [".cr .cr-kind", 28], [".cr-tile", 16], [".cr-tile small", 12], [".cr-dot", 13.5], [".cr .lab", 12], [".cr .note", 13.5],
-    ["#myColors", 14], ["#cardView p", 14.5], [".lk-why", 14.5],
-    [".btns button", 14.5], [".sheet p", 14.5],
-  ].map(([sel, px]) => sel.split(",").map(x => ":root[data-look=dreamy] " + x.trim()).join(",") + `{font-size:${px}px}`).join("\n");
+    ["#hint,#saved,#pasteLink", 13.5], ["#pickMeta", 14], ["#sync", 13.5], [".sheet .note", 13.5],
+    [".pk .s,.pk .x", 12.5], [".sel select", 14], [".sheet.compact .why li", 14.5], [".phs figure", 12], [".phs button,.ph button", 13.5],
+    [".sheet .hd .s", 13.5], [".sheet label", 12.5], [".viewer span", 13.5], ["#restoreBox textarea", 14.5],
+    [".cr-tile", 16], [".cr-tile small", 12], [".cr-dot", 13.5], [".cr .lab", 12], [".cr .note", 13.5],
+    ["#myColors", 14], ["#cardView p", 14.5], [".lk-why", 14.5], [".lk", 12.5], [".btns button", 14.5], [".sheet p", 14.5],
+  ];
+  const HEADS = {
+    dreamy: [["#top h1", 42], ["#setup h1", 42], ["#setup h2", 34], ["#setup h3", 22], ["#pickBig", 24], ["#big", 76], ["#verdict", 21],
+      ["#why h3,.sheet h3", 22], ["#picks h2", 32], [".sec", 23], [".sec.rest", 19], [".pk.top .p", 30], [".pk .p", 26],
+      [".sheet.compact .hd .p", 34], [".sheet.compact h3", 19], [".sheet .hd .p", 38], [".cr .cr-kind", 28]],
+    romantic: [["#top h1", 54], ["#setup h1", 50], ["#setup h2", 40], ["#setup h3", 24], ["#pickBig", 28], ["#big", 78], ["#verdict", 36],
+      ["#why h3,.sheet h3", 25], ["#picks h2", 40], [".sec", 26], [".sec.rest", 21], [".pk.top .p", 32], [".pk .p", 28],
+      [".sheet.compact .hd .p", 36], [".sheet.compact h3", 21], [".sheet .hd .p", 40], [".cr .cr-kind", 31]],
+  };
+  const SIZES = Object.keys(HEADS).map(k => TEXT.concat(HEADS[k])
+    .map(([sel, px]) => sel.split(",").map(x => `:root[data-look=${k}] ` + x.trim()).join(",") + `{font-size:${px}px}`).join("\n")).join("\n");
 
   // Each look restyles every screen: fonts, corners, borders, shadows, case and a few signature touches.
   const S = (k, body) => body.replace(/@@/g, `:root[data-look=${k}]`);
@@ -124,21 +134,22 @@
 @@ .cr-dot span{border-radius:50%}`),
     S("romantic", `
 @@{--serif:"Cormorant Garamond",Georgia,serif;--sans:Mulish,system-ui,sans-serif;--script:"Pinyon Script",cursive}
-@@ body{font-size:17px;font-weight:300}
+@@ body{font-weight:400;line-height:1.5}
 @@ b,@@ strong,@@ .pk .t{font-weight:600}
 @@ h1,@@ h2,@@ #big,@@ .pk .p,@@ .sec{font-weight:300}
 @@ h1 em,@@ h2 em,@@ .sec em,@@ #setup h1 em{font-family:var(--script);font-style:normal;font-size:1.08em}
-@@ #top{text-align:center}@@ #top p{margin:0 auto}
+@@ #top{text-align:center;gap:12px}@@ #top p{margin:0 auto}@@ #top #myColors{justify-self:center}
 @@ #top h1::after{content:"";display:block;width:72px;height:10px;margin:10px auto 0;background:${divider} no-repeat center}
 @@ #result .row{flex-direction:column;align-items:center;gap:0}
-@@ #verdict{font-family:var(--script);font-style:normal;font-size:40px;color:var(--dusk);margin-top:-2px}
+@@ #big{line-height:1}
+@@ #verdict{font-family:var(--script);font-style:normal;line-height:1.2;color:var(--dusk);margin-top:6px}
 @@ #topline,@@ #rank{text-align:center}
 @@ #scoreBar{height:5px;max-width:240px;margin:12px auto 6px}
 @@ .why.good li::before{content:"✧";color:var(--dusk);font-weight:400}
 @@ .why.bad li{font-style:italic;color:var(--muted)}
 @@ .why.bad li::before{content:"·"}
 @@ #why h3,@@ .sheet h3{font-style:italic;font-weight:400}
-@@ button{font-weight:400;letter-spacing:.03em}
+@@ button{font-weight:400;letter-spacing:.01em;padding-left:14px;padding-right:14px;white-space:nowrap}
 @@ .solid{background:var(--dusk)}
 @@ .soft,@@ .chip,@@ #sync,@@ #myColors{background:rgba(var(--gc),.14);box-shadow:none}
 @@ .card{border-radius:32px;box-shadow:0 16px 40px rgba(18,26,44,.10)}
@@ -151,7 +162,12 @@
 @@ #rank,@@ .ph{border-radius:20px}
 @@ .cr-tile{border-radius:999px 999px 22px 22px}
 @@ #setup input,@@ #save input,@@ .sheet input,@@ #restoreBox textarea{border-radius:999px}
-@@ #restoreBox textarea{border-radius:22px}`),
+@@ #restoreBox textarea{border-radius:22px}
+@@ #picks h2{margin-bottom:10px}
+@@ h1 em,@@ h2 em{line-height:1}
+@@ .sheet form>h3:not(:first-child),@@ .sheet form>.sec:not(:first-child){margin-top:8px}
+@@ .why li{padding:1px 0}
+@@ .cr{gap:10px}`),
     S("dreamy", `
 @@{--serif:Quicksand,system-ui,sans-serif;--sans:Quicksand,system-ui,sans-serif}
 @@ body{line-height:1.5;font-weight:500}
@@ -208,7 +224,7 @@
 .lk[aria-pressed=true]{box-shadow:0 0 0 2px var(--cream),0 0 0 4px var(--dusk)}
 .lk .for{position:absolute;top:-10px;right:4px;background:var(--dusk);color:var(--cream);font-size:11px;font-weight:700;padding:3px 7px;border-radius:999px;letter-spacing:0;text-transform:none}
 .lk-why{margin:0;font-size:16px;color:var(--ink)}
-${DREAMY_SIZES}`;
+${SIZES}`;
 
   // The looks' fonts ship with the app (in ../fonts/looks, all SIL Open Font License), so they work offline and look the same on every phone.
   // Declaring them costs nothing: a phone downloads only the files the look in use actually draws with.
