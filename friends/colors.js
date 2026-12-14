@@ -37,6 +37,17 @@
 #myColors::after{content:"›";opacity:.5}
 #colorsSheet form{padding-bottom:calc(env(safe-area-inset-bottom) + 18px);overflow-y:auto}
 #colorsSheet .cr{gap:8px}#colorsSheet .cr-tile{aspect-ratio:1/.56}#colorsSheet .cr-dot span{width:40px;height:40px}#colorsSheet .cr .cr-kind{font-size:30px}
+/* setup screens: soft blooms of the palette drift slowly across the background */
+#flow{position:absolute;inset:0;overflow:hidden;pointer-events:none;opacity:0;transition:opacity 1.2s ease}
+body.setting-up #flow{opacity:1}
+#flow i{position:absolute;width:85vmax;height:85vmax;border-radius:50%;will-change:transform}
+#flow i:nth-child(1){left:-35vmax;top:-20vmax;background:radial-gradient(closest-side,rgba(var(--gc),.42),rgba(var(--gc),0));animation:fl1 24s ease-in-out infinite alternate}
+#flow i:nth-child(2){right:-40vmax;top:20vh;background:radial-gradient(closest-side,color-mix(in srgb,var(--good) 34%,transparent),transparent);animation:fl2 31s ease-in-out infinite alternate}
+#flow i:nth-child(3){left:-20vmax;bottom:-45vmax;background:radial-gradient(closest-side,color-mix(in srgb,var(--dusk) 30%,transparent),transparent);animation:fl3 37s ease-in-out infinite alternate}
+#flow i:nth-child(4){right:-30vmax;top:-40vmax;background:radial-gradient(closest-side,color-mix(in srgb,var(--cream) 70%,transparent),transparent);animation:fl2 43s ease-in-out infinite alternate-reverse}
+@keyframes fl1{from{transform:translate(0,0) scale(1)}50%{transform:translate(28vw,18vh) scale(1.15)}to{transform:translate(10vw,42vh) scale(.95)}}
+@keyframes fl2{from{transform:translate(0,0) scale(1.05)}50%{transform:translate(-30vw,-12vh) scale(.9)}to{transform:translate(-12vw,24vh) scale(1.12)}}
+@keyframes fl3{from{transform:translate(0,0) scale(.95)}50%{transform:translate(22vw,-26vh) scale(1.12)}to{transform:translate(-8vw,-10vh) scale(1)}}
 #cardView{position:fixed;inset:0;z-index:100;display:grid;place-items:center;gap:12px;align-content:center;background:rgba(16,22,36,.94);padding:calc(env(safe-area-inset-top) + 20px) 24px calc(env(safe-area-inset-bottom) + 20px)}
 #cardView img{max-width:100%;max-height:78vh;border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.4);-webkit-touch-callout:default}
 #cardView p{margin:0;color:#fff;font-size:16px;text-align:center;opacity:.9}
@@ -165,7 +176,9 @@
     b.innerHTML = `<i>${window.THEME.core.map(([, h]) => `<b style="background:${h}"></b>`).join("")}</i>My colors`;
     b.onclick = openSheet; top.appendChild(b);
   }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", addButton); else addButton();
+  function addFlow() { const sky = document.getElementById("sky"); if (!sky || document.getElementById("flow")) return; const f = document.createElement("div"); f.id = "flow"; f.setAttribute("aria-hidden", "true"); f.innerHTML = "<i></i><i></i><i></i><i></i>"; sky.appendChild(f); }
+  const boot = () => { addButton(); addFlow(); };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 
   window.FriendColors = { reveal, wireReveal, openSheet, share, cardBlob, addButton };
 })();
