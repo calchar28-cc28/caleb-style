@@ -998,10 +998,13 @@ document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) e.prev
 (() => {
   const strip = document.getElementById("strip"), tc = document.querySelector('meta[name="theme-color"]'); let queued = false, lastTint = "", inset = null;
   const insetTop = () => { if (inset === null) { const d = document.createElement("div"); d.style.cssText = "position:absolute;visibility:hidden;padding-top:env(safe-area-inset-top,0px)"; document.body.appendChild(d); inset = parseFloat(getComputedStyle(d).paddingTop) || 0; d.remove(); } return inset; };
+  // While typing, the keyboard pushes the page around; the background holds still instead of sliding to its dark end.
+  const typing = () => { const a = document.activeElement; return !!a && (a.tagName === "TEXTAREA" || (a.tagName === "INPUT" && !/^(checkbox|radio|button|submit|file|range|color)$/i.test(a.type))); };
   const update = () => {
     queued = false;
+    if (typing()) return;
     const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
-    const p = Math.min(1, Math.max(0, scrollY / max)), travel = Math.max(0, strip.offsetHeight - innerHeight);
+    const p = document.body.classList.contains("setting-up") ? 0 : Math.min(1, Math.max(0, scrollY / max)), travel = Math.max(0, strip.offsetHeight - innerHeight);
     strip.style.transform = `translate3d(0,${(-p * travel).toFixed(1)}px,0)`;
     // tint the strip behind the clock to the color at the top of the screen (not while the welcome screen is up)
     const rows = window.__skyRows, intro = document.getElementById("intro");
@@ -1013,6 +1016,7 @@ document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) e.prev
     }
   };
   addEventListener("scroll", () => { if (!queued) { queued = true; requestAnimationFrame(update); } }, { passive: true });
+  addEventListener("focusout", () => setTimeout(update, 450));
   addEventListener("resize", update); addEventListener("skypainted", update); new ResizeObserver(update).observe(document.body); update();
   window.__skyUpdate = update;
 })();
