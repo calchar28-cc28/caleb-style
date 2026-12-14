@@ -263,6 +263,12 @@
   }
   function done(p) {
     FT.apply(p.palette || p.theme, p.name); const T = window.THEME;
+    if (window.FriendLooks) {   // the look the face reading suggests; people can switch on the next screen or anytime later
+      p.lookSuggested = window.FriendLooks.recommend(p.face_levels);
+      if (!p.look) p.look = p.lookSuggested;
+      try { localStorage.setItem("friendstyle.profile", JSON.stringify(p)); } catch {}
+      window.FRIEND.profile = p; window.FriendLooks.apply(p.look);
+    }
     const face = (w => w.charAt(0).toUpperCase() + w.slice(1))(p.words.join(", ")) + ". Your scores weigh how well an item's lines, size and colors echo that.";
     if (window.FriendColors) view(window.FriendColors.reveal(p, face) + `<button class="solid" id="suStart" type="button">Start scoring</button>`), window.FriendColors.wireReveal();
     else {

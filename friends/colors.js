@@ -158,9 +158,15 @@ body.setting-up #flow{opacity:1}
       <div class="card su-card">${panel(T, { animate: true })}
         <div class="cr-btns cr cr-after go" style="--d:2300ms"><button class="soft" id="crShare" type="button">Share my colors</button></div></div>
       <div class="card su-card"><h3>Your <em>face</em></h3><p class="note">${esc(faceText)}</p></div>
+      ${window.FriendLooks ? `<div class="card su-card" id="lkCard"><h3>Your <em>look</em></h3>
+        <p class="lk-why">We picked <b id="lkName">${esc(window.FriendLooks.name(p.look))}</b> from your face reading. Tap any look to try it. You can change it anytime from your account.</p>
+        ${window.FriendLooks.tiles(p.look, p.lookSuggested)}</div>` : ""}
       <p class="note">The app now uses your colors, and its background is shaped from your face. You can see your colors again anytime with <b>My colors</b> at the top.</p>`;
   }
-  function wireReveal() { const b = document.getElementById("crShare"); if (b) b.onclick = () => share(b); }
+  function wireReveal() {
+    const b = document.getElementById("crShare"); if (b) b.onclick = () => share(b);
+    const c = document.getElementById("lkCard"); if (c && window.FriendLooks) window.FriendLooks.wire(c);
+  }
 
   // ---------- My colors: a button at the top of the app and a sheet ----------
   function openSheet() {

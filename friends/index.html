@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#1F4E8C">
 <script src="themes.js?v=1"></script>
+<script src="looks.js?v=1"></script>
 <script src="prior.js?v=1"></script>
 <script src="supabase.js?v=1"></script>
 <script src="cloud.js?v=1"></script>
@@ -865,10 +866,12 @@ function openSync() {
       <button type="button" class="solid" id="sAcct">Create account or sign in</button>`}
     <h3>Backup file</h3><p class="note">A file copy of your picks you can keep anywhere.</p>
     <div class="btns"><button type="button" class="soft" id="sSave">Save backup file</button><button type="button" class="soft" id="sRestore">Restore backup</button></div>
+    ${window.FriendLooks ? `<h3>Your look</h3><p class="note">How the app looks. Your colors stay the same.</p><div id="sLooks">${window.FriendLooks.tiles(window.LOOK || "classic", window.FRIEND.profile && window.FRIEND.profile.lookSuggested)}</div>` : ""}
     <h3>Your profile</h3><p class="note">Redo your selfie, colors and favorites. Your saved picks stay, but their scores were made with your old profile.</p>
     <div class="btns"><button type="button" class="soft" id="sRedo">Redo my setup</button>${signedIn ? `<button type="button" class="soft rm" id="sDel">Delete my account</button>` : ""}</div>
     <div class="btns foot"><span></span><button type="button" class="solid" id="sClose">Close</button></div>`;
   $("sClose").onclick = () => $("sheet").close();
+  if ($("sLooks")) window.FriendLooks.wire($("sLooks"));
   $("sSave").onclick = () => $("saveFileBtn").click();
   $("sRestore").onclick = () => { $("sheet").close(); $("restoreBtn").click(); };
   $("sRedo").onclick = (e) => { if (e.target.dataset.sure !== "1") { e.target.dataset.sure = "1"; e.target.textContent = "Tap again to redo"; return; } window.FriendSetup.redo(); };
@@ -928,8 +931,8 @@ document.getElementById("who").textContent = window.FRIEND.name || "Your";
 document.getElementById("introL").textContent = window.FRIEND_INITIAL || "S";
 </script>
 <script src="palette.js?v=3"></script>
-<script src="colors.js?v=5"></script>
-<script src="setup.js?v=19"></script>
+<script src="colors.js?v=6"></script>
+<script src="setup.js?v=20"></script>
 <script>if (!window.FRIEND.profile) window.FriendSetup.start();</script>
 <script>
 // The welcome screen is the friend's signature color. The page starts in it too, so iOS colors the strip behind the clock to match, and it switches back to soft white the moment the screen starts to fade.
