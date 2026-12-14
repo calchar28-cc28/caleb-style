@@ -47,7 +47,7 @@
     editorial: [["#top h1", 50], ["#setup h1", 48], ["#setup h2", 38], ["#setup h3", 22], ["#pickBig", 28], ["#pickBig small", 14.5], ["#big", 72], ["#verdict", 34],
       ["#why h3,.sheet h3", 23], ["#picks h2", 38], [".sec", 24], [".sec.rest", 20], [".pk.top .p", 28], [".pk .p", 25],
       [".sheet.compact .hd .p", 34], [".sheet.compact h3", 20], [".sheet .hd .p", 38], [".cr .cr-kind", 30],
-      ["button", 13.5], [".btns button", 12.5], [".chip", 12], [".lab,.cr .lab,#setup .kick", 11.5], ["#myColors", 12.5], [".pk .x", 11.5], [".sel select", 12.5]],
+      ["button", 13.5], [".btns button", 12.5], [".chip", 12], [".lab,.cr .lab,#setup .kick", 11.5], ["#myColors", 12.5], [".pk .x", 11.5], [".sel select", 12.5], ["#backup button,#sSave,#sRestore", 11.5], ["#pasteLink", 11.5]],
   };
   const TEXT_SCALE = { editorial: 1.06 };
   const SIZES = Object.keys(HEADS).map(k => TEXT.map(([sel, px]) => [sel, Math.round(px * (TEXT_SCALE[k] || 1) * 2) / 2]).concat(HEADS[k])
@@ -122,7 +122,7 @@
 @@ #big{font-style:italic}
 @@ .why.bad li{font-family:var(--hand);font-size:21px;font-weight:500;color:var(--bad)}
 @@ .lab,@@ #setup .kick{letter-spacing:.2em;font-weight:500}
-@@ button{border-radius:0;font-weight:500;letter-spacing:.14em;text-transform:uppercase;padding-left:12px;padding-right:12px}
+@@ button{border-radius:0;font-weight:500;letter-spacing:.14em;text-transform:uppercase;padding-left:12px;padding-right:12px;white-space:nowrap}
 @@ #sync{text-transform:none;letter-spacing:0;font-weight:400}
 @@ #pickBig{text-transform:none;letter-spacing:0;font-style:italic}@@ #pickBig small{font-family:var(--sans);font-style:normal}
 @@ .sel select{border-radius:0;letter-spacing:.1em;text-transform:uppercase;font-size:13px}
@@ -145,7 +145,8 @@
 @@ #scoreBar{height:4px}@@ #scoreBar,@@ #scoreBar b,@@ .bar i,@@ .bar i b{border-radius:0}@@ .bar i{height:3px}
 @@ #setup input,@@ #save input,@@ .sheet input,@@ #restoreBox textarea{border-radius:0;box-shadow:inset 0 -1px 0 var(--plum);background:transparent}
 @@ #setup .seg,@@ #setup .seg button{border-radius:0}
-@@ .cr-dot span{border-radius:50%}`),
+@@ .cr-dot span{border-radius:50%}
+@@ #backup button,@@ #sSave,@@ #sRestore{min-height:38px;background:transparent;box-shadow:inset 0 0 0 1px rgba(31,42,68,.3);font-weight:400;letter-spacing:.16em}`),
     S("romantic", `
 @@{--serif:"Cormorant Garamond",Georgia,serif;--sans:Mulish,system-ui,sans-serif;--script:"Pinyon Script",cursive}
 @@ body{font-weight:400;line-height:1.5}
