@@ -1,5 +1,6 @@
-// Style friends: add friends by code, see their colors, top picks and what they recently got, and choose what you share.
-// Your card in the database only ever holds what you've switched on, and only accepted friends can read it (see supabase-friends.sql).
+// Style friends: pick a username, search for people, and follow them (they approve first, like a private Instagram).
+// Following is one-way: approving someone lets them see what you share, but you don't see theirs unless you follow them too.
+// Your card in the database only ever holds what you've switched on, and only approved followers can read it (see supabase-follows.sql).
 (function () {
   "use strict";
   const $ = (id) => document.getElementById(id);
@@ -8,47 +9,57 @@
   const okThumb = (t) => (t && String(t).startsWith("data:image/") ? t : "");
   const okLink = (l) => (/^https:\/\//.test(String(l || "")) ? String(l) : "");
   const initial = (n) => (window.FriendThemes ? window.FriendThemes.initials(n) : String(n || "?").trim().charAt(0).toUpperCase() || "?");
-  const SHARES = "friendstyle.shares", CODE = "friendstyle.friendCode", SENT = "friendstyle.cardSent";
+  const SHARES = "friendstyle.shares", USER = "friendstyle.username", SENT = "friendstyle.cardSent", ASKED = "friendstyle.askedUsername";
   const F = () => window.StyleCloud && window.StyleCloud.friends;
-  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+    del(k) { try { localStorage.removeItem(k); } catch {} } };
 
   let shares = store.get(SHARES, null);          // null until we know (a fresh install pulls them from the account first)
-  let code = store.get(CODE, "");
-  let people = [], cards = new Map(), msg = "", loadErr = "", booted = false;
+  let username = store.get(USER, "");
+  let people = [], cards = new Map(), results = null, query = "", msg = "", loadErr = "", booted = false;
 
   const signedIn = async () => { try { return !!(window.StyleCloud && window.StyleCloud.ready && (await window.StyleCloud.signedIn())); } catch { return false; } };
   const myName = () => (window.FRIEND && ((window.FRIEND.profile && window.FRIEND.profile.name) || window.FRIEND.name)) || "";
   const groups = () => (window.StylePicks ? window.StylePicks.groups() : []);
+  const rel = (id) => {   // how you and this person are connected
+    const out = people.find((p) => p.user_id === id && p.direction === "out"), inn = people.find((p) => p.user_id === id && p.direction === "in");
+    return { iFollow: out ? out.status : null, followsMe: inn ? inn.status : null };
+  };
 
   // ---------- styles (built on the app's own sheet, chip and pick-row styles) ----------
   const css = document.createElement("style");
   css.textContent = `
 #myFriends{display:flex;align-items:center;gap:8px;width:max-content;max-width:100%;min-height:40px;padding:6px 14px;margin:0 0 14px;font-weight:500;font-size:16px;color:var(--plum);background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px var(--line)}
 #myFriends::after{content:"›";opacity:.5}
-#myFriends .badge{min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--dusk);color:var(--cream);font-size:13px;line-height:20px;text-align:center;font-weight:700}
-#friendsSheet form,#friendSheet form{gap:12px;padding-bottom:0}
-#friendsSheet h3{margin:0}
-.fcode{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;background:rgba(255,255,255,.62);border-radius:20px;padding:12px 12px 12px 16px;box-shadow:inset 0 0 0 1px var(--line)}
+#myFriends .badge,.fbadge{min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--dusk);color:var(--cream);font-size:13px;line-height:20px;text-align:center;font-weight:700}
+#friendsSheet form,#friendSheet form,#unameSheet form{gap:12px;padding-bottom:0}
+#friendsSheet h3,#unameSheet h3{margin:0}
+.fcode{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 12px;background:rgba(255,255,255,.62);border-radius:20px;padding:12px 12px 12px 16px;box-shadow:inset 0 0 0 1px var(--line)}
 .fcode .lab{grid-column:1;margin:0}
-.fcode b{grid-column:1;font-family:var(--serif);font-weight:400;font-size:38px;line-height:1;letter-spacing:.08em;color:var(--plum)}
-.fcode button{grid-column:2;grid-row:1/3}
+.fcode b{grid-column:1;font-family:var(--serif);font-weight:400;font-size:32px;line-height:1.05;color:var(--plum);overflow-wrap:anywhere}
+.fcode small{grid-column:1;font-size:14px;color:var(--muted)}
+.fcode button{grid-column:2;grid-row:1/4}
 .fadd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
-.fadd input{text-transform:uppercase;letter-spacing:.08em}
-.fadd input::placeholder{text-transform:none;letter-spacing:0}
-.fmsg{margin:-4px 2px 0;font-size:15px;color:var(--muted);min-height:0}
+.fsrch{position:relative}
+.sheet .fsrch input{width:100%;min-height:48px;border:0;box-shadow:inset 0 0 0 1px var(--line);border-radius:16px;padding:0 14px 0 40px;background:rgba(255,255,255,.7);color:var(--ink);font-size:17px;-webkit-appearance:none;appearance:none}
+.fsrch::before{content:"";position:absolute;left:15px;top:50%;width:13px;height:13px;margin-top:-9px;border:2px solid var(--muted);border-radius:50%;pointer-events:none}
+.fsrch::after{content:"";position:absolute;left:28px;top:50%;width:7px;height:2px;margin-top:5px;background:var(--muted);transform:rotate(45deg);pointer-events:none}
+.fmsg{margin:-4px 2px 0;font-size:15px;color:var(--muted)}
 .fmsg:empty{display:none}
 .fmsg.err{color:var(--bad)}
 .fsec{display:grid;gap:8px}
-.fsec .lab{margin:4px 2px 0}
+.fsec:empty{display:none}
+.fsec .lab{margin:4px 2px 0;display:flex;align-items:center;gap:8px}
 .fp{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;background:rgba(255,255,255,.55);border-radius:18px;padding:8px 10px 8px 8px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.9);text-align:left;font:inherit;color:inherit;min-height:0;width:100%}
 .fp.tap{cursor:pointer}
 .fp .av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-family:var(--serif);font-size:24px;color:#fff;background:var(--dusk);box-shadow:0 4px 10px rgba(31,42,68,.15)}
 .fp .nm{font-weight:500;line-height:1.2;overflow-wrap:anywhere}
-.fp .sb{font-size:14px;color:var(--muted);margin-top:2px}
+.fp .sb{font-size:14px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
 .fp .dots{display:flex}.fp .dots i{width:16px;height:16px;border-radius:50%;margin-left:-4px;box-shadow:0 0 0 2px var(--cream)}
 .fp .acts{display:flex;gap:6px;align-items:center}
-.fp .acts button{min-height:36px;padding:0 14px;font-size:15px}
+.fp .acts button{min-height:36px;padding:0 14px;font-size:15px;white-space:nowrap}
 .fp .acts .lk{background:none;color:var(--muted);padding:0 4px;font-weight:400;text-decoration:underline;text-underline-offset:3px}
+.fp .acts .on{background:rgba(255,255,255,.55);color:var(--plum);box-shadow:inset 0 0 0 1px var(--line)}
 .fp::after{content:"›";color:var(--muted);opacity:.6;font-size:22px;display:none}
 .fp.tap{grid-template-columns:44px minmax(0,1fr) auto auto}.fp.tap::after{display:block}
 .fempty{margin:0;font-size:16px;color:var(--muted)}
@@ -62,6 +73,7 @@
 #friendSheet .fhd{display:flex;align-items:center;gap:14px}
 #friendSheet .fhd .av{width:56px;height:56px;border-radius:50%;flex:none;display:grid;place-items:center;font-family:var(--serif);font-size:30px;color:#fff;background:var(--dusk)}
 #friendSheet h2{font-size:40px}
+#friendSheet .fhd small{display:block;font-size:15px;color:var(--muted);margin-top:4px}
 #friendSheet .cr .cr-kind{font-size:28px}
 #friendSheet .cr-tile{aspect-ratio:1/.5;padding:10px 12px;font-size:16px;border-radius:18px}
 #friendSheet .cr-tile small{top:8px;left:12px}
@@ -77,6 +89,10 @@
 .fgot figcaption b{display:block;font-weight:500;color:var(--ink);overflow-wrap:anywhere}
 .fgot figcaption{color:var(--muted)}
 .fgot a{color:inherit;text-decoration:none}
+.uname{position:relative}
+.sheet .uname input,.uname input{width:100%;min-height:48px;border:0;box-shadow:inset 0 0 0 1px var(--line);border-radius:16px;padding:0 14px 0 34px;background:rgba(255,255,255,.7);color:var(--ink);font-size:17px;text-transform:lowercase}
+#setup .uname input{padding-left:36px;text-transform:lowercase}
+.uname::before{content:"@";position:absolute;left:16px;top:50%;transform:translateY(-52%);color:var(--muted);font-size:18px;pointer-events:none}
 `;
   document.head.appendChild(css);
 
@@ -96,48 +112,48 @@
     if (!booted || publishing || !(await signedIn())) return;
     const body = { name: myName(), shares: shares || {}, card: buildCard() };
     const h = hash(JSON.stringify(body));
-    if (!force && h === store.get(SENT, "") && code) return;
+    if (!force && h === store.get(SENT, "")) return;
     publishing = true;
-    try { const c = await F().publish(body.name, body.shares, body.card); if (c) { code = c; store.set(CODE, c); } store.set(SENT, h); loadErr = ""; }
+    try { await F().publish(body.name, body.shares, body.card); store.set(SENT, h); loadErr = ""; }
     catch (e) { loadErr = e.message || String(e); }
     finally { publishing = false; }
   }
   const publishSoon = (ms) => { clearTimeout(pubTimer); pubTimer = setTimeout(() => publish(false), ms ?? 2500); };
 
-  // first run on this phone: pull your share settings and code from your account before writing anything, so a reinstall keeps them
+  // first run on this phone: pull your username and share settings from your account before writing anything, so a reinstall keeps them
   async function boot() {
-    if (!(await signedIn())) {   // signed out: forget this account's code and settings on this phone (they come back from the account on sign-in)
-      if (booted || code) { booted = false; shares = null; code = ""; people = []; cards = new Map(); for (const k of [SHARES, CODE, SENT]) try { localStorage.removeItem(k); } catch {} }
+    if (!(await signedIn())) {   // signed out: forget this account's settings on this phone (they come back from the account on sign-in)
+      if (booted || username) { booted = false; shares = null; username = ""; people = []; cards = new Map(); results = null; for (const k of [SHARES, USER, SENT]) store.del(k); }
       return false;
     }
     if (!booted) {
       try {
         const mine = await F().myCard();
-        if (mine) { code = mine.code || code; store.set(CODE, code); if (shares === null && mine.shares) shares = { colors: !!mine.shares.colors, picks: !!mine.shares.picks, got: !!mine.shares.got }; }
+        if (mine) { username = mine.username || ""; if (shares === null && mine.shares) shares = { colors: !!mine.shares.colors, picks: !!mine.shares.picks, got: !!mine.shares.got }; }
         if (shares === null) shares = { colors: false, picks: false, got: false };
-        store.set(SHARES, shares); booted = true; loadErr = "";
+        store.set(SHARES, shares); store.set(USER, username); booted = true; loadErr = "";
       } catch (e) { loadErr = e.message || String(e); return false; }
     }
-    await publish(!code);
+    await publish(false);
     return true;
   }
 
   async function refresh() {
     if (!(await boot())) { people = []; badge(); return; }
     try {
-      people = await F().list();
-      const ids = people.filter((p) => p.status === "accepted").map((p) => p.user_id);
+      people = await F().people();
+      const ids = people.filter((p) => p.direction === "out" && p.status === "accepted").map((p) => p.user_id);
       const got = await F().cards(ids); cards = new Map(got.map((c) => [c.user_id, c])); loadErr = "";
     } catch (e) { loadErr = e.message || String(e); }
     badge();
   }
 
-  // ---------- the "See friends' picks" button, just under My picks (the account button sits at the bottom of the card) ----------
+  // ---------- the "See friends' picks" button, just under My picks ----------
   function badge() {
     const b = $("myFriends"); if (!b) return;
-    const n = people.filter((p) => p.status === "pending" && p.incoming).length;
+    const n = people.filter((p) => p.direction === "in" && p.status === "pending").length;
     b.innerHTML = `See friends’ picks${n ? `<b class="badge">${n}</b>` : ""}`;
-    b.setAttribute("aria-label", n ? `See friends’ picks, ${n} new friend request${n > 1 ? "s" : ""}` : "See friends’ picks");
+    b.setAttribute("aria-label", n ? `See friends’ picks, ${n} follow request${n > 1 ? "s" : ""}` : "See friends’ picks");
   }
   function addButton() {
     if (!window.FRIEND || !window.FRIEND.profile || $("myFriends") || !$("pickMeta")) return;
@@ -152,13 +168,28 @@
       d.addEventListener("click", (e) => { if (e.target === d) d.close(); }); }
     return d;
   }
-  const avatar = (p, card) => { const t = card && card.card && card.card.palette && card.card.palette.t; return `<span class="av"${t ? ` style="background:${esc(t.dusk)}"` : ""}>${esc(initial(p.name))}</span>`; };
+  const avatar = (name, card) => { const t = card && card.card && card.card.palette && card.card.palette.t; return `<span class="av"${t ? ` style="background:${esc(t.dusk)}"` : ""}>${esc(initial(name))}</span>`; };
+  const handle = (u) => (u ? "@" + u : "");
   function summary(c) {
     const k = (c && c.card) || {}, bits = [];
     if (k.picks && k.picks.length) bits.push(`${k.picks.length} top pick${k.picks.length > 1 ? "s" : ""}`);
     if (k.got && k.got.length) bits.push(`got ${k.got.length} lately`);
     if (k.palette) bits.push("colors");
     return bits.length ? bits.join(" · ") : "Hasn't shared anything yet";
+  }
+  // the one button that fits where you stand with someone
+  function followBtn(id, r) {
+    if (r.iFollow === "accepted") return `<button type="button" class="on" data-unfollow="${esc(id)}">Following</button>`;
+    if (r.iFollow === "pending") return `<button type="button" class="on" data-unfollow="${esc(id)}">Requested</button>`;
+    return `<button type="button" class="solid" data-follow="${esc(id)}">${r.followsMe === "accepted" ? "Follow back" : "Follow"}</button>`;
+  }
+  const unameBox = (id) => `<div class="fadd"><div class="uname"><input id="${id}" placeholder="username" maxlength="20" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="done" aria-label="Username"></div><button type="button" class="solid" id="${id}Go">Save</button></div>`;
+  async function saveUsername(input, btn, out, done) {
+    const v = input.value.trim().replace(/^@/, "").toLowerCase();
+    if (!/^[a-z0-9._]{3,20}$/.test(v)) { out.className = "fmsg err"; out.textContent = "Use 3 to 20 letters, numbers, periods or underscores."; return; }
+    btn.disabled = true; btn.textContent = "Saving…";
+    try { username = await F().setUsername(v, myName()); store.set(USER, username); store.set(ASKED, true); done(); }
+    catch (e) { out.className = "fmsg err"; out.textContent = e.message || String(e); btn.disabled = false; btn.textContent = "Save"; }
   }
 
   function renderFriends() {
@@ -168,50 +199,74 @@
     if (!booted) {
       f.innerHTML = head + (loadErr
         ? `<p class="note err">${esc(loadErr)}</p>`
-        : `<p class="note">Friends need an account, so they can find you and you can find them. Your picks stay private until you choose to share them.</p>
+        : `<p class="note">You need an account to follow friends and see their picks. Your picks stay private until you choose to share them.</p>
            <button type="button" class="solid" id="fAcct">Create account or sign in</button>`) + foot;
       if ($("fAcct")) $("fAcct").onclick = () => { d.close(); window.FriendSetup.account(); };
       $("fClose").onclick = () => d.close(); return;
     }
-    const incoming = people.filter((p) => p.status === "pending" && p.incoming);
-    const sent = people.filter((p) => p.status === "pending" && !p.incoming);
-    const friends = people.filter((p) => p.status === "accepted").sort((a, b) => a.name.localeCompare(b.name));
+    const mine = (dir, st) => people.filter((p) => p.direction === dir && p.status === st);
+    const requests = mine("in", "pending"), followers = mine("in", "accepted"), following = mine("out", "accepted"), asked = mine("out", "pending");
+    const byName = (a, b) => (a.name || a.username || "").localeCompare(b.name || b.username || "");
     const sw = (k, label, sub) => `<div class="fsw"><span>${label}</span><small>${sub}</small><button type="button" class="tg" role="switch" data-k="${k}" aria-checked="${!!(shares && shares[k])}" aria-label="${label}"></button></div>`;
+    const personRow = (p, acts, sub) => `<div class="fp">${avatar(p.name || p.username)}<div><div class="nm">${esc(p.name || handle(p.username))}</div><div class="sb">${esc(sub || handle(p.username))}</div></div><div class="acts">${acts}</div></div>`;
+    const resultsHTML = results === null ? "" : results.length
+      ? results.map((p) => personRow(p, followBtn(p.user_id, { iFollow: p.i_follow, followsMe: p.follows_me }), handle(p.username) + (p.follows_me === "accepted" ? " · follows you" : ""))).join("")
+      : `<p class="fempty">No one found. Check the spelling, or ask them for their username.</p>`;
     f.innerHTML = head + `
-      <div class="fcode"><span class="lab">Your friend code</span><b>${esc(code || "…")}</b><button type="button" class="soft" id="fShare">Share</button></div>
-      <div class="fadd"><input id="fCode" placeholder="Friend's code" maxlength="8" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" aria-label="Friend's code"><button type="button" class="solid" id="fAdd">Add friend</button></div>
-      <p class="fmsg${/^(No one|That|Sign|Friends aren|Can't)/.test(msg) ? " err" : ""}" id="fMsg">${esc(msg)}</p>
+      ${username
+        ? `<div class="fcode"><span class="lab">Your username</span><b>@${esc(username)}</b><small>${followers.length} follower${followers.length === 1 ? "" : "s"} · ${following.length} following</small><button type="button" class="soft" id="fShare">Share</button></div>`
+        : `<div class="fsec"><p class="lab">Pick a username</p><p class="fempty" style="font-size:15px">So friends can find you. Letters, numbers, periods and underscores.</p>${unameBox("fUname")}<p class="fmsg" id="fUnameMsg"></p></div>`}
+      <div class="fsrch"><input id="fQ" type="search" value="${esc(query)}" placeholder="Search by username or name" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" aria-label="Search people"></div>
+      <div class="fsec" id="fResults">${resultsHTML}</div>
+      <p class="fmsg${/taken|Use 3|Couldn|isn't|Can't|Sign/.test(msg) ? " err" : ""}">${esc(msg)}</p>
       ${loadErr ? `<p class="fmsg err">${esc(loadErr)}</p>` : ""}
-      ${incoming.length ? `<div class="fsec"><p class="lab">Requests</p>${incoming.map((p) => `<div class="fp">${avatar(p)}<div><div class="nm">${esc(p.name || "Someone")}</div><div class="sb">Wants to be friends</div></div>
-        <div class="acts"><button type="button" class="lk" data-no="${esc(p.user_id)}">Decline</button><button type="button" class="solid" data-yes="${esc(p.user_id)}">Accept</button></div></div>`).join("")}</div>` : ""}
-      <div class="fsec"><p class="lab">Your friends</p>${friends.length ? friends.map((p) => { const c = cards.get(p.user_id), pal = c && c.card && c.card.palette;
-        return `<button type="button" class="fp tap" data-open="${esc(p.user_id)}">${avatar(p, c)}<div><div class="nm">${esc(p.name || "Friend")}</div><div class="sb">${esc(summary(c))}</div></div>
-          <span class="dots">${pal ? pal.core.map(([, h]) => `<i style="background:${esc(h)}"></i>`).join("") : ""}</span></button>`; }).join("")
-        : `<p class="fempty">No friends yet. Share your code, or type a friend's code above.</p>`}</div>
-      ${sent.length ? `<div class="fsec"><p class="lab">Sent</p>${sent.map((p) => `<div class="fp">${avatar(p)}<div><div class="nm">${esc(p.name || "Friend")}</div><div class="sb">Waiting for them to accept</div></div>
-        <div class="acts"><button type="button" class="lk" data-no="${esc(p.user_id)}">Cancel</button></div></div>`).join("")}</div>` : ""}
-      <div class="fsec"><p class="lab">What friends can see</p>
+      ${requests.length ? `<div class="fsec"><p class="lab">Follow requests <b class="fbadge">${requests.length}</b></p>${requests.map((p) => personRow(p,
+        `<button type="button" class="lk" data-decline="${esc(p.user_id)}">Decline</button><button type="button" class="solid" data-approve="${esc(p.user_id)}">Approve</button>`, handle(p.username) + " wants to follow you")).join("")}</div>` : ""}
+      <div class="fsec"><p class="lab">Following</p>${following.length || asked.length ? following.sort(byName).map((p) => { const c = cards.get(p.user_id), pal = c && c.card && c.card.palette;
+          return `<button type="button" class="fp tap" data-open="${esc(p.user_id)}">${avatar(p.name || p.username, c)}<div><div class="nm">${esc(p.name || handle(p.username))}</div><div class="sb">${esc(summary(c))}</div></div>
+            <span class="dots">${pal ? pal.core.map(([, h]) => `<i style="background:${esc(h)}"></i>`).join("") : ""}</span></button>`; }).join("")
+          + asked.sort(byName).map((p) => personRow(p, `<button type="button" class="on" data-unfollow="${esc(p.user_id)}">Requested</button>`, "Waiting for them to approve")).join("")
+        : `<p class="fempty">You're not following anyone yet. Search for a friend above.</p>`}</div>
+      ${followers.length ? `<div class="fsec"><p class="lab">Followers</p>${followers.sort(byName).map((p) => { const r = rel(p.user_id);
+          return personRow(p, `<button type="button" class="lk" data-remove="${esc(p.user_id)}">Remove</button>${r.iFollow ? "" : followBtn(p.user_id, r)}`); }).join("")}</div>` : ""}
+      <div class="fsec"><p class="lab">What followers can see</p>
         ${sw("colors", "My colors", "Your palette and app colors")}
         ${sw("picks", "My top picks", "Your 8 best matches")}
         ${sw("got", "Recently got", "Items you've marked Got it")}
-        <p class="fempty" style="font-size:14px">Friends always see your name. Everything else stays off until you switch it on.</p></div>` + foot;
+        <p class="fempty" style="font-size:14px">Only followers you approve see these. Anyone signed in can find your name and username in search. Everything else stays off until you switch it on.</p></div>` + foot;
 
     $("fClose").onclick = () => d.close();
-    $("fShare").onclick = shareCode;
-    const add = async () => {
-      const v = $("fCode").value.trim(); if (!v) { $("fCode").focus(); return; }
-      $("fAdd").disabled = true; $("fAdd").textContent = "Adding…";
-      try { const r = await F().add(v); msg = r.status === "friends" ? `You and ${r.name} are friends now.` : `Request sent to ${r.name}. You'll be friends once they accept.`; await refresh(); }
-      catch (e) { msg = e.message || String(e); }
-      renderFriends();
+    if ($("fShare")) $("fShare").onclick = shareMe;
+    if ($("fUname")) {
+      const go = () => saveUsername($("fUname"), $("fUnameGo"), $("fUnameMsg"), () => { msg = `You're @${username}. Friends can find you now.`; renderFriends(); });
+      $("fUnameGo").onclick = go; $("fUname").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } };
+    }
+    // live search as you type
+    let t = null, seq = 0;
+    $("fQ").oninput = () => {
+      query = $("fQ").value; clearTimeout(t);
+      if (query.trim().replace(/^@/, "").length < 2) { results = null; $("fResults").innerHTML = ""; return; }
+      t = setTimeout(async () => {
+        const mine = ++seq;
+        try { const r = await F().search(query.trim()); if (mine !== seq) return; results = r; } catch (e) { results = []; msg = e.message || String(e); }
+        const y = f.scrollTop, focused = document.activeElement === $("fQ"), pos = $("fQ").selectionStart;
+        renderFriends(); f.scrollTop = y; if (focused) { $("fQ").focus({ preventScroll: true }); try { $("fQ").setSelectionRange(pos, pos); } catch {} }
+      }, 280);
     };
-    $("fAdd").onclick = add;
-    $("fCode").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); add(); } };
-    f.querySelectorAll("[data-yes]").forEach((b) => (b.onclick = async () => { b.disabled = true; try { await F().accept(b.dataset.yes); msg = ""; await refresh(); } catch (e) { msg = e.message; } renderFriends(); }));
-    f.querySelectorAll("[data-no]").forEach((b) => (b.onclick = async () => {
-      if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Tap again"; return; }
-      try { await F().remove(b.dataset.no); msg = ""; await refresh(); } catch (e) { msg = e.message; } renderFriends();
+    $("fQ").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); $("fQ").blur(); } };
+    const act = (sel, fn, sure) => f.querySelectorAll(sel).forEach((b) => (b.onclick = async (e) => {
+      e.stopPropagation();
+      if (sure && b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = sure; return; }
+      b.disabled = true;
+      try { await fn(b); msg = ""; await refresh(); if (query.trim().length >= 2) { try { results = await F().search(query.trim()); } catch {} } }
+      catch (err) { msg = err.message || String(err); }
+      const y = f.scrollTop; renderFriends(); f.scrollTop = y;
     }));
+    act("[data-follow]", async (b) => { await F().follow(b.dataset.follow); });
+    act("[data-unfollow]", async (b) => { await F().unfollow(b.dataset.unfollow); }, "Unfollow?");
+    act("[data-approve]", async (b) => { await F().approve(b.dataset.approve); });
+    act("[data-decline]", async (b) => { await F().removeFollower(b.dataset.decline); }, "Tap again");
+    act("[data-remove]", async (b) => { await F().removeFollower(b.dataset.remove); }, "Tap again");
     f.querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => openFriend(b.dataset.open)));
     f.querySelectorAll(".tg").forEach((b) => (b.onclick = () => {
       const on = b.getAttribute("aria-checked") !== "true"; b.setAttribute("aria-checked", String(on));
@@ -219,27 +274,27 @@
     }));
   }
 
-  async function shareCode() {
-    if (!code) return;
+  async function shareMe() {
+    if (!username) return;
     const link = location.origin + location.pathname;
-    const text = `Add me as a friend on Style. My code is ${code}.\n\nDon't have the app yet? Open this in Safari: ${link}`;
+    const text = `Follow me on Style: @${username}\n\nDon't have the app yet? Open this in Safari: ${link}`;
     const b = $("fShare");
-    try {
-      if (navigator.share) { await navigator.share({ text }); return; }
-      await navigator.clipboard.writeText(text); b.textContent = "Copied ✓"; setTimeout(() => (b.textContent = "Share"), 2000);
-    } catch (e) { if (!e || e.name !== "AbortError") { try { await navigator.clipboard.writeText(text); b.textContent = "Copied ✓"; setTimeout(() => (b.textContent = "Share"), 2000); } catch {} } }
+    const copied = async () => { try { await navigator.clipboard.writeText(text); b.textContent = "Copied ✓"; setTimeout(() => (b.textContent = "Share"), 2000); } catch {} };
+    try { if (navigator.share) { await navigator.share({ text }); return; } await copied(); }
+    catch (e) { if (!e || e.name !== "AbortError") await copied(); }
   }
 
   async function openFriends() {
     msg = ""; const d = sheet("friendsSheet");
     await boot();
     renderFriends(); if (!d.open) d.showModal(); d.scrollTop = 0;
-    refresh().then(() => { if (d.open) { const y = d.querySelector("form").scrollTop; renderFriends(); d.querySelector("form").scrollTop = y; } });
+    refresh().then(() => { if (d.open && document.activeElement !== $("fQ")) { const f = d.querySelector("form"), y = f.scrollTop; renderFriends(); f.scrollTop = y; } });
   }
 
-  // a friend's profile, shown in their own app colors when they share their colors
+  // someone you follow, shown in their own app colors when they share their colors
   function openFriend(id) {
-    const p = people.find((x) => x.user_id === id), c = cards.get(id); if (!p) return;
+    const p = people.find((x) => x.user_id === id && x.direction === "out"), c = cards.get(id); if (!p) return;
+    const name = p.name || handle(p.username) || "Friend";
     const k = (c && c.card) || {}, pal = k.palette, d = sheet("friendSheet"), f = d.querySelector("form");
     d.removeAttribute("style");
     if (pal && pal.t) {
@@ -253,25 +308,40 @@
     const nothing = !pal && !(k.picks && k.picks.length) && !(k.got && k.got.length);
     const T = pal ? { label: pal.label, core: pal.core || [], support: pal.support || [], t: pal.t, why: "", easy: "" } : null;
     f.innerHTML = `<div tabindex="-1" autofocus style="outline:none"></div>
-      <div class="fhd">${avatar(p, c)}<h2>${esc(p.name || "Friend")} <em>Style</em></h2></div>
-      ${nothing ? `<p class="fempty">${esc(p.name || "Your friend")} hasn't shared anything yet. Once they switch on their colors, top picks or Recently got, it shows up here.</p>` : ""}
+      <div class="fhd">${avatar(name, c)}<div><h2>${esc(p.name || "Friend")} <em>Style</em></h2>${p.username ? `<small>@${esc(p.username)}</small>` : ""}</div></div>
+      ${nothing ? `<p class="fempty">${esc(p.name || "They")} hasn't shared anything yet. Once they switch on their colors, top picks or Recently got, it shows up here.</p>` : ""}
       ${k.got && k.got.length ? `<div class="fsec"><p class="lab">Recently got</p><div class="fgot">${k.got.map(gotFig).join("")}</div></div>` : ""}
       ${k.picks && k.picks.length ? `<div class="fsec"><p class="lab">Top picks</p>${k.picks.map(row).join("")}</div>` : ""}
       ${T && window.FriendColors && window.FriendColors.panel ? window.FriendColors.panel(T, { who: p.name || "Their" }) : ""}
-      <div class="btns foot three" style="grid-template-columns:auto 1fr"><button type="button" class="rm" id="ffRemove">Remove friend</button><button type="button" class="solid" id="ffClose">Close</button></div>`;
+      <div class="btns foot" style="grid-template-columns:auto 1fr"><button type="button" class="rm" id="ffRemove">Unfollow</button><button type="button" class="solid" id="ffClose">Close</button></div>`;
     $("ffClose").onclick = () => d.close();
     $("ffRemove").onclick = async (e) => {
       const b = e.currentTarget; if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Tap again"; return; }
-      try { await F().remove(id); d.close(); await refresh(); renderFriends(); } catch (err) { b.textContent = err.message || "Couldn't remove"; }
+      try { await F().unfollow(id); d.close(); await refresh(); if ($("friendsSheet") && $("friendsSheet").open) renderFriends(); } catch (err) { b.textContent = err.message || "Couldn't unfollow"; }
     };
     d.showModal(); d.scrollTop = 0; f.scrollTop = 0;
   }
 
+  // ---------- once, for people who had an account before usernames: ask for one ----------
+  function askUsername() {
+    if (username || store.get(ASKED, false) || !booted) return;
+    if (document.querySelector("dialog[open]") || document.body.classList.contains("setting-up")) return;
+    store.set(ASKED, true);
+    const d = sheet("unameSheet"), f = d.querySelector("form");
+    f.innerHTML = `<div tabindex="-1" autofocus style="outline:none"></div><h3>Pick a <em>username</em></h3>
+      <p class="note">Friends can now find you and follow you by username. Only people you approve see anything you share.</p>
+      ${unameBox("uName")}<p class="fmsg" id="uMsg"></p>
+      <div class="btns foot"><button type="button" class="soft" id="uLater">Later</button><span></span></div>`;
+    const go = () => saveUsername($("uName"), $("uNameGo"), $("uMsg"), () => d.close());
+    $("uNameGo").onclick = go; $("uName").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } };
+    $("uLater").onclick = () => d.close();
+    d.showModal();
+  }
+
   // ---------- keep things current ----------
   window.addEventListener("pickschanged", () => { if (booted) publishSoon(); });
-  window.addEventListener("themechanged", () => { if (booted) publishSoon(); });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refresh(); });
-  const start = () => { setTimeout(addButton, 0); setTimeout(refresh, 1500); };
+  const start = () => { setTimeout(addButton, 0); setTimeout(() => refresh().then(() => setTimeout(askUsername, 400)), 1500); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 
   window.FriendList = { open: openFriends, refresh, publish: () => publish(true) };

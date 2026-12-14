@@ -157,6 +157,7 @@
       <div class="seg"><button type="button" id="aNew" aria-pressed="${mode === "new"}">New here</button><button type="button" id="aOld" aria-pressed="${mode === "old"}">I have an account</button></div>
       <label for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="off" placeholder="you@email.com">
       <label for="aPw">Password</label><input id="aPw" type="password" autocomplete="${mode === "new" ? "new-password" : "current-password"}" placeholder="${mode === "new" ? "At least 6 characters" : "Your password"}">
+      ${mode === "new" ? `<label for="aUser">Username</label><div class="uname"><input id="aUser" placeholder="so friends can find you" maxlength="20" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"></div>` : ""}
       <p class="err" id="aErr">${err ? esc(err) : ""}</p>
       <button class="solid" id="aGo" type="button">${mode === "new" ? "Create account" : "Sign in"}</button>
       ${back ? `<button class="link" id="aBack" type="button">Not now</button>` : `<button class="link" id="aSkip" type="button">Skip for now and keep everything on this phone</button>`}
@@ -167,9 +168,15 @@
       const email = $("aEmail").value.trim(), pw = $("aPw").value;
       if (!/^\S+@\S+\.\S+$/.test(email)) { $("aErr").textContent = "Type your email."; return; }
       if (pw.length < 6) { $("aErr").textContent = "Use a password with at least 6 characters."; return; }
+      const user = $("aUser") ? $("aUser").value.trim().replace(/^@/, "").toLowerCase() : "";
+      if ($("aUser") && !/^[a-z0-9._]{3,20}$/.test(user)) { $("aErr").textContent = "Pick a username: 3 to 20 letters, numbers, periods or underscores."; return; }
+      if (user && window.StyleCloud.friends && !(await window.StyleCloud.friends.available(user))) { $("aErr").textContent = "That username's taken. Try another."; return; }
       $("aGo").disabled = true; $("aGo").textContent = mode === "new" ? "Creating…" : "Signing in…";
       try {
         if (mode === "new") await window.StyleCloud.signUp(email, pw); else await window.StyleCloud.signIn(email, pw);
+        if (user) {   // usernames let friends find and follow you; if it fails here, the app asks again later
+          try { const u = await window.StyleCloud.friends.setUsername(user, st.name); localStorage.setItem("friendstyle.username", JSON.stringify(u)); localStorage.setItem("friendstyle.askedUsername", "true"); } catch {}
+        }
         const saved = await window.StyleCloud.loadProfile().catch(() => null);
         if (saved && saved.face_levels) {   // returning friend: bring their profile back; picks come back on the next sync
           if (window.friendSetScored && saved.scored) window.friendSetScored(saved.scored);
