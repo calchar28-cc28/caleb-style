@@ -78,9 +78,10 @@
       await document.fonts.load('120px "Instrument Serif"'); await document.fonts.load('italic 120px "Instrument Serif"');
       const c = document.createElement("canvas"); c.width = c.height = 180; const x = c.getContext("2d");
       const g = x.createLinearGradient(0, 0, 0, 180); g.addColorStop(0, "#2B5C99"); g.addColorStop(.55, "#1F4E8C"); g.addColorStop(1, "#1F2A44"); x.fillStyle = g; x.fillRect(0, 0, 180, 180);
-      x.fillStyle = "#F3EEE3"; x.textBaseline = "alphabetic"; const L = FT.initials(n);
-      x.font = '100px "Instrument Serif"'; const w1 = x.measureText(L).width; x.font = 'italic 100px "Instrument Serif"'; const w2 = x.measureText("s").width;
-      const x0 = (180 - (w1 + w2 - 4)) / 2; x.font = '100px "Instrument Serif"'; x.fillText(L, x0, 122); x.font = 'italic 100px "Instrument Serif"'; x.fillText("s", x0 + w1 - 4, 122);
+      // matched pixel for pixel to Caleb's original icon: 98px letters on a 127 baseline, tight spacing, and a soft cream glow
+      x.fillStyle = "#F3EEE3"; x.textBaseline = "alphabetic"; x.shadowColor = "rgba(243,238,227,.35)"; x.shadowBlur = 8; const L = FT.initials(n);
+      x.font = '98px "Instrument Serif"'; const w1 = x.measureText(L).width; x.font = 'italic 98px "Instrument Serif"'; const w2 = x.measureText("s").width;
+      const x0 = (180 - (w1 + w2 - 1)) / 2; x.font = '98px "Instrument Serif"'; x.fillText(L, x0, 127); x.font = 'italic 98px "Instrument Serif"'; x.fillText("s", x0 + w1 - 1, 127);
       let link = document.querySelector('link[rel="apple-touch-icon"]'); if (!link) { link = document.createElement("link"); link.rel = "apple-touch-icon"; document.head.appendChild(link); }
       link.href = c.toDataURL("image/png");
     } catch {}
@@ -252,14 +253,18 @@
   }
   function done(p) {
     FT.apply(p.palette || p.theme, p.name); const T = window.THEME;
-    const sw = (list) => list.map(([n, h]) => `<div class="sw"><span style="background:${h}"></span>${esc(n)}</div>`).join("");
-    view(`<h1>${esc(p.name)} <em>Style</em></h1><p class="lead">You're all set. Here's what it read.</p>
-      <div class="card su-card"><h3>Your <em>colors</em>: ${esc(T.label.toLowerCase())}</h3><p class="note">${esc(T.why)}</p>
-        <p class="lab">Your core four</p><div class="sws">${sw(T.core)}</div><p class="lab">Also great</p><div class="sws">${sw(T.support)}</div>
-        <p class="note">Go easy on: ${esc(T.easy)}.</p></div>
-      <div class="card su-card"><h3>Your <em>face</em></h3><p class="note">${esc((w => w.charAt(0).toUpperCase() + w.slice(1))(p.words.join(", ")))}. Your scores weigh how well an item's lines, size and colors echo that.</p></div>
-      <p class="note">The app now uses your colors, and its background is shaped from your face.</p>
-      <button class="solid" id="suStart" type="button">Start scoring</button>`);
+    const face = (w => w.charAt(0).toUpperCase() + w.slice(1))(p.words.join(", ")) + ". Your scores weigh how well an item's lines, size and colors echo that.";
+    if (window.FriendColors) view(window.FriendColors.reveal(p, face) + `<button class="solid" id="suStart" type="button">Start scoring</button>`), window.FriendColors.wireReveal();
+    else {
+      const sw = (list) => list.map(([n, h]) => `<div class="sw"><span style="background:${h}"></span>${esc(n)}</div>`).join("");
+      view(`<h1>${esc(p.name)} <em>Style</em></h1><p class="lead">You're all set. Here's what it read.</p>
+        <div class="card su-card"><h3>Your <em>colors</em>: ${esc(T.label.toLowerCase())}</h3><p class="note">${esc(T.why)}</p>
+          <p class="lab">Your core four</p><div class="sws">${sw(T.core)}</div><p class="lab">Also great</p><div class="sws">${sw(T.support)}</div>
+          <p class="note">Go easy on: ${esc(T.easy)}.</p></div>
+        <div class="card su-card"><h3>Your <em>face</em></h3><p class="note">${esc(face)}</p></div>
+        <p class="note">The app now uses your colors, and its background is shaped from your face.</p>
+        <button class="solid" id="suStart" type="button">Start scoring</button>`);
+    }
     $("suStart").onclick = () => location.reload();
   }
   // One-time import of Caleb's original profile (built with the precise desktop face tool), so he can switch to this version without redoing setup.
@@ -289,4 +294,6 @@
     account() { document.body.classList.add("setting-up"); root.hidden = false; stepAccount("new", "", () => { root.hidden = true; document.body.classList.remove("setting-up"); }); },
     redo() { try { localStorage.removeItem("friendstyle.profile"); } catch {} location.reload(); },
   };
+  // keep the home-screen icon current on every open, so adding the app again always picks up the latest icon
+  if (st.name) setIcon(st.name);
 })();
