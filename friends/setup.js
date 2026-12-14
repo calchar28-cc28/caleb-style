@@ -204,16 +204,16 @@
   }
   function stepFavs(err) {
     view(`<p class="kick">Step 3 of 3</p><h2>Things you <em>love</em></h2>
-      <p class="lead">Pick 3 to 10 photos you love the look of. Anything works: places, art, outfits, objects, colors. They teach the app your taste.</p>
+      <p class="lead">Pick 5 photos you love the look of. Anything works: places, art, outfits, objects, colors. They teach the app your taste.</p>
       <div class="favs" id="suFavs">${st.favs.map((f, i) => `<figure><img src="${f.thumb}" alt=""><button type="button" data-rm="${i}" aria-label="Remove">×</button></figure>`).join("")}</div>
       ${err ? `<p class="err">${esc(err)}</p>` : ""}
-      <button class="soft" id="suAdd" type="button">${st.favs.length ? "Add more photos" : "Choose photos"}</button>
+      <button class="soft" id="suAdd" type="button" ${st.favs.length >= 5 ? "hidden" : ""}>${st.favs.length ? "Add more photos" : "Choose 5 photos"}</button>
       <input id="suFavFile" type="file" accept="image/*" multiple hidden>
-      <button class="solid" id="suBuild" type="button" ${st.favs.length >= 3 ? "" : "disabled"}>Build my profile</button>
-      <p class="note">${st.favs.length}/10 picked${st.favs.length < 3 ? ` · ${3 - st.favs.length} more to go` : ""}</p>`);
+      <button class="solid" id="suBuild" type="button" ${st.favs.length >= 5 ? "" : "disabled"}>Build my profile</button>
+      <p class="note">${st.favs.length}/5 picked${st.favs.length < 5 ? ` · ${5 - st.favs.length} more to go` : ""}</p>`);
     $("suAdd").onclick = () => { $("suFavFile").value = ""; $("suFavFile").click(); };
     $("suFavFile").onchange = async () => {
-      const files = [...$("suFavFile").files].slice(0, 10 - st.favs.length);
+      const files = [...$("suFavFile").files].slice(0, 5 - st.favs.length);
       for (const f of files) { try { const im = await loadImg(f), px = pixels(im, 900), t = pixels(im, 200); st.favs.push({ px, thumb: t.canvas.toDataURL("image/jpeg", .8) }); } catch {} }
       stepFavs();
     };
