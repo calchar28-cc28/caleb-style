@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#1F4E8C">
 <script src="themes.js?v=1"></script>
-<script src="looks.js?v=10"></script>
+<script src="looks.js?v=12"></script>
 <script src="prior.js?v=1"></script>
 <script src="supabase.js?v=1"></script>
 <script src="cloud.js?v=1"></script>
@@ -268,6 +268,7 @@ details.more[open]{display:grid;gap:10px}
 .pk .t{font-weight:500;overflow-wrap:anywhere;line-height:1.25}
 .pk .t a{color:var(--plum);text-decoration-color:rgba(31,42,68,.3)}
 .pk .s{font-size:14px;color:var(--muted);margin-top:2px}
+.pk .s span{white-space:nowrap}
 .pk .p{font-family:var(--serif);font-size:30px;line-height:1;text-align:right;color:var(--plum)}
 .pk .x{background:transparent;color:var(--muted);min-height:32px;padding:0 4px;font-size:14px;font-weight:400}
 #backup{margin-top:18px;display:flex;flex-wrap:wrap;gap:10px}
@@ -691,7 +692,7 @@ function render() {
     const link = /^https:\/\//.test(g.link) ? `<a href="${esc(g.link)}" target="_blank" rel="noopener">${esc(g.name)}</a>` : esc(g.name);
     const extra = g.ps.length > 1 ? `${g.ps.length} photos (${g.ps[g.ps.length - 1].s.toFixed(1)} to ${g.ps[0].s.toFixed(1)}) · ` : "";
     return `<div class="pk${i < nTop ? " top" : ""}" data-g="${esc(g.id)}"><img src="${thumbSrc(g.thumb)}" alt=""${g.hd ? ` data-hd="${esc(g.hdId)}"` : ""}>
-      <div><div class="t">#${i + 1} · ${link}</div><div class="s">${esc(g.store)}${g.store ? " · " : ""}${extra}face ${Math.round(g.f)} · favorites ${Math.round(g.v)}${g.top ? " · top " + esc(g.top) + "%" : ""}</div></div>
+      <div><div class="t">#${i + 1} · ${link}</div><div class="s">${[g.store ? esc(g.store) : "", extra ? esc(extra.replace(/ · $/, "")) : "", "face " + Math.round(g.f), "favorites " + Math.round(g.v), g.top ? "top " + esc(g.top) + "%" : ""].filter(Boolean).map((x) => `<span>${x}</span>`).join(" · ")}</div></div>
       <div><div class="p">${g.s.toFixed(1)}%</div>${g.ps.length === 1 ? `<button class="x" type="button" data-id="${esc(g.id)}">Remove</button>` : ""}</div></div>`;
   };
   $("list").innerHTML = (nTop ? `<h3 class="sec">Top <em>picks</em></h3>` : "")

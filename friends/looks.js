@@ -42,16 +42,16 @@
       ["#why h3,.sheet h3", 22], ["#picks h2", 32], [".sec", 23], [".sec.rest", 19], [".pk.top .p", 30], [".pk .p", 26],
       [".sheet.compact .hd .p", 34], [".sheet.compact h3", 19], [".sheet .hd .p", 38], [".cr .cr-kind", 28]],
     romantic: [["#top h1", 54], ["#setup h1", 50], ["#setup h2", 40], ["#setup h3", 24], ["#pickBig", 28], ["#big", 78], ["#verdict", 36],
-      ["#why h3,.sheet h3", 25], ["#picks h2", 40], [".sec", 26], [".sec.rest", 21], [".pk.top .p", 28], [".pk .p", 25],
-      [".sheet.compact .hd .p", 36], [".sheet.compact h3", 21], [".sheet .hd .p", 40], [".cr .cr-kind", 31]],
+      ["#why h3,.sheet h3", 25], ["#picks h2", 40], [".sec", 26], [".sec.rest", 21], [".pk.top .p", 34], [".pk .p", 30],
+      [".sheet.compact .hd .p", 36], [".sheet.compact h3", 21], [".sheet .hd .p", 40], [".cr .cr-kind", 31, [".pk .t", 14.5], [".pk .s", 12]]],
     editorial: [["#top h1", 50], ["#setup h1", 48], ["#setup h2", 38], ["#setup h3", 22], ["#pickBig", 28], ["#pickBig small", 14.5], ["#big", 72], ["#verdict", 34],
-      ["#why h3,.sheet h3", 23], ["#picks h2", 38], [".sec", 24], [".sec.rest", 20], [".pk.top .p", 28], [".pk .p", 25],
+      ["#why h3,.sheet h3", 23], ["#picks h2", 38], [".sec", 24], [".sec.rest", 20], [".pk.top .p", 31], [".pk .p", 28],
       [".sheet.compact .hd .p", 34], [".sheet.compact h3", 20], [".sheet .hd .p", 38], [".cr .cr-kind", 30],
-      ["button", 13.5], [".btns button", 12.5], [".chip", 12], [".lab,.cr .lab,#setup .kick", 11.5], ["#myColors", 12.5], [".pk .x", 11.5], [".sel select", 12.5], ["#backup button,#sSave,#sRestore", 11.5], ["#pasteLink,#adjustBtn", 11.5]],
+      ["button", 13.5], [".btns button", 12.5], [".chip", 12], [".lab,.cr .lab,#setup .kick", 11.5], ["#myColors", 12.5], [".pk .x", 11.5], [".sel select", 12.5], ["#backup button,#sSave,#sRestore", 11.5], ["#pasteLink,#adjustBtn", 11.5, [".pk .t", 14.5], [".pk .s", 12]]],
     film: [["#top h1", 44], ["#setup h1", 42], ["#setup h2", 34], ["#setup h3", 21], ["#pickBig", 24], ["#big", 62], ["#verdict", 24],
-      ["#why h3,.sheet h3", 22], ["#picks h2", 34], [".sec", 23], [".sec.rest", 19], [".pk.top .p", 26], [".pk .p", 23],
+      ["#why h3,.sheet h3", 22], ["#picks h2", 34], [".sec", 23], [".sec.rest", 19], [".pk.top .p", 31], [".pk .p", 28],
       [".sheet.compact .hd .p", 32], [".sheet.compact h3", 18.5], [".sheet .hd .p", 36], [".cr .cr-kind", 28],
-      ["#topline,#pickMeta", 12.5], ["#status", 12], [".lab,.cr .lab,#setup .kick", 11]],
+      ["#topline,#pickMeta", 12.5], ["#status", 12], [".lab,.cr .lab,#setup .kick", 11, [".pk .t", 14.5], [".pk .s", 12]]],
   };
   const TEXT_SCALE = { editorial: 1.06 };
   const SIZES = Object.keys(HEADS).map(k => TEXT.map(([sel, px]) => [sel, Math.round(px * (TEXT_SCALE[k] || 1) * 2) / 2]).concat(HEADS[k])
@@ -117,11 +117,7 @@
 @@ .lab,@@ #setup .kick,@@ #topline,@@ #pickMeta,@@ #status{font-family:var(--mono)}
 @@ .lab,@@ #setup .kick{letter-spacing:.06em;font-weight:700}
 @@ .cr-dot span{border-radius:2px}
-@@ .pk{grid-template-columns:64px minmax(0,1fr) auto;grid-template-areas:"img t pd" "img s s";column-gap:12px;row-gap:3px;padding:10px 14px 10px 10px}
-@@ .pk img{grid-area:img;width:64px;height:64px;align-self:center}
-@@ .pk>div:first-of-type{display:contents}
-@@ .pk .t{grid-area:t;align-self:end}@@ .pk .s{grid-area:s;align-self:start;margin-top:0}
-@@ .pk>div:last-of-type{grid-area:pd;align-self:end;text-align:right}`),
+@@ .pk{padding:10px 14px 10px 10px}`),
     S("editorial", `
 @@{--serif:"Playfair Display",Georgia,serif;--sans:Jost,system-ui,sans-serif;--hand:Caveat,cursive}
 @@ body{font-weight:400;line-height:1.5}
@@ -147,11 +143,7 @@
 @@ .sheet h3,@@ #why h3{font-style:italic}
 @@ #stage{border-radius:0;background:#fff;padding:12px 12px 38px;box-shadow:0 12px 28px rgba(18,26,44,.22)}
 @@ #stage img,@@ #box,@@ #pickBig{border-radius:0}
-@@ .pk{border-radius:2px;grid-template-columns:64px minmax(0,1fr) auto;grid-template-areas:"img t pd" "img s s";column-gap:12px;row-gap:3px;padding:10px 14px 10px 10px}
-@@ .pk img{grid-area:img;width:64px;height:64px;align-self:center}
-@@ .pk>div:first-of-type{display:contents}
-@@ .pk .t{grid-area:t;align-self:end}@@ .pk .s{grid-area:s;align-self:start;margin-top:0}
-@@ .pk>div:last-of-type{grid-area:pd;align-self:end;text-align:right}@@ .pk img{border-radius:0;box-shadow:0 0 0 4px #fff,0 0 0 4px #fff,0 6px 14px rgba(18,26,44,.18)}
+@@ .pk{border-radius:2px;padding:10px 14px 10px 10px}@@ .pk img{border-radius:0;box-shadow:0 0 0 4px #fff,0 0 0 4px #fff,0 6px 14px rgba(18,26,44,.18)}
 @@ .tapbox,@@ #rank,@@ .ph,@@ .cr-tile,@@ .sheet .hd img,@@ .ph img,@@ .phs img,@@ .favs img{border-radius:0}
 @@ #scoreBar{height:4px}@@ #scoreBar,@@ #scoreBar b,@@ .bar i,@@ .bar i b{border-radius:0}@@ .bar i{height:3px}
 @@ #setup input,@@ #save input,@@ .sheet input,@@ #restoreBox textarea{border-radius:0;box-shadow:inset 0 -1px 0 var(--plum);background:transparent}
@@ -187,11 +179,8 @@
 @@ #stage:has(#photo:not([hidden])){border-radius:32px}
 @@ #stage img{border-radius:26px}
 @@ #pickBig{border-radius:180px 180px 22px 22px}
-@@ .pk{border-radius:44px;padding:10px 20px 10px 10px;grid-template-columns:64px minmax(0,1fr) auto;grid-template-areas:"img t pd" "img s s";column-gap:12px;row-gap:3px}
-@@ .pk img{border-radius:50%;grid-area:img;width:64px;height:64px;align-self:center}
-@@ .pk>div:first-of-type{display:contents}
-@@ .pk .t{grid-area:t;align-self:end}@@ .pk .s{grid-area:s;align-self:start;margin-top:0}
-@@ .pk>div:last-of-type{grid-area:pd;align-self:end;text-align:right}
+@@ .pk{border-radius:44px;padding:10px 20px 10px 10px}@@ .pk .p{font-weight:400}
+@@ .pk img{border-radius:50%}
 @@ .sheet .hd img,@@ .hd img{border-radius:50%}
 @@ #rank{border-radius:999px;padding:10px 20px;text-align:center}
 @@ .ph{border-radius:999px;padding:6px 16px 6px 6px}@@ .ph img{border-radius:50%}
@@ -250,6 +239,10 @@
   ].join("\n") + `
 /* the Adjust box link sits under the status line, centered where the status is */
 :root[data-look=romantic] #adjustBtn{justify-self:center}
+/* pick rows in the wider typefaces: a slightly smaller photo so the name and details get Classic's room */
+:root[data-look=romantic] .pk,:root[data-look=editorial] .pk,:root[data-look=film] .pk{grid-template-columns:58px minmax(0,1fr) auto;gap:10px}
+:root[data-look=romantic] .pk img,:root[data-look=editorial] .pk img,:root[data-look=film] .pk img{width:58px;height:58px}
+:root[data-look=romantic] .pk{padding-right:18px}
 /* every look: the sync line wraps inside its card when its message is long */
 :root[data-look] #sync{white-space:normal;max-width:100%;text-align:left}
 /* every look: two buttons side by side always fit on one line each */
