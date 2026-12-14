@@ -72,16 +72,29 @@
     try { history.replaceState(null, "", location.pathname + location.search + "#n=" + encodeURIComponent(n)); } catch {}
     FT.apply(window.THEME_KEY || "deep-warm", n); setIcon(n);
   };
-  // the home-screen icon: their initial and an italic s, like Caleb's "Cs"
+  // the home-screen icon: their initial and an italic s, like Caleb's "Cs", on the color they pick (iPhone keeps the icon from the moment it's added)
+  const ICONS = [
+    { k: "navy", n: "Navy", c: ["#2B5C99", "#1F4E8C", "#1F2A44"] },
+    { k: "forest", n: "Forest", c: ["#3F6E4E", "#2F4A35", "#1C2F22"] },
+    { k: "espresso", n: "Espresso", c: ["#6B4B39", "#4E3527", "#2B1F18"] },
+    { k: "plum", n: "Plum", c: ["#77496E", "#5A3550", "#321D2E"] },
+    { k: "rust", n: "Rust", c: ["#B8693C", "#A0522D", "#5C2E1A"] },
+    { k: "teal", n: "Teal", c: ["#2E777C", "#1F5E63", "#143B40"] },
+  ];
+  const iconKey = () => { let k = "navy"; try { k = localStorage.getItem("friendstyle.icon") || "navy"; } catch {} return ICONS.some((o) => o.k === k) ? k : "navy"; };
+  async function drawIcon(size, n, key) {
+    try { await document.fonts.load('120px "Instrument Serif"'); await document.fonts.load('italic 120px "Instrument Serif"'); } catch {}
+    const o = ICONS.find((v) => v.k === key) || ICONS[0], c = document.createElement("canvas"); c.width = c.height = 180; const x = c.getContext("2d");
+    const g = x.createLinearGradient(0, 0, 0, 180); g.addColorStop(0, o.c[0]); g.addColorStop(.55, o.c[1]); g.addColorStop(1, o.c[2]); x.fillStyle = g; x.fillRect(0, 0, 180, 180);
+    // matched pixel for pixel to Caleb's original icon: 98px letters on a 127 baseline, tight spacing, and a soft cream glow
+    x.fillStyle = "#F3EEE3"; x.textBaseline = "alphabetic"; x.shadowColor = "rgba(243,238,227,.35)"; x.shadowBlur = 8; const L = FT.initials(n);
+    x.font = '98px "Instrument Serif"'; const w1 = x.measureText(L).width; x.font = 'italic 98px "Instrument Serif"'; const w2 = x.measureText("s").width;
+    const x0 = (180 - (w1 + w2 - 1)) / 2; x.font = '98px "Instrument Serif"'; x.fillText(L, x0, 127); x.font = 'italic 98px "Instrument Serif"'; x.fillText("s", x0 + w1 - 1, 127);
+    return c;
+  }
   async function setIcon(n) {
     try {
-      await document.fonts.load('120px "Instrument Serif"'); await document.fonts.load('italic 120px "Instrument Serif"');
-      const c = document.createElement("canvas"); c.width = c.height = 180; const x = c.getContext("2d");
-      const g = x.createLinearGradient(0, 0, 0, 180); g.addColorStop(0, "#2B5C99"); g.addColorStop(.55, "#1F4E8C"); g.addColorStop(1, "#1F2A44"); x.fillStyle = g; x.fillRect(0, 0, 180, 180);
-      // matched pixel for pixel to Caleb's original icon: 98px letters on a 127 baseline, tight spacing, and a soft cream glow
-      x.fillStyle = "#F3EEE3"; x.textBaseline = "alphabetic"; x.shadowColor = "rgba(243,238,227,.35)"; x.shadowBlur = 8; const L = FT.initials(n);
-      x.font = '98px "Instrument Serif"'; const w1 = x.measureText(L).width; x.font = 'italic 98px "Instrument Serif"'; const w2 = x.measureText("s").width;
-      const x0 = (180 - (w1 + w2 - 1)) / 2; x.font = '98px "Instrument Serif"'; x.fillText(L, x0, 127); x.font = 'italic 98px "Instrument Serif"'; x.fillText("s", x0 + w1 - 1, 127);
+      const c = await drawIcon(180, n, iconKey());
       let link = document.querySelector('link[rel="apple-touch-icon"]'); if (!link) { link = document.createElement("link"); link.rel = "apple-touch-icon"; document.head.appendChild(link); }
       link.href = c.toDataURL("image/png");
     } catch {}
@@ -93,8 +106,14 @@
       <p class="lead">Welcome! This app scores clothing, shoes and accessories for how well they fit <em>you</em>: your face shape, your color palette and the things you love. Setup takes about 2 minutes. Let's see what looks best on you!</p>
       <label for="suName">First, what's your name?</label>
       <input id="suName" autocomplete="given-name" placeholder="Your first name" maxlength="30" value="${esc(st.name)}" enterkeyhint="go">
+      <label>Pick a color for your app icon</label>
+      <div class="icp"><img id="suIcon" alt="Your app icon"><div class="icp-sw" role="radiogroup" aria-label="Icon color">${ICONS.map((o) => `<button type="button" role="radio" data-ic="${o.k}" aria-label="${o.n}" aria-checked="${o.k === iconKey()}" style="background:linear-gradient(${o.c[0]},${o.c[2]})"></button>`).join("")}</div></div>
       <p class="err" id="suErr"></p>
       <button class="solid" id="suGo" type="button">Continue</button>`);
+    const preview = async () => { const c = await drawIcon(180, $("suName").value.trim(), iconKey()); if ($("suIcon")) $("suIcon").src = c.toDataURL("image/png"); };
+    root.querySelector(".icp-sw").onclick = (e) => { const b = e.target.closest("[data-ic]"); if (!b) return; try { localStorage.setItem("friendstyle.icon", b.dataset.ic); } catch {}
+      root.querySelectorAll("[data-ic]").forEach((x) => x.setAttribute("aria-checked", String(x === b))); preview(); };
+    $("suName").addEventListener("input", preview); preview();
     const go = () => { const n = $("suName").value.trim(); if (!n) { $("suErr").textContent = "Type your name first."; return; } saveName(n); (isIOS && !standalone()) ? stepHome() : afterName(); };
     $("suGo").onclick = go; $("suName").addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
   }
@@ -102,9 +121,10 @@
     view(`<h1>${esc(st.name)} <em>Style</em></h1>
       <p class="lead">Add it to your home screen so it works like an app, then finish setting up from there.</p>
       <ol class="steps"><li>Tap the <b>Share</b> button at the bottom of Safari (the square with an arrow).</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>, then open <b>${esc(st.name)} Style</b> from your home screen.</li></ol>
-      <p class="note">It'll show up as "${esc(st.name)} Style" with its own icon.</p>
+      <div class="icp"><img id="suIcon2" alt="Your app icon"><p class="note" style="margin:0">It'll show up as "${esc(st.name)} Style" with this icon.</p></div>
       <button class="link" id="suHere" type="button" style="margin-top:56px">Set it up here in Safari instead</button>`);
     $("suHere").onclick = afterName;
+    drawIcon(180, st.name, iconKey()).then((c) => { if ($("suIcon2")) $("suIcon2").src = c.toDataURL("image/png"); });
   }
   // account: so a friend can delete and re-add the app and just sign back in
   async function afterName() { if (window.StyleCloud && window.StyleCloud.ready && !(await window.StyleCloud.signedIn())) stepAccount(); else stepSelfie(); }

@@ -103,8 +103,8 @@ document.getElementById("who").textContent = window.FRIEND.name || "Your";
 document.getElementById("introL").textContent = window.FRIEND_INITIAL || "S";
 </script>
 <script src="palette.js?v=3"></script>
-<script src="colors.js?v=3"></script>
-<script src="setup.js?v=17"></script>
+<script src="colors.js?v=5"></script>
+<script src="setup.js?v=18"></script>
 <script>if (!window.FRIEND.profile) window.FriendSetup.start();</script>
 <script>
 // The welcome screen''')

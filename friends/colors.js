@@ -36,7 +36,12 @@
 #myColors i b:last-child{margin-right:0}
 #myColors::after{content:"›";opacity:.5}
 #colorsSheet form{padding-bottom:calc(env(safe-area-inset-bottom) + 18px);overflow-y:auto}
-#colorsSheet .cr{gap:8px}#colorsSheet .cr-tile{aspect-ratio:1/.56}#colorsSheet .cr-dot span{width:40px;height:40px}#colorsSheet .cr .cr-kind{font-size:30px}
+/* icon color picker on the name screen */
+.icp{display:flex;align-items:center;gap:16px}
+.icp img{width:72px;height:72px;border-radius:17px;flex:none;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.icp-sw{display:flex;flex-wrap:wrap;gap:8px}
+.icp-sw button{width:34px;height:34px;min-height:0;padding:0;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.icp-sw button[aria-checked=true]{box-shadow:0 0 0 3px var(--cream),0 0 0 5px var(--plum)}
 /* setup screens: soft blooms of the palette drift slowly across the background */
 #flow{position:absolute;inset:0;overflow:hidden;pointer-events:none;opacity:0;transition:opacity 1.2s ease}
 body.setting-up #flow{opacity:1}
