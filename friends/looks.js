@@ -41,10 +41,10 @@
     dreamy: [["#top h1", 42], ["#setup h1", 42], ["#setup h2", 34], ["#setup h3", 22], ["#pickBig", 24], ["#big", 76], ["#verdict", 21],
       ["#why h3,.sheet h3", 22], ["#picks h2", 32], [".sec", 23], [".sec.rest", 19], [".pk.top .p", 30], [".pk .p", 26],
       [".sheet.compact .hd .p", 34], [".sheet.compact h3", 19], [".sheet .hd .p", 38], [".cr .cr-kind", 28]],
-    romantic: [["#top h1", 54], ["#setup h1", 50], ["#setup h2", 40], ["#setup h3", 24], ["#pickBig", 28], ["#big", 78], ["#verdict", 36],
+    romantic: [["#top h1", 48], ["#setup h1", 50], ["#setup h2", 40], ["#setup h3", 24], ["#pickBig", 28], ["#big", 78], ["#verdict", 36],
       ["#why h3,.sheet h3", 25], ["#picks h2", 40], [".sec", 26], [".sec.rest", 21], [".pk.top .p", 34], [".pk .p", 30],
       [".sheet.compact .hd .p", 36], [".sheet.compact h3", 21], [".sheet .hd .p", 40], [".cr .cr-kind", 31, [".pk .t", 14.5], [".pk .s", 12]]],
-    editorial: [["#top h1", 50], ["#setup h1", 48], ["#setup h2", 38], ["#setup h3", 22], ["#pickBig", 28], ["#pickBig small", 14.5], ["#big", 72], ["#verdict", 34],
+    editorial: [["#top h1", 46], ["#setup h1", 48], ["#setup h2", 38], ["#setup h3", 22], ["#pickBig", 28], ["#pickBig small", 14.5], ["#big", 72], ["#verdict", 34],
       ["#why h3,.sheet h3", 23], ["#picks h2", 38], [".sec", 24], [".sec.rest", 20], [".pk.top .p", 31], [".pk .p", 28],
       [".sheet.compact .hd .p", 34], [".sheet.compact h3", 20], [".sheet .hd .p", 38], [".cr .cr-kind", 30],
       ["button", 13.5], [".btns button", 12.5], [".chip", 12], [".lab,.cr .lab,#setup .kick", 11.5], ["#myColors,#myLook", 12.5], [".pk .x", 11.5], [".sel select", 12.5], ["#backup button,#sSave,#sRestore", 11.5], ["#pasteLink,#adjustBtn", 11.5, [".pk .t", 14.5], [".pk .s", 12]]],
@@ -122,7 +122,7 @@
 @@{--serif:"Playfair Display",Georgia,serif;--sans:Jost,system-ui,sans-serif;--hand:Caveat,cursive}
 @@ body{font-weight:400;line-height:1.5}
 @@ b,@@ strong,@@ .pk .t,@@ .bar span:last-child{font-weight:500}
-@@ #top{text-align:center;gap:12px}@@ #top p{margin:0 auto}@@ #topPills{justify-self:center}
+@@ #top{text-align:center;gap:12px}@@ #top p{margin:0 auto}@@ #top #myColors{justify-self:center}
 @@ #top h1{font-style:italic;padding-bottom:10px;border-bottom:3px double var(--plum);display:inline-block}
 @@ #picks h2,@@ #setup h1{font-style:italic}
 @@ #verdict{font-family:var(--hand);font-style:normal;font-weight:600;color:var(--dusk);transform:rotate(-4deg);transform-origin:left bottom}
@@ -156,7 +156,7 @@
 @@ b,@@ strong,@@ .pk .t{font-weight:600}
 @@ h1,@@ h2,@@ #big,@@ .pk .p,@@ .sec{font-weight:300}
 @@ h1 em,@@ h2 em,@@ .sec em,@@ #setup h1 em{font-family:var(--script);font-style:normal;font-size:1.08em}
-@@ #top{text-align:center;gap:12px}@@ #top p{margin:0 auto}@@ #topPills{justify-self:center}
+@@ #top{text-align:center;gap:12px}@@ #top p{margin:0 auto}@@ #top #myColors{justify-self:center}
 @@ #top h1::after{content:"";display:block;width:72px;height:10px;margin:10px auto 0;background:${divider} no-repeat center}
 @@ #result .row{flex-direction:column;align-items:center;gap:0}
 @@ #big{line-height:1}
@@ -243,7 +243,6 @@
 :root[data-look=romantic] .pk,:root[data-look=editorial] .pk,:root[data-look=film] .pk{grid-template-columns:58px minmax(0,1fr) auto;gap:10px}
 :root[data-look=romantic] .pk img,:root[data-look=editorial] .pk img,:root[data-look=film] .pk img{width:58px;height:58px}
 :root[data-look=romantic] .pk{padding-right:18px}
-:root[data-look=editorial] #myColors,:root[data-look=editorial] #myLook{letter-spacing:.08em;padding-right:11px}
 /* every look: the sync line wraps inside its card when its message is long */
 :root[data-look] #sync{white-space:normal;max-width:100%;text-align:left}
 /* every look: two buttons side by side always fit on one line each */
@@ -359,11 +358,12 @@ ${SIZES}`;
   apply(FP && FP.look);
   // ---------- My look: a button beside My colors at the top of the app, opening the look tiles ----------
   const pillCss = document.createElement("style");
-  pillCss.textContent = `#topPills{justify-self:start;display:flex;flex-wrap:wrap;gap:8px}
-#topPills #myColors{justify-self:auto}
-#myLook{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 14px 6px 12px;font-weight:500;font-size:16px;color:var(--plum);background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px var(--line)}
-#myLook .aa{font-size:19px;line-height:1;font-weight:400;font-style:normal;text-transform:none;letter-spacing:0}
-#myLook::after{content:"›";opacity:.5}
+  pillCss.textContent = `#top{position:relative}
+#myLook{position:absolute;top:8px;right:2px;width:40px;height:40px;min-height:0;padding:0;display:grid;place-items:center;border-radius:50%;color:var(--plum);background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px var(--line)}
+#myLook .aa{font-size:18px;line-height:1;font-weight:400;font-style:normal;text-transform:none;letter-spacing:0}
+:root[data-look=dreamy] #top::before{right:58px}
+:root[data-look=romantic] #top h1,:root[data-look=editorial] #top h1{padding-left:44px;padding-right:44px;white-space:nowrap}
+:root[data-look=sharp] #top h1{font-size:52px;padding-right:50px}
 #lookSheet form{gap:12px;padding-bottom:calc(env(safe-area-inset-bottom) + 18px)}#lookSheet h3{margin:0}#lookSheet .btns{grid-template-columns:1fr;margin-top:4px}`;
   document.head.appendChild(pillCss);
   function openLookSheet() {
@@ -384,10 +384,9 @@ ${SIZES}`;
   }
   function addLookButton() {
     if (!window.FRIEND || !window.FRIEND.profile || document.getElementById("myLook")) return;
-    const top = document.getElementById("top"), mc = document.getElementById("myColors"); if (!top || !mc) return;
-    const row = document.createElement("div"); row.id = "topPills"; mc.replaceWith(row); row.appendChild(mc);
-    const b = document.createElement("button"); b.type = "button"; b.id = "myLook"; b.innerHTML = `<span class="aa">Aa</span>My look`;
-    b.onclick = openLookSheet; row.appendChild(b); updatePill();
+    const top = document.getElementById("top"); if (!top) return;
+    const b = document.createElement("button"); b.type = "button"; b.id = "myLook"; b.setAttribute("aria-label", "My look"); b.innerHTML = `<span class="aa">Aa</span>`;
+    b.onclick = openLookSheet; top.appendChild(b); updatePill();
   }
   // My colors is added on page load too, so wait a beat and add My look beside it
   const bootPill = () => setTimeout(addLookButton, 0);
