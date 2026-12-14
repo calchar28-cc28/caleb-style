@@ -39,10 +39,10 @@
   ];
   const HEADS = {
     dreamy: [["#top h1", 42], ["#setup h1", 42], ["#setup h2", 34], ["#setup h3", 22], ["#pickBig", 24], ["#big", 76], ["#verdict", 21],
-      ["#why h3,.sheet h3", 22], ["#picks h2", 32], [".sec", 23], [".sec.rest", 19], [".pk.top .p", 26], [".pk .p", 23],
+      ["#why h3,.sheet h3", 22], ["#picks h2", 32], [".sec", 23], [".sec.rest", 19], [".pk.top .p", 30], [".pk .p", 26],
       [".sheet.compact .hd .p", 34], [".sheet.compact h3", 19], [".sheet .hd .p", 38], [".cr .cr-kind", 28]],
     romantic: [["#top h1", 54], ["#setup h1", 50], ["#setup h2", 40], ["#setup h3", 24], ["#pickBig", 28], ["#big", 78], ["#verdict", 36],
-      ["#why h3,.sheet h3", 25], ["#picks h2", 40], [".sec", 26], [".sec.rest", 21], [".pk.top .p", 32], [".pk .p", 28],
+      ["#why h3,.sheet h3", 25], ["#picks h2", 40], [".sec", 26], [".sec.rest", 21], [".pk.top .p", 28], [".pk .p", 25],
       [".sheet.compact .hd .p", 36], [".sheet.compact h3", 21], [".sheet .hd .p", 40], [".cr .cr-kind", 31]],
   };
   const SIZES = Object.keys(HEADS).map(k => TEXT.concat(HEADS[k])
@@ -152,17 +152,30 @@
 @@ button{font-weight:400;letter-spacing:.01em;padding-left:14px;padding-right:14px;white-space:nowrap}
 @@ .solid{background:var(--dusk)}
 @@ .soft,@@ .chip,@@ #sync,@@ #myColors{background:rgba(var(--gc),.14);box-shadow:none}
-@@ .card{border-radius:32px;box-shadow:0 16px 40px rgba(18,26,44,.10)}
-@@ .card::after{border-radius:26px}
+@@ .card{border-radius:44px;padding:22px 20px 20px;box-shadow:0 16px 40px rgba(18,26,44,.10)}
+@@ .card::after{border-radius:37px}
+@@ #status{padding:4px 12px 2px;text-align:center}
+@@ .sheet form{padding-left:22px;padding-right:22px}
 @@ .sheet{border-radius:44px 44px 0 0}
 @@ #stage{border-radius:180px 180px 22px 22px}
-@@ #stage:has(#photo:not([hidden])){border-radius:28px}
+@@ #stage:has(#photo:not([hidden])){border-radius:32px}
+@@ #stage img{border-radius:26px}
 @@ #pickBig{border-radius:180px 180px 22px 22px}
-@@ .pk{border-radius:28px}@@ .pk img{border-radius:50%}
-@@ #rank,@@ .ph{border-radius:20px}
-@@ .cr-tile{border-radius:999px 999px 22px 22px}
+@@ .pk{border-radius:44px;padding:10px 20px 10px 10px;grid-template-columns:64px minmax(0,1fr) auto;grid-template-areas:"img t pd" "img s s";column-gap:12px;row-gap:3px}
+@@ .pk img{border-radius:50%;grid-area:img;width:64px;height:64px;align-self:center}
+@@ .pk>div:first-of-type{display:contents}
+@@ .pk .t{grid-area:t;align-self:end}@@ .pk .s{grid-area:s;align-self:start;margin-top:0}
+@@ .pk>div:last-of-type{grid-area:pd;align-self:end;text-align:right}
+@@ .sheet .hd img,@@ .hd img{border-radius:50%}
+@@ #rank{border-radius:999px;padding:10px 20px;text-align:center}
+@@ .ph{border-radius:999px;padding:6px 16px 6px 6px}@@ .ph img{border-radius:50%}
+@@ .cr-tile{border-radius:999px;align-items:center;justify-content:center;text-align:center;padding:0 22px}
+@@ .cr-tile small{left:0;right:0;top:16px;text-align:center}
 @@ #setup input,@@ #save input,@@ .sheet input,@@ #restoreBox textarea{border-radius:999px}
-@@ #restoreBox textarea{border-radius:22px}
+@@ #setup input,@@ #save input,@@ .sheet input{padding-left:20px;padding-right:20px}
+@@ .sel select{padding-left:20px;background:var(--dusk)}
+@@ .chip[aria-pressed=true]{background:var(--dusk);color:#fff}
+@@ #restoreBox textarea{border-radius:28px;padding:16px 20px}
 @@ #picks h2{margin-bottom:10px}
 @@ h1 em,@@ h2 em{line-height:1}
 @@ .sheet form>h3:not(:first-child),@@ .sheet form>.sec:not(:first-child){margin-top:8px}
@@ -193,30 +206,21 @@
 @@ button{font-weight:500;padding-left:14px;padding-right:14px}
 @@ .solid{font-weight:600;background:linear-gradient(90deg,var(--coral),var(--dusk));color:#fff;box-shadow:0 10px 22px rgba(var(--gc),.35)}
 @@ .soft,@@ .chip,@@ #sync,@@ #myColors{background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.9)}
-@@ .card{border-radius:44px;padding:22px 20px 20px;background:rgba(255,255,255,.5);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 20px 50px rgba(var(--gc),.18),inset 0 0 0 1px rgba(255,255,255,.85)}
+@@ .card{border-radius:34px;padding:20px 18px 18px;background:rgba(255,255,255,.5);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 20px 50px rgba(var(--gc),.18),inset 0 0 0 1px rgba(255,255,255,.85)}
 @@ .card::after{display:none}
-@@ #status{padding:4px 12px 2px;text-align:center}
-@@ .sheet{border-radius:44px 44px 0 0}
-@@ .sheet form{padding-left:22px;padding-right:22px}
-@@ #stage,@@ #pickBig,@@ .tapbox{border-radius:32px}
-@@ #stage img{border-radius:26px}
-@@ .pk{border-radius:44px;padding:10px 20px 10px 10px;background:rgba(255,255,255,.6);grid-template-columns:64px minmax(0,1fr) auto;grid-template-areas:"img t pd" "img s s";column-gap:12px;row-gap:3px}
-@@ .pk img{border-radius:50%;grid-area:img;width:64px;height:64px;align-self:center}
-@@ .pk>div:first-of-type{display:contents}
-@@ .pk .t{grid-area:t;align-self:end}@@ .pk .s{grid-area:s;align-self:start;margin-top:0}
-@@ .pk>div:last-of-type{grid-area:pd;align-self:end;text-align:right}
-@@ .sheet .hd img,@@ .hd img{border-radius:50%}
-@@ #rank{border-radius:999px;padding:10px 20px;text-align:center}
-@@ .ph{border-radius:999px;padding:6px 16px 6px 6px}@@ .ph img{border-radius:50%}
-@@ .cr-tile{border-radius:999px;align-items:center;justify-content:center;text-align:center;padding:0 22px}
-@@ .cr-tile small{left:0;right:0;top:16px;text-align:center}
+@@ #status{padding:2px 8px 4px}
+@@ .sheet{border-radius:36px 36px 0 0}
+@@ #stage,@@ #pickBig,@@ .tapbox{border-radius:24px}
+@@ #stage img{border-radius:18px}
+@@ .pk{border-radius:26px;background:rgba(255,255,255,.6)}@@ .pk img{border-radius:18px}
+@@ #rank,@@ .ph{border-radius:20px}
+@@ .cr-tile{border-radius:24px}
 @@ #scoreBar{height:14px;padding:3px;background:rgba(var(--gc),.14)}
 @@ #scoreBar b{background:linear-gradient(90deg,var(--good),var(--coral),var(--dusk))}
 @@ .bar i{height:10px}
-@@ #setup input,@@ #save input,@@ .sheet input{border-radius:999px;padding-left:20px;padding-right:20px;background:rgba(255,255,255,.7)}
-@@ .sel select{padding-left:20px;background:linear-gradient(90deg,var(--coral),var(--dusk))}
+@@ #setup input,@@ #save input,@@ .sheet input{border-radius:999px;background:rgba(255,255,255,.7)}
 @@ .chip[aria-pressed=true]{background:linear-gradient(90deg,var(--coral),var(--dusk));color:#fff;box-shadow:none}
-@@ #restoreBox textarea{border-radius:28px;padding:16px 20px}`),
+@@ #restoreBox textarea{border-radius:22px}`),
   ].join("\n") + `
 /* every look: two buttons side by side always fit on one line each */
 :root[data-look] .btns button{padding:0 10px;white-space:nowrap;font-size:16px}
