@@ -31,7 +31,7 @@
   css.textContent = `
 #friendsCard{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:18px 18px 18px 22px;cursor:pointer}
 #friendsCard h2{font-size:36px}
-#fcSub{margin:4px 0 0;color:var(--muted);font-size:15px;line-height:1.3}
+#fcSub{margin:4px 0 0;color:var(--muted);font-size:15px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #myFriends{display:flex;align-items:center;gap:8px;width:max-content;max-width:100%;min-height:40px;padding:6px 14px;margin:0;font-weight:500;font-size:16px;color:var(--plum);background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px var(--line);white-space:nowrap}
 #myFriends::after{content:"+";font-size:22px;line-height:1;font-weight:400;margin-top:-2px}
 #myFriends .badge,.fbadge{min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--dusk);color:var(--cream);font-size:13px;line-height:20px;text-align:center;font-weight:700}
@@ -158,14 +158,14 @@
     const n = people.filter((p) => p.direction === "in" && p.status === "pending").length;
     const following = people.filter((p) => p.direction === "out" && p.status === "accepted").length, followers = people.filter((p) => p.direction === "in" && p.status === "accepted").length;
     const sub = $("fcSub");
-    if (sub) sub.textContent = n ? `${n} new follow request${n > 1 ? "s" : ""}` : following || followers ? `${following} following · ${followers} follower${followers === 1 ? "" : "s"}` : "Follow friends and see their picks.";
+    if (sub) sub.textContent = n ? `${n} new follow request${n > 1 ? "s" : ""}` : following || followers ? `${following} following · ${followers} follower${followers === 1 ? "" : "s"}` : "See what friends pick";
     b.innerHTML = `Add friends${n ? `<b class="badge">${n}</b>` : ""}`;
     b.setAttribute("aria-label", n ? `Add friends, ${n} follow request${n > 1 ? "s" : ""}` : "Add friends");
   }
   function addButton() {
     if (!window.FRIEND || !window.FRIEND.profile || $("myFriends") || !$("picks")) return;
     const card = document.createElement("section"); card.className = "card"; card.id = "friendsCard";
-    card.innerHTML = `<div><h2>Friends</h2><p id="fcSub">Follow friends and see their picks.</p></div><button type="button" id="myFriends">Add friends</button>`;
+    card.innerHTML = `<div><h2>Friends</h2><p id="fcSub">See what friends pick</p></div><button type="button" id="myFriends">Add friends</button>`;
     card.onclick = openFriends;   // the whole card opens Friends
     $("picks").before(card); badge();
   }
