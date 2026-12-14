@@ -31,7 +31,7 @@
     ["#setup input", 16], ["#setup .steps,#setup .tips", 15], ["#pickBig small", 14], ["#status", 13.5],
     ["#topline,#rank,.bar", 14], [".why li", 15], [".lab", 12],
     [".chip", 14], [".chip .n", 12.5], ["details.more summary,.sheet details.more summary", 14], ["#save input,.sheet input", 15.5],
-    ["#hint,#saved,#pasteLink", 13.5], ["#pickMeta", 14], ["#sync", 13.5], [".sheet .note", 13.5],
+    ["#hint,#saved,#pasteLink,#adjustBtn", 13.5], ["#pickMeta", 14], ["#sync", 13.5], [".sheet .note", 13.5],
     [".pk .s,.pk .x", 12.5], [".sel select", 14], [".sheet.compact .why li", 14.5], [".phs figure", 12], [".phs button,.ph button", 13.5],
     [".sheet .hd .s", 13.5], [".sheet label", 12.5], [".viewer span", 13.5], ["#restoreBox textarea", 14.5],
     [".cr-tile", 16], [".cr-tile small", 12], [".cr-dot", 13.5], [".cr .lab", 12], [".cr .note", 13.5],
@@ -47,7 +47,7 @@
     editorial: [["#top h1", 50], ["#setup h1", 48], ["#setup h2", 38], ["#setup h3", 22], ["#pickBig", 28], ["#pickBig small", 14.5], ["#big", 72], ["#verdict", 34],
       ["#why h3,.sheet h3", 23], ["#picks h2", 38], [".sec", 24], [".sec.rest", 20], [".pk.top .p", 28], [".pk .p", 25],
       [".sheet.compact .hd .p", 34], [".sheet.compact h3", 20], [".sheet .hd .p", 38], [".cr .cr-kind", 30],
-      ["button", 13.5], [".btns button", 12.5], [".chip", 12], [".lab,.cr .lab,#setup .kick", 11.5], ["#myColors", 12.5], [".pk .x", 11.5], [".sel select", 12.5], ["#backup button,#sSave,#sRestore", 11.5], ["#pasteLink", 11.5]],
+      ["button", 13.5], [".btns button", 12.5], [".chip", 12], [".lab,.cr .lab,#setup .kick", 11.5], ["#myColors", 12.5], [".pk .x", 11.5], [".sel select", 12.5], ["#backup button,#sSave,#sRestore", 11.5], ["#pasteLink,#adjustBtn", 11.5]],
     film: [["#top h1", 44], ["#setup h1", 42], ["#setup h2", 34], ["#setup h3", 21], ["#pickBig", 24], ["#big", 62], ["#verdict", 24],
       ["#why h3,.sheet h3", 22], ["#picks h2", 34], [".sec", 23], [".sec.rest", 19], [".pk.top .p", 26], [".pk .p", 23],
       [".sheet.compact .hd .p", 32], [".sheet.compact h3", 18.5], [".sheet .hd .p", 36], [".cr .cr-kind", 28],
@@ -248,6 +248,8 @@
 @@ .chip[aria-pressed=true]{background:linear-gradient(90deg,var(--coral),var(--dusk));color:#fff;box-shadow:none}
 @@ #restoreBox textarea{border-radius:22px}`),
   ].join("\n") + `
+/* the Adjust box link sits under the status line, centered where the status is */
+:root[data-look=romantic] #adjustBtn{justify-self:center}
 /* every look: the sync line wraps inside its card when its message is long */
 :root[data-look] #sync{white-space:normal;max-width:100%;text-align:left}
 /* every look: two buttons side by side always fit on one line each */
