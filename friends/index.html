@@ -115,6 +115,7 @@ body.setting-up main{display:none}
 #scoreBtn{flex:1 1 100%}
 #tools .soft{flex:1 1 0}
 #status{font-size:15px;color:var(--muted);min-height:20px;padding:0 10px 6px}
+#status:empty{display:none}   /* only shows while loading, scoring or when something needs saying */
 #box.locked{pointer-events:none}#box.locked .h{display:none}
 #adjustBtn{display:block;justify-self:start;background:none;color:var(--muted);min-height:32px;font-size:15px;font-weight:400;padding:0 10px;margin:-6px 0 2px;text-decoration:underline;text-underline-offset:3px}
 </style>
@@ -350,7 +351,7 @@ try {
   worker = new Worker("worker.js?v=4");
   worker.onmessage = (e) => {
     const m = e.data;
-    if (m.kind === "ready") { worker.postMessage({ kind: "profile", profile: window.FRIEND.profile }); ready = true; $("scoreBtn").disabled = !photoLoaded; if (photoLoaded) autoCrop(); else say("Ready. Pick a photo to start."); }
+    if (m.kind === "ready") { worker.postMessage({ kind: "profile", profile: window.FRIEND.profile }); ready = true; $("scoreBtn").disabled = !photoLoaded; if (photoLoaded) autoCrop(); else say(""); }
     if (m.kind === "fail") say("The scorer couldn't start: " + m.error);
     if ((m.kind === "result" || m.kind === "found") && waiting.has(m.id)) { waiting.get(m.id)(m); waiting.delete(m.id); }
   };
