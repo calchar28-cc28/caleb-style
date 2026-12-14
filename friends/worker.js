@@ -17,6 +17,55 @@ function patches(cv, rgba, w, h, pts) {
   }
   lab.delete(); return out;
 }
+// Whole-area coloring from the face points: skin from both cheeks and the forehead, hair from the hairline up, eyes from the whole iris.
+// Shine and shadow are trimmed off, and the middle of what's left is kept (medians), so one bad spot can't move the read.
+function regions(cv, rgba, w, h, P) {
+  const im = S().loadBGR(cv, rgba, w, h, Math.max(w, h));
+  const lab = new cv.Mat(); cv.cvtColor(im, lab, cv.COLOR_BGR2Lab); im.delete();
+  const d = lab.data, W = lab.cols, H = lab.rows; lab.delete();
+  const px = (x, y) => { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= W || y >= H) return null; const i = (y * W + x) * 3; return [d[i], d[i + 1], d[i + 2]]; };
+  const dist = (a, b) => Math.hypot((a[0] - b[0]) * 100 / 255, a[1] - b[1], a[2] - b[2]);   // CIE-scaled color difference
+  const median = (arr) => { const s = arr.slice().sort((a, b) => a - b), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : 0; };
+  const mid3 = (list) => [0, 1, 2].map((k) => median(list.map((v) => v[k])));
+  const trim = (list, lo, hi) => { const s = list.slice().sort((a, b) => a[0] - b[0]), n = s.length; return n < 10 ? s : s.slice(Math.floor(n * lo), Math.ceil(n * hi)); };
+  const box = (x0, x1, y0, y1, step) => { const out = []; for (let y = Math.max(0, y0); y < Math.min(H, y1); y += step) for (let x = Math.max(0, x0); x < Math.min(W, x1); x += step) { const v = px(x, y); if (v) out.push(v); } return out; };
+  const inPoly = (x, y, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+  const L = (a, b) => Math.hypot(P[a][0] - P[b][0], P[a][1] - P[b][1]);
+  const nose = Math.max(8, L(27, 33)), step = Math.max(1, Math.round(nose / 40));
+  // skin: both cheeks (between the jaw edge and the nose, below the eyes), then the forehead where it matches the cheeks
+  const lc = box(P[1][0] + 0.2 * (P[31][0] - P[1][0]), P[31][0] - 0.15 * (P[31][0] - P[1][0]), Math.max(P[40][1], P[41][1]) + 0.2 * nose, P[33][1], step);
+  const rc = box(P[35][0] + 0.15 * (P[15][0] - P[35][0]), P[15][0] - 0.2 * (P[15][0] - P[35][0]), Math.max(P[46][1], P[47][1]) + 0.2 * nose, P[33][1], step);
+  // fallback for any area that comes up empty (an odd crop or a misplaced face point): a small patch at the usual spot
+  const spot = (x, y, r) => { const v = box(x - r, x + r, y - r, y + r, 1); return v.length ? mid3(v) : null; };
+  const mp = (a, b) => [(P[a][0] + P[b][0]) / 2, (P[a][1] + P[b][1]) / 2], rr = Math.max(2, Math.round(L(1, 15) / 300 * 16));
+  const cheeks = trim(lc.concat(rc), 0.15, 0.85), cheekMid = cheeks.length >= 20 ? mid3(cheeks) : (spot(...mp(2, 31), rr) || [160, 140, 145]);
+  const browY = Math.min(P[19][1], P[24][1]);
+  const fh = box(P[19][0], P[24][0], browY - 0.6 * nose, browY - 0.15 * nose, step).filter((v) => dist(v, cheekMid) < 22);
+  const skinPx = trim(cheeks.concat(trim(fh, 0.15, 0.85)), 0.1, 0.9), skin = skinPx.length >= 20 ? mid3(skinPx) : cheekMid;
+  // hair: walk up from the forehead in each column; the first steady run that isn't skin is the hairline, and what follows is hair
+  const hairPx = [];
+  for (let x = P[18][0]; x <= P[25][0]; x += step) {
+    let run = 0, start = -1;
+    for (let y = browY - 0.3 * nose; y > browY - 2.6 * nose && y > 0; y -= step) {
+      const v = px(x, y); if (!v) break;
+      if (dist(v, skin) > 18) { if (++run >= 3) { start = y + 2 * step; break; } } else run = 0;
+    }
+    if (start < 0) continue;
+    for (let y = start; y > start - 0.5 * nose && y > 0; y -= step) { const v = px(x, y); if (v && dist(v, skin) > 12) hairPx.push(v); }
+  }
+  const band = box(P[19][0], P[24][0], browY - 2.0 * nose, browY - 1.2 * nose, step);
+  const hair = hairPx.length >= 20 ? mid3(trim(hairPx, 0.2, 0.8)) : band.length >= 20 ? mid3(band) : (spot(mp(19, 24)[0], browY - 1.1 * nose, rr) || skin);
+  // eyes: everything inside each eye outline (pulled in a little from the lashes), minus the white of the eye, glints and the pupil
+  const eyePx = [];
+  for (const idx of [[36, 37, 38, 39, 40, 41], [42, 43, 44, 45, 46, 47]]) {
+    const pts = idx.map((i) => P[i]), cx = pts.reduce((a, p) => a + p[0], 0) / 6, cy = pts.reduce((a, p) => a + p[1], 0) / 6;
+    const poly = pts.map(([x, y]) => [cx + (x - cx) * 0.85, cy + (y - cy) * 0.75]);
+    const xs = poly.map((p) => p[0]), ys = poly.map((p) => p[1]);
+    for (let y = Math.floor(Math.min(...ys)); y <= Math.ceil(Math.max(...ys)); y++) for (let x = Math.floor(Math.min(...xs)); x <= Math.ceil(Math.max(...xs)); x++) if (inPoly(x, y, poly)) { const v = px(x, y); if (v) eyePx.push(v); }
+  }
+  const eye = eyePx.length >= 8 ? mid3(trim(eyePx, 0.15, 0.6)) : (spot(...mp(37, 40), Math.max(2, Math.round(rr / 3))) || skin);
+  return { skin, hair, eye, n: { skin: skinPx.length, hair: hairPx.length, eye: eyePx.length } };
+}
 onmessage = async (e) => {
   const m = e.data; await cvReady;
   try {
@@ -26,6 +75,7 @@ onmessage = async (e) => {
       const im = S().loadBGR(cv, new Uint8ClampedArray(m.buf), m.w, m.h); const f = S().features(cv, im, null); im.delete();
       postMessage({ kind: "result", id: m.id, f }); return;
     }
+    if (m.kind === "regions") { postMessage({ kind: "result", id: m.id, regions: regions(cv, new Uint8ClampedArray(m.buf), m.w, m.h, m.pts) }); return; }
     if (m.kind === "patches") { postMessage({ kind: "result", id: m.id, colors: patches(cv, new Uint8ClampedArray(m.buf), m.w, m.h, m.pts) }); return; }
     if (!PROFILE) throw new Error("set up your profile first");
     const r = S().score(cv, new Uint8ClampedArray(m.buf), m.w, m.h, PROFILE);

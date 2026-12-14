@@ -36,6 +36,7 @@
 #myColors i b:last-child{margin-right:0}
 #myColors::after{content:"›";opacity:.5}
 #colorsSheet form{padding-bottom:calc(env(safe-area-inset-bottom) + 18px);overflow-y:auto}
+#colorsSheet .cr{gap:8px}#colorsSheet .cr-tile{aspect-ratio:1/.56}#colorsSheet .cr-dot span{width:40px;height:40px}#colorsSheet .cr .cr-kind{font-size:30px}
 #cardView{position:fixed;inset:0;z-index:100;display:grid;place-items:center;gap:12px;align-content:center;background:rgba(16,22,36,.94);padding:calc(env(safe-area-inset-top) + 20px) 24px calc(env(safe-area-inset-bottom) + 20px)}
 #cardView img{max-width:100%;max-height:78vh;border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.4);-webkit-touch-callout:default}
 #cardView p{margin:0;color:#fff;font-size:16px;text-align:center;opacity:.9}
@@ -151,7 +152,7 @@
     if (!d) { d = document.createElement("dialog"); d.className = "sheet"; d.id = "colorsSheet"; d.innerHTML = `<form method="dialog"></form>`; document.body.appendChild(d);
       d.addEventListener("click", (e) => { if (e.target === d) d.close(); }); }
     const f = d.querySelector("form");
-    f.innerHTML = `<h3 tabindex="-1" autofocus style="outline:none">${esc(name() || "My")} <em>Style</em> colors</h3>${panel(window.THEME, { animate: true })}
+    f.innerHTML = `<div tabindex="-1" autofocus style="outline:none"></div>${panel(window.THEME, { animate: true })}
       <div class="btns"><button type="button" class="solid" id="csShare">Share my colors</button><button type="button" class="soft" id="csClose">Close</button></div>`;
     f.querySelector("#csShare").onclick = (e) => share(e.target);
     f.querySelector("#csClose").onclick = () => d.close();
