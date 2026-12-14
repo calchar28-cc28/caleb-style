@@ -44,8 +44,13 @@
     romantic: [["#top h1", 54], ["#setup h1", 50], ["#setup h2", 40], ["#setup h3", 24], ["#pickBig", 28], ["#big", 78], ["#verdict", 36],
       ["#why h3,.sheet h3", 25], ["#picks h2", 40], [".sec", 26], [".sec.rest", 21], [".pk.top .p", 28], [".pk .p", 25],
       [".sheet.compact .hd .p", 36], [".sheet.compact h3", 21], [".sheet .hd .p", 40], [".cr .cr-kind", 31]],
+    editorial: [["#top h1", 50], ["#setup h1", 48], ["#setup h2", 38], ["#setup h3", 22], ["#pickBig", 28], ["#pickBig small", 14.5], ["#big", 72], ["#verdict", 34],
+      ["#why h3,.sheet h3", 23], ["#picks h2", 38], [".sec", 24], [".sec.rest", 20], [".pk.top .p", 28], [".pk .p", 25],
+      [".sheet.compact .hd .p", 34], [".sheet.compact h3", 20], [".sheet .hd .p", 38], [".cr .cr-kind", 30],
+      ["button", 13.5], [".btns button", 12.5], [".chip", 12], [".lab,.cr .lab,#setup .kick", 11.5], ["#myColors", 12.5], [".pk .x", 11.5], [".sel select", 12.5]],
   };
-  const SIZES = Object.keys(HEADS).map(k => TEXT.concat(HEADS[k])
+  const TEXT_SCALE = { editorial: 1.06 };
+  const SIZES = Object.keys(HEADS).map(k => TEXT.map(([sel, px]) => [sel, Math.round(px * (TEXT_SCALE[k] || 1) * 2) / 2]).concat(HEADS[k])
     .map(([sel, px]) => sel.split(",").map(x => `:root[data-look=${k}] ` + x.trim()).join(",") + `{font-size:${px}px}`).join("\n")).join("\n");
 
   // Each look restyles every screen: fonts, corners, borders, shadows, case and a few signature touches.
@@ -108,25 +113,34 @@
 @@ .cr-dot span{border-radius:2px}`),
     S("editorial", `
 @@{--serif:"Playfair Display",Georgia,serif;--sans:Jost,system-ui,sans-serif;--hand:Caveat,cursive}
-@@ body{font-size:17px;font-weight:300}
+@@ body{font-weight:400;line-height:1.5}
 @@ b,@@ strong,@@ .pk .t,@@ .bar span:last-child{font-weight:500}
-@@ #top{text-align:center}@@ #top p{margin:0 auto}
-@@ #top h1{font-style:italic;font-size:50px;padding-bottom:10px;border-bottom:3px double var(--plum);display:inline-block}
+@@ #top{text-align:center;gap:12px}@@ #top p{margin:0 auto}@@ #top #myColors{justify-self:center}
+@@ #top h1{font-style:italic;padding-bottom:10px;border-bottom:3px double var(--plum);display:inline-block}
 @@ #picks h2,@@ #setup h1{font-style:italic}
-@@ #verdict{font-family:var(--hand);font-style:normal;font-weight:600;font-size:36px;color:var(--dusk);transform:rotate(-4deg);transform-origin:left bottom}
+@@ #verdict{font-family:var(--hand);font-style:normal;font-weight:600;color:var(--dusk);transform:rotate(-4deg);transform-origin:left bottom}
 @@ #big{font-style:italic}
 @@ .why.bad li{font-family:var(--hand);font-size:21px;font-weight:500;color:var(--bad)}
-@@ .lab,@@ #setup .kick{letter-spacing:.2em;font-weight:500;font-size:12px}
-@@ button{border-radius:999px;font-weight:400;letter-spacing:.14em;text-transform:uppercase;font-size:14px}
+@@ .lab,@@ #setup .kick{letter-spacing:.2em;font-weight:500}
+@@ button{border-radius:0;font-weight:500;letter-spacing:.14em;text-transform:uppercase;padding-left:12px;padding-right:12px}
+@@ #sync{text-transform:none;letter-spacing:0;font-weight:400}
+@@ #pickBig{text-transform:none;letter-spacing:0;font-style:italic}@@ #pickBig small{font-family:var(--sans);font-style:normal}
+@@ .sel select{border-radius:0;letter-spacing:.1em;text-transform:uppercase;font-size:13px}
 @@ .chip{border-radius:0;letter-spacing:.1em;text-transform:uppercase;font-size:13px}
 @@ #sync,@@ #myColors{border-radius:0}
 @@ .card{border-radius:2px;box-shadow:0 12px 30px rgba(18,26,44,.14),inset 0 0 0 1px rgba(31,42,68,.3)}
 @@ .card::after{display:none}
-@@ .sheet{border-radius:28px 28px 0 0}
+@@ .sheet{border-radius:0}
+@@ .sheet form>h3:not(:first-child),@@ .sheet form>.sec:not(:first-child){margin-top:8px}
+@@ #picks h2{margin-bottom:6px}
 @@ .sheet h3,@@ #why h3{font-style:italic}
 @@ #stage{border-radius:0;background:#fff;padding:12px 12px 38px;box-shadow:0 12px 28px rgba(18,26,44,.22)}
 @@ #stage img,@@ #box,@@ #pickBig{border-radius:0}
-@@ .pk{border-radius:2px}@@ .pk img{border-radius:0;box-shadow:0 0 0 4px #fff,0 0 0 4px #fff,0 6px 14px rgba(18,26,44,.18)}
+@@ .pk{border-radius:2px;grid-template-columns:64px minmax(0,1fr) auto;grid-template-areas:"img t pd" "img s s";column-gap:12px;row-gap:3px;padding:10px 14px 10px 10px}
+@@ .pk img{grid-area:img;width:64px;height:64px;align-self:center}
+@@ .pk>div:first-of-type{display:contents}
+@@ .pk .t{grid-area:t;align-self:end}@@ .pk .s{grid-area:s;align-self:start;margin-top:0}
+@@ .pk>div:last-of-type{grid-area:pd;align-self:end;text-align:right}@@ .pk img{border-radius:0;box-shadow:0 0 0 4px #fff,0 0 0 4px #fff,0 6px 14px rgba(18,26,44,.18)}
 @@ .tapbox,@@ #rank,@@ .ph,@@ .cr-tile,@@ .sheet .hd img,@@ .ph img,@@ .phs img,@@ .favs img{border-radius:0}
 @@ #scoreBar{height:4px}@@ #scoreBar,@@ #scoreBar b,@@ .bar i,@@ .bar i b{border-radius:0}@@ .bar i{height:3px}
 @@ #setup input,@@ #save input,@@ .sheet input,@@ #restoreBox textarea{border-radius:0;box-shadow:inset 0 -1px 0 var(--plum);background:transparent}
