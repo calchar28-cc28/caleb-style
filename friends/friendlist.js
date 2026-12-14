@@ -6,7 +6,7 @@
   const $ = (id) => document.getElementById(id);
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fmtDate = (ms) => new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric" });
-  const okThumb = (t) => (t && String(t).startsWith("data:image/") ? t : "");
+  const okThumb = (t) => (t && (String(t).startsWith("data:image/") || /^demo\/[a-z0-9-]+\.jpg$/.test(String(t))) ? t : "");   // demo/ holds sample photos for test accounts
   const okLink = (l) => (/^https:\/\//.test(String(l || "")) ? String(l) : "");
   const initial = (n) => (window.FriendThemes ? window.FriendThemes.initials(n) : String(n || "?").trim().charAt(0).toUpperCase() || "?");
   const SHARES = "friendstyle.shares", USER = "friendstyle.username", SENT = "friendstyle.cardSent", ASKED = "friendstyle.askedUsername";
