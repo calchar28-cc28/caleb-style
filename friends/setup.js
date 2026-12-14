@@ -41,10 +41,10 @@
   }
   function faceWords(his) {
     const out = [], r = (k) => (his[k] - AVG[k]) / AVG[k];
-    out.push(r("length_to_width") > .05 ? "longer than average" : r("length_to_width") < -.05 ? "wider than average" : "balanced length and width");
-    out.push(r("jaw_to_cheek") > .04 || r("jaw_angle_deg") < -.03 ? "a stronger, squarer jaw" : r("jaw_to_cheek") < -.04 ? "a softer, narrower jaw" : "an average jaw");
+    out.push(r("length_to_width") > .05 ? "a longer face shape" : r("length_to_width") < -.05 ? "a rounder face shape" : "balanced length and width");
+    out.push(r("jaw_to_cheek") > .04 || r("jaw_angle_deg") < -.03 ? "a defined, angular jaw" : r("jaw_to_cheek") < -.04 ? "a softer, narrower jaw" : "an average jaw");
     out.push(r("brow_arch") < -.2 ? "straight brows" : r("brow_arch") > .2 ? "arched brows" : "gently curved brows");
-    out.push(r("mouth_to_face") < -.08 ? "compact features" : r("mouth_to_face") > .08 ? "fuller, wider features" : "average-size features");
+    out.push(r("mouth_to_face") < -.08 ? "delicate features" : r("mouth_to_face") > .08 ? "bold features" : "average-size features");
     return out;
   }
 
@@ -141,8 +141,8 @@
   }
   function stepSelfie(err) {
     view(`<p class="kick">Step 1 of 3</p><h2>A <em>selfie</em></h2>
-      <p class="lead">This measures your face shape: its length and width, your jaw, your brows and the size of your features.</p>
-      <ul class="tips"><li>Face the camera straight on, with a neutral face</li><li>Good, even light, like near a window</li><li>Hold the phone at arm's length or have someone take it, so your face isn't stretched</li><li>Hair off your face, no glasses or hat</li></ul>
+      <p class="lead">This measures your face shape: its length and width, your jaw, your brows and the size of your features. The app uses these to match clothes to your shapes and colors.</p>
+      <ul class="tips"><li>Face the camera straight on, with a neutral face</li><li>Good, even light, like near a window</li><li>Hold the phone at arm's length or have someone take it, so your face isn't stretched</li><li>Hair off your face, no glasses or hat</li><li>Bare skin or light makeup reads your coloring best</li></ul>
       ${err ? `<p class="err">${esc(err)}</p>` : ""}
       <button class="solid" id="suCam" type="button">Take a selfie</button><button class="soft" id="suLib" type="button">Choose a photo</button>
       <input id="suFile" type="file" accept="image/*" capture="user" hidden><input id="suFile2" type="file" accept="image/*" hidden>
@@ -181,7 +181,7 @@
   }
   const TAPS = [
     { k: "skin", title: "Tap your <em>skin</em>", tip: "Tap a clear spot on your cheek, away from shadows and shine." },
-    { k: "hair", title: "Tap your <em>hair</em>", tip: "Tap a spot that shows your natural hair color." },
+    { k: "hair", title: "Tap your <em>hair</em>", tip: "Tap a spot that shows your hair color as it is now." },
     { k: "eye", title: "Tap your <em>eye</em>", tip: "Tap the colored part of one eye. Zoom isn't needed; get as close as you can." },
   ];
   function autoSpot(k) {
@@ -269,7 +269,7 @@
       const P = await (await fetch("../profile.json", { cache: "no-store" })).json();
       const profile = { name: "Caleb", version: 1, made: Date.now(), theme: "deep-warm", palette: null, read: { key: "deep-warm", source: "original Caleb Style profile" }, selfies: "original",
         weights: P.weights, metric_ranges: P.metric_ranges, face_levels: P.face_levels, coloring_lab: P.coloring_lab, fav_profile: P.fav_profile,
-        measures: { length_to_width: 1.65 }, words: ["longer than average", "a slightly wider jaw", "gently curved brows", "average-size features"] };
+        measures: { length_to_width: 1.65 }, words: ["a longer face shape", "a slightly wider jaw", "gently curved brows", "average-size features"] };
       localStorage.setItem("friendstyle.profile", JSON.stringify(profile));
       if (window.friendSetScored && Array.isArray(P.ref_scores)) window.friendSetScored(P.ref_scores);   // his 849-item curve, so Top % matches his app
       saveName("Caleb");
