@@ -250,6 +250,7 @@ details.more[open]{display:grid;gap:10px}
 #sync.old::before{background:var(--bad)}
 #sync::after{content:"›";opacity:.5;margin-left:2px}
 #sync.busy::before{animation:pulse 1s ease-in-out infinite}
+#picks #sync{display:flex;width:max-content;max-width:100%;margin:14px 0 0}
 @keyframes pulse{50%{opacity:.25}}
 .sheet .note{margin:0;color:var(--muted);font-size:15px}
 .sheet .err{color:var(--bad)}
@@ -321,13 +322,13 @@ details.more[open]{display:grid;gap:10px}
 <section class="card" id="picks">
   <h2>My <em>picks</em></h2>
   <div id="pickMeta">Your saved items, best match first.</div>
-  <button type="button" id="sync"></button>
   <div id="filters" role="toolbar" aria-label="Filter picks"></div>
   <div id="list"></div>
   <div id="backup"><button id="saveFileBtn" class="soft" type="button">Save backup file</button><button id="restoreBtn" class="soft" type="button">Restore backup</button></div>
   <button id="pasteLink" type="button">Paste a backup instead</button>
   <input id="restoreFile" type="file" accept=".json,.txt,application/json,text/plain" hidden>
   <div id="restoreBox"><textarea id="restoreText" placeholder="Paste a backup here"></textarea><button id="restoreGo" class="solid" type="button">Restore</button></div>
+  <button type="button" id="sync"></button>
 </section>
 
 <dialog class="sheet" id="sheet"><form method="dialog" id="sheetForm"></form></dialog>
@@ -954,7 +955,7 @@ document.getElementById("introL").textContent = window.FRIEND_INITIAL || "S";
 <script src="palette.js?v=3"></script>
 <script src="colors.js?v=9"></script>
 <script src="setup.js?v=20"></script>
-<script src="friendlist.js?v=2"></script>
+<script src="friendlist.js?v=3"></script>
 <script>if (!window.FRIEND.profile) window.FriendSetup.start();</script>
 <script>
 // The welcome screen is the friend's signature color. The page starts in it too, so iOS colors the strip behind the clock to match, and it switches back to soft white the moment the screen starts to fade.

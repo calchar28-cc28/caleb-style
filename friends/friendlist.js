@@ -23,7 +23,7 @@
   // ---------- styles (built on the app's own sheet, chip and pick-row styles) ----------
   const css = document.createElement("style");
   css.textContent = `
-#myFriends{display:flex;align-items:center;gap:8px;width:max-content;max-width:100%;min-height:40px;padding:6px 14px;margin:-4px 0 14px;font-weight:500;font-size:16px;color:var(--plum);background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px var(--line)}
+#myFriends{display:flex;align-items:center;gap:8px;width:max-content;max-width:100%;min-height:40px;padding:6px 14px;margin:0 0 14px;font-weight:500;font-size:16px;color:var(--plum);background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px var(--line)}
 #myFriends::after{content:"›";opacity:.5}
 #myFriends .badge{min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--dusk);color:var(--cream);font-size:13px;line-height:20px;text-align:center;font-weight:700}
 #friendsSheet form,#friendSheet form{gap:12px;padding-bottom:0}
@@ -132,7 +132,7 @@
     badge();
   }
 
-  // ---------- the "See friends' picks" button, just under My picks ----------
+  // ---------- the "See friends' picks" button, just under My picks (the account button sits at the bottom of the card) ----------
   function badge() {
     const b = $("myFriends"); if (!b) return;
     const n = people.filter((p) => p.status === "pending" && p.incoming).length;
@@ -140,9 +140,9 @@
     b.setAttribute("aria-label", n ? `See friends’ picks, ${n} new friend request${n > 1 ? "s" : ""}` : "See friends’ picks");
   }
   function addButton() {
-    if (!window.FRIEND || !window.FRIEND.profile || $("myFriends") || !$("sync")) return;
+    if (!window.FRIEND || !window.FRIEND.profile || $("myFriends") || !$("pickMeta")) return;
     const b = document.createElement("button"); b.type = "button"; b.id = "myFriends"; b.onclick = openFriends;
-    $("sync").after(b); badge();
+    $("pickMeta").after(b); badge();
   }
 
   // ---------- sheets ----------
