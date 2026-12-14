@@ -104,7 +104,7 @@ document.getElementById("introL").textContent = window.FRIEND_INITIAL || "S";
 </script>
 <script src="palette.js?v=3"></script>
 <script src="colors.js?v=1"></script>
-<script src="setup.js?v=15"></script>
+<script src="setup.js?v=16"></script>
 <script>if (!window.FRIEND.profile) window.FriendSetup.start();</script>
 <script>
 // The welcome screen''')

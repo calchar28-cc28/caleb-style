@@ -282,7 +282,10 @@
       if (window.StyleCloud && window.StyleCloud.ready && !(await window.StyleCloud.signedIn())) {
         stepAccount("new", "", () => location.reload());
         const lead = root.querySelector(".lead"); if (lead) lead.textContent = "Your Caleb Style profile is loaded. Make an account so it's saved, then restore your picks from your backup file.";
-      } else location.reload();
+      } else {   // signed in: save it to the account too, so a reinstall brings back this profile and not an older one
+        if (window.StyleCloud && window.StyleCloud.ready) { const lead = root.querySelector("h2"); if (lead) lead.innerHTML = "Saving to your <em>account</em>"; await window.StyleCloud.saveProfile(profile).catch(() => {}); }
+        location.reload();
+      }
     } catch (e) { view(`<h2>Couldn't <em>import</em></h2><p class="lead">${esc(e.message || e)}</p>`); }
   }
   window.FriendSetup = {
@@ -293,6 +296,7 @@
       st.name = mine; stepName(); },
     account() { document.body.classList.add("setting-up"); root.hidden = false; stepAccount("new", "", () => { root.hidden = true; document.body.classList.remove("setting-up"); }); },
     redo() { try { localStorage.removeItem("friendstyle.profile"); } catch {} location.reload(); },
+    original() { document.body.classList.add("setting-up"); root.hidden = false; importCaleb(); },   // Caleb only: switch back to his original profile
   };
   // keep the home-screen icon current on every open, so adding the app again always picks up the latest icon
   if (st.name) setIcon(st.name);

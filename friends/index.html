@@ -873,7 +873,17 @@ function openSync() {
   $("sRestore").onclick = () => { $("sheet").close(); $("restoreBtn").click(); };
   $("sRedo").onclick = (e) => { if (e.target.dataset.sure !== "1") { e.target.dataset.sure = "1"; e.target.textContent = "Tap again to redo"; return; } window.FriendSetup.redo(); };
   if (signedIn) {
-    window.StyleCloud.email().then((m) => { if (m && $("sWho")) $("sWho").textContent = `Signed in as ${m}. Your setup and picks are saved to your account, so if you ever delete the app, just sign back in.`; });
+    window.StyleCloud.email().then((m) => {
+      if (m && $("sWho")) $("sWho").textContent = `Signed in as ${m}. Your setup and picks are saved to your account, so if you ever delete the app, just sign back in.`;
+      // Caleb's own account: a way back to his original profile (the precise desktop face reading, his favorites and his 849-item curve)
+      if (String(m).toLowerCase() === "calchar28@gmail.com" && $("sRedo") && !$("sOrig")) {
+        const isOrig = window.FRIEND.profile && window.FRIEND.profile.selfies === "original";
+        const wrap = document.createElement("div"); wrap.innerHTML = `<p class="note">${isOrig ? "You're using your original Caleb Style profile." : "You're on a profile from a new selfie. Your original profile scores exactly like your first app."}</p>
+          <button type="button" class="${isOrig ? "soft" : "solid"}" id="sOrig" style="width:100%">${isOrig ? "Reload my original profile" : "Use my original profile"}</button>`;
+        $("sRedo").parentNode.after(...wrap.childNodes);
+        $("sOrig").onclick = (e) => { if (e.target.dataset.sure !== "1") { e.target.dataset.sure = "1"; e.target.textContent = "Tap again to switch"; return; } $("sheet").close(); window.FriendSetup.original(); };
+      }
+    });
     $("sNow").onclick = async () => { $("sNow").textContent = "Syncing…"; await syncNow(); openSync(); };
     $("sOut").onclick = async (e) => { if (e.target.dataset.sure !== "1") { e.target.dataset.sure = "1"; e.target.textContent = "Tap again"; return; } await window.StyleCloud.signOut(); SYNC = null; known.clear(); dirty.clear(); removed.clear(); photoUp.clear(); keepSyncState(); render(); openSync(); };
     $("sDel").onclick = async (e) => {
@@ -927,7 +937,7 @@ document.getElementById("introL").textContent = window.FRIEND_INITIAL || "S";
 </script>
 <script src="palette.js?v=3"></script>
 <script src="colors.js?v=1"></script>
-<script src="setup.js?v=15"></script>
+<script src="setup.js?v=16"></script>
 <script>if (!window.FRIEND.profile) window.FriendSetup.start();</script>
 <script>
 // The welcome screen is the friend's signature color. The page starts in it too, so iOS colors the strip behind the clock to match, and it switches back to soft white the moment the screen starts to fade.
