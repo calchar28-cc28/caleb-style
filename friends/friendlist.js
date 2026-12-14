@@ -29,7 +29,10 @@
   // ---------- styles (built on the app's own sheet, chip and pick-row styles) ----------
   const css = document.createElement("style");
   css.textContent = `
-#friendsCard{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px;padding:18px 18px 18px 22px;cursor:pointer}
+#friendsCard{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"t b" "s s";align-items:center;gap:8px 16px;padding:20px 20px 20px 26px;cursor:pointer}
+#friendsCard h2{grid-area:t}#friendsCard #myFriends{grid-area:b}#friendsCard #fcSub{grid-area:s;margin:0}
+:root[data-look=romantic] #friendsCard,:root[data-look=dreamy] #friendsCard{padding:24px 20px 24px 32px}   /* extra room inside the very round corners */
+:root[data-look=romantic] #friendsCard #myFriends,:root[data-look=dreamy] #friendsCard #myFriends{font-size:15px;padding-left:14px;padding-right:14px;gap:6px}
 #friendsCard h2{font-size:36px;line-height:1.05;white-space:nowrap;overflow:hidden;padding-right:4px}
 #fcSub{margin:6px 0 0;color:var(--muted);font-size:15px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #myFriends{display:flex;align-items:center;gap:8px;width:max-content;max-width:100%;min-height:40px;padding:6px 14px;margin:0;font-weight:500;font-size:16px;color:var(--plum);background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px var(--line);white-space:nowrap}
@@ -176,7 +179,7 @@
   function addButton() {
     if (!window.FRIEND || !window.FRIEND.profile || $("myFriends") || !$("picks")) return;
     const card = document.createElement("section"); card.className = "card"; card.id = "friendsCard";
-    card.innerHTML = `<div><h2>Friends</h2><p id="fcSub">See what friends pick</p></div><button type="button" id="myFriends">Add friends</button>`;
+    card.innerHTML = `<h2>Friends</h2><button type="button" id="myFriends">Add friends</button><p id="fcSub">See what friends pick</p>`;
     card.onclick = openFriends;   // the whole card opens Friends
     $("picks").before(card); badge(); fitSub();
   }
