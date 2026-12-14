@@ -1,5 +1,5 @@
 // Friend Style offline cache: keeps the app, scorer and face finder on the phone so it opens without internet.
-const CACHE = "friend-style-v34";
+const CACHE = "friend-style-v35";
 const FILES = ["./", "index.html", "themes.js?v=1", "prior.js?v=1", "palette.js?v=3", "colors.js?v=6", "setup.js?v=20", "supabase.js?v=1", "cloud.js?v=1", "worker.js?v=4", "looks.js?v=9", "lbf.js?v=1", "haar.js?v=1", "haar.json?v=1", "icon-180.png", "icon-192.png",
   "../scorer.js?v=6", "../opencv-noeval.js", "../fonts/instrument-serif-latin-400-normal.woff2", "../fonts/instrument-serif-latin-400-italic.woff2",
   "../fonts/alegreya-sans-latin-400-normal.woff2", "../fonts/alegreya-sans-latin-500-normal.woff2", "../fonts/alegreya-sans-latin-700-normal.woff2"];
