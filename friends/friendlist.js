@@ -34,7 +34,7 @@
 :root[data-look=romantic] #friendsCard,:root[data-look=dreamy] #friendsCard{padding:24px 20px 24px 32px}   /* extra room inside the very round corners */
 :root[data-look=romantic] #friendsCard #myFriends,:root[data-look=dreamy] #friendsCard #myFriends{font-size:15px;padding-left:14px;padding-right:14px;gap:6px}
 #friendsCard h2{font-size:36px;line-height:1.05;white-space:nowrap;overflow:hidden;padding-right:4px}
-#fcSub{margin:6px 0 0;color:var(--muted);font-size:15px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fcSub{margin:6px 0 0;color:var(--muted);font-size:13.5px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #myFriends{display:flex;align-items:center;gap:8px;width:max-content;max-width:100%;min-height:40px;padding:6px 14px;margin:0;font-weight:500;font-size:16px;color:var(--plum);background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px var(--line);white-space:nowrap}
 :root[data-look=editorial] #friendsCard #myFriends{letter-spacing:.08em;font-size:13px;padding-left:10px;padding-right:10px;gap:6px}   /* keeps the line beside it on one line */
 #myFriends::after{content:"+";font-size:22px;line-height:1;font-weight:400;margin-top:-2px}
