@@ -248,6 +248,8 @@
 @@ .chip[aria-pressed=true]{background:linear-gradient(90deg,var(--coral),var(--dusk));color:#fff;box-shadow:none}
 @@ #restoreBox textarea{border-radius:22px}`),
   ].join("\n") + `
+/* every look: the sync line wraps inside its card when its message is long */
+:root[data-look] #sync{white-space:normal;max-width:100%;text-align:left}
 /* every look: two buttons side by side always fit on one line each */
 :root[data-look] .btns button{padding:0 10px;white-space:nowrap;font-size:16px}
 :root[data-look=sharp] .btns button,:root[data-look=film] .btns button{font-size:15px}
