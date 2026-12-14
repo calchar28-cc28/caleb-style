@@ -76,7 +76,8 @@ body.setting-up main{display:none}
 #setup input{width:100%;min-height:52px;border:0;box-shadow:inset 0 0 0 1px var(--line);border-radius:16px;padding:0 16px;background:rgba(255,255,255,.75);color:var(--ink);font-size:18px}
 #setup .steps,#setup .tips{margin:0;padding-left:1.2em;display:grid;gap:8px;font-size:17px;color:var(--ink)}
 #setup .link{background:none;color:var(--muted);text-decoration:underline;text-underline-offset:3px;font-weight:400;font-size:16px}
-#setup .row2{display:grid;grid-template-columns:1fr 2fr;gap:10px}
+#setup .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#setup .row2 button{white-space:nowrap}
 #setup .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:rgba(255,255,255,.5);padding:4px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line)}
 #setup .seg button{min-height:40px;font-size:16px;background:transparent;color:var(--plum)}
 #setup .seg button[aria-pressed=true]{background:var(--plum);color:var(--cream)}
@@ -925,7 +926,7 @@ document.getElementById("who").textContent = window.FRIEND.name || "Your";
 document.getElementById("introL").textContent = window.FRIEND_INITIAL || "S";
 </script>
 <script src="palette.js?v=3"></script>
-<script src="setup.js?v=11"></script>
+<script src="setup.js?v=12"></script>
 <script>if (!window.FRIEND.profile) window.FriendSetup.start();</script>
 <script>
 // The welcome screen is the friend's signature color. The page starts in it too, so iOS colors the strip behind the clock to match, and it switches back to soft white the moment the screen starts to fade.

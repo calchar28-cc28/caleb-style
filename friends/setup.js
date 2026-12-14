@@ -165,10 +165,10 @@
   // more selfies average out the small wobble in any one photo
   function stepMore() {
     const n = st.shots.length;
-    view(`<p class="kick">Step 1 of 3</p><h2>Got <em>it</em></h2>
+    view(`<p class="kick">Step 1 of 3</p><h2><em>Got it!</em></h2>
       <p class="lead">${n === 1 ? "Your face is measured. For a steadier read, add one or two more selfies (taken the same way). The measurements are averaged." : n + " selfies measured and averaged." + (n < 3 ? " You can add one more." : "")}</p>
       <div class="row2"><button class="soft" id="suMoreBtn" type="button" ${n >= 3 ? "disabled" : ""}>Add another</button><button class="solid" id="suOn" type="button">Continue</button></div>
-      <input id="suFile3" type="file" accept="image/*" capture="user" hidden><p class="note" id="suMsg"></p>`);
+      <input id="suFile3" type="file" accept="image/*" hidden><p class="note" id="suMsg"></p>`);
     $("suOn").onclick = () => stepTaps(0);
     $("suMoreBtn").onclick = () => { $("suFile3").value = ""; $("suFile3").click(); };
     $("suFile3").onchange = async () => {
