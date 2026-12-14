@@ -35,7 +35,7 @@
     [".pk .s,.pk .x", 12.5], [".sel select", 14], [".sheet.compact .why li", 14.5], [".phs figure", 12], [".phs button,.ph button", 13.5],
     [".sheet .hd .s", 13.5], [".sheet label", 12.5], [".viewer span", 13.5], ["#restoreBox textarea", 14.5],
     [".cr-tile", 16], [".cr-tile small", 12], [".cr-dot", 13.5], [".cr .lab", 12], [".cr .note", 13.5],
-    ["#myColors", 14], ["#cardView p", 14.5], [".lk-why", 14.5], [".lk", 12.5], [".btns button", 14.5], [".sheet p", 14.5],
+    ["#myColors,#myLook", 14], ["#cardView p", 14.5], [".lk-why", 14.5], [".lk", 12.5], [".btns button", 14.5], [".sheet p", 14.5],
   ];
   const HEADS = {
     dreamy: [["#top h1", 42], ["#setup h1", 42], ["#setup h2", 34], ["#setup h3", 22], ["#pickBig", 24], ["#big", 76], ["#verdict", 21],
@@ -47,7 +47,7 @@
     editorial: [["#top h1", 50], ["#setup h1", 48], ["#setup h2", 38], ["#setup h3", 22], ["#pickBig", 28], ["#pickBig small", 14.5], ["#big", 72], ["#verdict", 34],
       ["#why h3,.sheet h3", 23], ["#picks h2", 38], [".sec", 24], [".sec.rest", 20], [".pk.top .p", 31], [".pk .p", 28],
       [".sheet.compact .hd .p", 34], [".sheet.compact h3", 20], [".sheet .hd .p", 38], [".cr .cr-kind", 30],
-      ["button", 13.5], [".btns button", 12.5], [".chip", 12], [".lab,.cr .lab,#setup .kick", 11.5], ["#myColors", 12.5], [".pk .x", 11.5], [".sel select", 12.5], ["#backup button,#sSave,#sRestore", 11.5], ["#pasteLink,#adjustBtn", 11.5, [".pk .t", 14.5], [".pk .s", 12]]],
+      ["button", 13.5], [".btns button", 12.5], [".chip", 12], [".lab,.cr .lab,#setup .kick", 11.5], ["#myColors,#myLook", 12.5], [".pk .x", 11.5], [".sel select", 12.5], ["#backup button,#sSave,#sRestore", 11.5], ["#pasteLink,#adjustBtn", 11.5, [".pk .t", 14.5], [".pk .s", 12]]],
     film: [["#top h1", 44], ["#setup h1", 42], ["#setup h2", 34], ["#setup h3", 21], ["#pickBig", 24], ["#big", 62], ["#verdict", 24],
       ["#why h3,.sheet h3", 22], ["#picks h2", 34], [".sec", 23], [".sec.rest", 19], [".pk.top .p", 31], [".pk .p", 28],
       [".sheet.compact .hd .p", 32], [".sheet.compact h3", 18.5], [".sheet .hd .p", 36], [".cr .cr-kind", 28],
@@ -64,7 +64,7 @@
 @@{--serif:"Bodoni Moda",Georgia,serif;--sans:Archivo,system-ui,sans-serif}
 @@ body{font-size:16.5px}
 @@ h1,@@ h2,@@ #big,@@ .pk .p,@@ .sec{font-weight:500}
-@@ button,@@ .chip,@@ #sync,@@ #myColors,@@ .sel select{border-radius:6px}
+@@ button,@@ .chip,@@ #sync,@@ #myColors,@@ #myLook,@@ .sel select{border-radius:6px}
 @@ button{font-weight:600}
 @@ .solid{box-shadow:3px 3px 0 rgba(31,42,68,.35)}
 @@ .soft{box-shadow:inset 0 0 0 1.5px var(--plum)}
@@ -84,7 +84,7 @@
 @@ body{font-size:17px}
 @@ h1,@@ h2,@@ h3,@@ #big,@@ #verdict,@@ .pk .p,@@ .sec,@@ #why h3,@@ .sheet h3{font-weight:600}
 @@ button,@@ .sel select{border-radius:12px}
-@@ .chip,@@ #sync,@@ #myColors{border-radius:10px}
+@@ .chip,@@ #sync,@@ #myColors,@@ #myLook{border-radius:10px}
 @@ .card{border-radius:16px;box-shadow:0 10px 30px rgba(31,42,68,.12),inset 0 0 0 1px var(--line)}
 @@ .card::after{border-radius:10px;border-color:rgba(255,255,255,.7)}
 @@ .sheet{border-radius:18px 18px 0 0}
@@ -104,7 +104,7 @@
 @@ .sheet form>h3:not(:first-child),@@ .sheet form>.sec:not(:first-child){margin-top:8px}
 @@ #grain{opacity:.75}
 @@ button,@@ .sel select{border-radius:8px}
-@@ .chip,@@ #sync,@@ #myColors{border-radius:4px}
+@@ .chip,@@ #sync,@@ #myColors,@@ #myLook{border-radius:4px}
 @@ .card{border-radius:8px;box-shadow:0 6px 0 rgba(31,42,68,.14),inset 0 0 0 1px rgba(31,42,68,.3)}
 @@ .card::after{display:none}
 @@ .sheet{border-radius:10px 10px 0 0}
@@ -122,7 +122,7 @@
 @@{--serif:"Playfair Display",Georgia,serif;--sans:Jost,system-ui,sans-serif;--hand:Caveat,cursive}
 @@ body{font-weight:400;line-height:1.5}
 @@ b,@@ strong,@@ .pk .t,@@ .bar span:last-child{font-weight:500}
-@@ #top{text-align:center;gap:12px}@@ #top p{margin:0 auto}@@ #top #myColors{justify-self:center}
+@@ #top{text-align:center;gap:12px}@@ #top p{margin:0 auto}@@ #topPills{justify-self:center}
 @@ #top h1{font-style:italic;padding-bottom:10px;border-bottom:3px double var(--plum);display:inline-block}
 @@ #picks h2,@@ #setup h1{font-style:italic}
 @@ #verdict{font-family:var(--hand);font-style:normal;font-weight:600;color:var(--dusk);transform:rotate(-4deg);transform-origin:left bottom}
@@ -134,7 +134,7 @@
 @@ #pickBig{text-transform:none;letter-spacing:0;font-style:italic}@@ #pickBig small{font-family:var(--sans);font-style:normal}
 @@ .sel select{border-radius:0;letter-spacing:.1em;text-transform:uppercase;font-size:13px}
 @@ .chip{border-radius:0;letter-spacing:.1em;text-transform:uppercase;font-size:13px}
-@@ #sync,@@ #myColors{border-radius:0}
+@@ #sync,@@ #myColors,@@ #myLook{border-radius:0}
 @@ .card{border-radius:2px;box-shadow:0 12px 30px rgba(18,26,44,.14),inset 0 0 0 1px rgba(31,42,68,.3)}
 @@ .card::after{display:none}
 @@ .sheet{border-radius:0}
@@ -156,7 +156,7 @@
 @@ b,@@ strong,@@ .pk .t{font-weight:600}
 @@ h1,@@ h2,@@ #big,@@ .pk .p,@@ .sec{font-weight:300}
 @@ h1 em,@@ h2 em,@@ .sec em,@@ #setup h1 em{font-family:var(--script);font-style:normal;font-size:1.08em}
-@@ #top{text-align:center;gap:12px}@@ #top p{margin:0 auto}@@ #top #myColors{justify-self:center}
+@@ #top{text-align:center;gap:12px}@@ #top p{margin:0 auto}@@ #topPills{justify-self:center}
 @@ #top h1::after{content:"";display:block;width:72px;height:10px;margin:10px auto 0;background:${divider} no-repeat center}
 @@ #result .row{flex-direction:column;align-items:center;gap:0}
 @@ #big{line-height:1}
@@ -169,7 +169,7 @@
 @@ #why h3,@@ .sheet h3{font-style:italic;font-weight:400}
 @@ button{font-weight:400;letter-spacing:.01em;padding-left:14px;padding-right:14px;white-space:nowrap}
 @@ .solid{background:var(--dusk)}
-@@ .soft,@@ .chip,@@ #sync,@@ #myColors{background:rgba(var(--gc),.14);box-shadow:none}
+@@ .soft,@@ .chip,@@ #sync,@@ #myColors,@@ #myLook{background:rgba(var(--gc),.14);box-shadow:none}
 @@ .card{border-radius:44px;padding:22px 20px 20px;box-shadow:0 16px 40px rgba(18,26,44,.10)}
 @@ .card::after{border-radius:37px}
 @@ #status{padding:4px 12px 2px;text-align:center}
@@ -205,7 +205,7 @@
 @@ .cr{gap:10px}
 @@ #why h3{margin-bottom:2px}
 @@ button{white-space:nowrap}
-@@ h1,@@ h2,@@ h3,@@ .sec,@@ #verdict,@@ button,@@ .chip,@@ .lab,@@ #setup .kick,@@ #sync,@@ #myColors{text-transform:lowercase}
+@@ h1,@@ h2,@@ h3,@@ .sec,@@ #verdict,@@ button,@@ .chip,@@ .lab,@@ #setup .kick,@@ #sync,@@ #myColors,@@ #myLook{text-transform:lowercase}
 @@ h1,@@ h2,@@ .sec,@@ #why h3,@@ .sheet h3{font-weight:400;letter-spacing:0;line-height:1.1}
 @@ em,@@ .sec em{font-style:normal}
 @@ #top{gap:12px}
@@ -220,7 +220,7 @@
 @@ .why.good li::before{content:"✦";color:var(--dusk)}
 @@ button{font-weight:500;padding-left:14px;padding-right:14px}
 @@ .solid{font-weight:600;background:linear-gradient(90deg,var(--coral),var(--dusk));color:#fff;box-shadow:0 10px 22px rgba(var(--gc),.35)}
-@@ .soft,@@ .chip,@@ #sync,@@ #myColors{background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.9)}
+@@ .soft,@@ .chip,@@ #sync,@@ #myColors,@@ #myLook{background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.9)}
 @@ .card{border-radius:34px;padding:20px 18px 18px;background:rgba(255,255,255,.5);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 20px 50px rgba(var(--gc),.18),inset 0 0 0 1px rgba(255,255,255,.85)}
 @@ .card::after{display:none}
 @@ #status{padding:2px 8px 4px}
@@ -243,6 +243,7 @@
 :root[data-look=romantic] .pk,:root[data-look=editorial] .pk,:root[data-look=film] .pk{grid-template-columns:58px minmax(0,1fr) auto;gap:10px}
 :root[data-look=romantic] .pk img,:root[data-look=editorial] .pk img,:root[data-look=film] .pk img{width:58px;height:58px}
 :root[data-look=romantic] .pk{padding-right:18px}
+:root[data-look=editorial] #myColors,:root[data-look=editorial] #myLook{letter-spacing:.08em;padding-right:11px}
 /* every look: the sync line wraps inside its card when its message is long */
 :root[data-look] #sync{white-space:normal;max-width:100%;text-align:left}
 /* every look: two buttons side by side always fit on one line each */
@@ -350,11 +351,46 @@ ${SIZES}`;
     root.querySelectorAll("[data-lk]").forEach((b) => b.onclick = () => {
       const k = apply(b.dataset.lk);
       root.querySelectorAll("[data-lk]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-      save(k); if (onPick) onPick(k);
+      save(k); updatePill(); if (onPick) onPick(k);
     });
   }
   const css = document.createElement("style"); css.textContent = FACES + "\n" + CSS; document.head.appendChild(css);
   const FP = window.FRIEND && window.FRIEND.profile;
   apply(FP && FP.look);
-  window.FriendLooks = { LOOKS, ORDER, apply, recommend, tiles, wire, save, name: (k) => (LOOKS[k] || LOOKS.classic).name };
+  // ---------- My look: a button beside My colors at the top of the app, opening the look tiles ----------
+  const pillCss = document.createElement("style");
+  pillCss.textContent = `#topPills{justify-self:start;display:flex;flex-wrap:wrap;gap:8px}
+#topPills #myColors{justify-self:auto}
+#myLook{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 14px 6px 12px;font-weight:500;font-size:16px;color:var(--plum);background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px var(--line)}
+#myLook .aa{font-size:19px;line-height:1;font-weight:400;font-style:normal;text-transform:none;letter-spacing:0}
+#myLook::after{content:"›";opacity:.5}
+#lookSheet form{gap:12px;padding-bottom:calc(env(safe-area-inset-bottom) + 18px)}#lookSheet h3{margin:0}#lookSheet .btns{grid-template-columns:1fr;margin-top:4px}`;
+  document.head.appendChild(pillCss);
+  function openLookSheet() {
+    let d = document.getElementById("lookSheet");
+    if (!d) { d = document.createElement("dialog"); d.className = "sheet"; d.id = "lookSheet"; d.innerHTML = `<form method="dialog"></form>`; document.body.appendChild(d);
+      d.addEventListener("click", (e) => { if (e.target === d) d.close(); }); }
+    const FP = window.FRIEND && window.FRIEND.profile, f = d.querySelector("form");
+    f.innerHTML = `<div tabindex="-1" autofocus style="outline:none"></div><h3>My look</h3><p class="note">Tap one to try it. Your colors stay the same.</p>
+      <div id="lsLooks">${tiles(window.LOOK || "classic", FP && FP.lookSuggested)}</div>
+      <div class="btns"><button type="button" class="solid" id="lsDone">Done</button></div>`;
+    wire(f.querySelector("#lsLooks"));
+    f.querySelector("#lsDone").onclick = () => d.close();
+    d.showModal();
+  }
+  function updatePill() {
+    const b = document.getElementById("myLook"); if (!b) return; const t = LOOKS[window.LOOK || "classic"].tile;
+    b.querySelector(".aa").setAttribute("style", `font-family: ${t.font}`);
+  }
+  function addLookButton() {
+    if (!window.FRIEND || !window.FRIEND.profile || document.getElementById("myLook")) return;
+    const top = document.getElementById("top"), mc = document.getElementById("myColors"); if (!top || !mc) return;
+    const row = document.createElement("div"); row.id = "topPills"; mc.replaceWith(row); row.appendChild(mc);
+    const b = document.createElement("button"); b.type = "button"; b.id = "myLook"; b.innerHTML = `<span class="aa">Aa</span>My look`;
+    b.onclick = openLookSheet; row.appendChild(b); updatePill();
+  }
+  // My colors is added on page load too, so wait a beat and add My look beside it
+  const bootPill = () => setTimeout(addLookButton, 0);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootPill); else bootPill();
+  window.FriendLooks = { LOOKS, ORDER, apply, recommend, tiles, wire, save, openLookSheet, addLookButton, name: (k) => (LOOKS[k] || LOOKS.classic).name };
 })();
