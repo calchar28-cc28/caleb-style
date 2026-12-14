@@ -159,7 +159,8 @@
 @@ #top{text-align:center;gap:12px}@@ #top p{margin:0 auto}@@ #topPills{justify-self:center}
 @@ #top h1::after{content:"";display:block;width:72px;height:10px;margin:10px auto 0;background:${divider} no-repeat center}
 @@ #result .row{flex-direction:column;align-items:center;gap:0}
-@@ #big{line-height:1}
+@@ #big{line-height:1;padding-bottom:.14em}   /* room for the digits that dip below the line (3, 4, 5, 7, 9) so they never touch the label under it */
+@@ #verdict.gold{margin-top:10px}
 @@ #verdict{font-family:var(--script);font-style:normal;line-height:1.2;color:var(--dusk);margin-top:6px}
 @@ #topline,@@ #rank{text-align:center}
 @@ #scoreBar{height:5px;max-width:240px;margin:12px auto 6px}
@@ -266,6 +267,11 @@ ${SIZES}`;
 
   // The looks' fonts ship with the app (in ../fonts/looks, all SIL Open Font License), so they work offline and look the same on every phone.
   // Declaring them costs nothing: a phone downloads only the files the look in use actually draws with.
+  // Tailored and Editorial also use digits that dip below the line, so the score gets room underneath; Editorial's tilted label gets extra room so its raised end clears the number.
+  const ROOM = `:root[data-look=tailored] #big{padding-bottom:.12em}
+:root[data-look=editorial] #big{padding-bottom:.16em}
+:root[data-look=editorial] #verdict{margin-top:4px}
+:root[data-look=editorial] #verdict.gold{margin-top:16px;margin-bottom:4px}`;
   const FACES = `@font-face{font-family:"Bodoni Moda";src:url(../fonts/looks/bodoni-moda-latin-400-normal.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:"Bodoni Moda";src:url(../fonts/looks/bodoni-moda-latin-500-normal.woff2) format("woff2");font-weight:500;font-style:normal;font-display:swap}
 @font-face{font-family:"Bodoni Moda";src:url(../fonts/looks/bodoni-moda-latin-400-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap}
@@ -353,7 +359,7 @@ ${SIZES}`;
       save(k); updatePill(); if (onPick) onPick(k);
     });
   }
-  const css = document.createElement("style"); css.textContent = FACES + "\n" + CSS; document.head.appendChild(css);
+  const css = document.createElement("style"); css.textContent = FACES + "\n" + CSS + "\n" + ROOM; document.head.appendChild(css);
   const FP = window.FRIEND && window.FRIEND.profile;
   apply(FP && FP.look);
   // ---------- My look: a button beside My colors at the top of the app, opening the look tiles ----------
