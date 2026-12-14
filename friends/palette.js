@@ -100,7 +100,7 @@
       p.clarity < 0.3 ? "neon brights" : p.clarity > 0.55 ? "greyed-out colors" : null, "colors right at your skin tone near your face"].filter(Boolean);
     const sentence = (a) => a.length > 1 ? a.slice(0, -1).join(", ") + " and " + a[a.length - 1] : a[0];
     return {
-      exact: true, label: kind, why: "You have " + sentence(words) + ", so these are the colors that work hardest for you.",
+      exact: true, label: kind, why: "You have " + sentence(words) + ". These are the colors that work hardest for you.",
       core: core.map((c) => [c.n, c.h]), support: support.map((c) => [c.n, c.h]), easy: sentence(easy).replace(/^./, (m) => m.toUpperCase()),
       t: { cream, plum, ink, muted, coral, dusk, good, bad, intro: dusk, glow: rgbStr(coral), line: rgbStr(plum) },
       roles: { mist: rgbStr(mix(coral, cream, 0.45)), sage: rgbStr(mix(good, cream, 0.45)), accentLight: rgbStr(coral), teal: rgbStr(second.h), green: rgbStr(good), accent: rgbStr(dusk), warm: rgbStr(bad), deep: rgbStr(shade(dusk, -10)) },
