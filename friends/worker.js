@@ -60,10 +60,14 @@ function regions(cv, rgba, w, h, P) {
   for (const idx of [[36, 37, 38, 39, 40, 41], [42, 43, 44, 45, 46, 47]]) {
     const pts = idx.map((i) => P[i]), cx = pts.reduce((a, p) => a + p[0], 0) / 6, cy = pts.reduce((a, p) => a + p[1], 0) / 6;
     const poly = pts.map(([x, y]) => [cx + (x - cx) * 0.85, cy + (y - cy) * 0.75]);
-    const xs = poly.map((p) => p[0]), ys = poly.map((p) => p[1]);
-    for (let y = Math.floor(Math.min(...ys)); y <= Math.ceil(Math.max(...ys)); y++) for (let x = Math.floor(Math.min(...xs)); x <= Math.ceil(Math.max(...xs)); x++) if (inPoly(x, y, poly)) { const v = px(x, y); if (v) eyePx.push(v); }
+    const xs = poly.map((p) => p[0]), ys = poly.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), w = x1 - x0;
+    // the iris sits in the middle of the eye: keep the central half, where there's little white of the eye
+    const one = [];
+    for (let y = Math.floor(Math.min(...ys)); y <= Math.ceil(Math.max(...ys)); y++) for (let x = Math.floor(x0 + 0.25 * w); x <= Math.ceil(x1 - 0.25 * w); x++) if (inPoly(x, y, poly)) { const v = px(x, y); if (v) one.push(v); }
+    // keep the lighter half of what is left (the iris itself, not the pupil, lashes or lid shadow), minus glints
+    eyePx.push(...trim(one, 0.5, 0.92));
   }
-  const eye = eyePx.length >= 8 ? mid3(trim(eyePx, 0.15, 0.6)) : (spot(...mp(37, 40), Math.max(2, Math.round(rr / 3))) || skin);
+  const eye = eyePx.length >= 6 ? mid3(eyePx) : (spot(...mp(37, 40), Math.max(2, Math.round(rr / 3))) || skin);
   return { skin, hair, eye, n: { skin: skinPx.length, hair: hairPx.length, eye: eyePx.length } };
 }
 onmessage = async (e) => {
