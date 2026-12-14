@@ -24,6 +24,8 @@
 .cr-dot span{width:46px;height:46px;border-radius:50%;box-shadow:0 4px 12px rgba(0,0,0,.12),inset 0 0 0 1px rgba(0,0,0,.08)}
 .cr .lab{display:block;margin:6px 0 0;font-size:13px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
 .cr .note{margin:0;font-size:16px;color:var(--muted)}
+.cr .note{line-height:1.55;text-wrap:pretty}.cr .cr-sup+.note{margin-top:10px}.cr .note+.note{margin-top:4px}
+#colorsSheet .btns{margin-top:16px}
 .cr-btns{display:grid;gap:10px}
 .cr.go .cr-tile{animation:crPop .62s cubic-bezier(.2,.9,.25,1.25) both;animation-delay:calc(var(--i) * 260ms + 350ms)}
 .cr.go .cr-dot{animation:crUp .5s ease both;animation-delay:calc(var(--i) * 90ms + 1500ms)}
