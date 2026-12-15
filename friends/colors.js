@@ -28,6 +28,8 @@
 /* My colors fits on one screen: a little less space up top and around the dots pays for the room the text needs */
 #colorsSheet[open]{display:flex;flex-direction:column;overflow:hidden}#colorsSheet form{gap:10px;flex:1 1 auto;min-height:0}#colorsSheet .cr{gap:9px}#colorsSheet .cr .lab{margin-top:2px}
 #colorsSheet .cr-sup{gap:8px 8px}#colorsSheet .cr-dot{gap:4px}#colorsSheet .cr-dot span{width:40px;height:40px}
+#colorsSheet .cs-xbar{position:sticky;top:0;height:0;z-index:3}
+#colorsSheet .cs-x{position:absolute;right:-4px;top:-2px;width:40px;height:40px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;background:rgba(31,42,68,.08);color:var(--plum)}
 #colorsSheet .btns{margin-top:6px;position:sticky;bottom:0;padding:8px 0 2px;background:linear-gradient(rgba(var(--cream-rgb,243,238,227),0),var(--cream) 8px)}
 .cr-btns{display:grid;gap:10px}
 .cr.go .cr-tile{animation:crPop .62s cubic-bezier(.2,.9,.25,1.25) both;animation-delay:calc(var(--i) * 260ms + 350ms)}
@@ -179,8 +181,8 @@ body.setting-up #flow{opacity:1}
     if (!d) { d = document.createElement("dialog"); d.className = "sheet"; d.id = "colorsSheet"; d.innerHTML = `<form method="dialog"></form>`; document.body.appendChild(d);
       d.addEventListener("click", (e) => { if (e.target === d) d.close(); }); }
     const f = d.querySelector("form");
-    f.innerHTML = `<div tabindex="-1" autofocus style="outline:none"></div>${panel(window.THEME, { animate: true })}
-      <div class="btns"><button type="button" class="solid" id="csShare">Share my colors</button>${window.FriendStory ? `<button type="button" class="soft" id="csPlay">Play my reveal</button>` : ""}<button type="button" class="soft" id="csClose">Close</button></div>`;
+    f.innerHTML = `<div tabindex="-1" autofocus style="outline:none"></div><div class="cs-xbar"><button type="button" class="cs-x" id="csClose" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div>${panel(window.THEME, { animate: true })}
+      <div class="btns"><button type="button" class="solid" id="csShare">Share my colors</button>${window.FriendStory ? `<button type="button" class="soft" id="csPlay">Play my reveal</button>` : ""}</div>`;
     f.querySelector("#csShare").onclick = (e) => share(e.target);
     f.querySelector("#csClose").onclick = () => d.close();
     const pl = f.querySelector("#csPlay"); if (pl) pl.onclick = () => { d.close(); window.FriendStory.play({ name: name(), doneLabel: "Done" }); };
