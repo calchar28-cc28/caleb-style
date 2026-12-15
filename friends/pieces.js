@@ -141,7 +141,11 @@
         keepSkin.add(b.i);
       }
       let skinN = 0; for (let i = 0; i < N; i++) { skin[i] = skin[i] && keepSkin.has(sb.L[i]) ? 1 : 0; skinN += skin[i]; }
-      const person = !!F || skinN > .015 * fgN;
+      // with no face, it's only a person when the shape is body-like (taller than wide). A hat, a pair of shoes or a bag on a plain
+      // background is wider than tall, and cream canvas or tan suede can pass for skin, so those go to the single-item box instead.
+      let bx0 = W, bx1 = 0; for (let i = 0; i < N; i++) if (fg[i]) { const x = i % W; if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; }
+      const bodyLike = fh / Math.max(1, bx1 - bx0) >= 1.35;
+      const person = !!F || (skinN > .015 * fgN && bodyLike);
       if (!person) { lab.delete(); ycc.delete(); return { person: false }; }
       // clothing = the person minus skin, minus the head (hats and hair aren't the piece you're scoring)
       // no face found (turned to the side, or cut off): a skin area up top is the face and neck, so everything above it is head (hats, hair)
