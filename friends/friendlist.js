@@ -49,6 +49,14 @@
 .fadd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
 .fsrch{position:relative}
 .sheet .fsrch input{width:100%;min-height:48px;border:0;box-shadow:inset 0 0 0 1px var(--line);border-radius:16px;padding:0 14px 0 40px;background:rgba(255,255,255,.7);color:var(--ink);font-size:17px;-webkit-appearance:none;appearance:none}
+/* keep room for the magnifying glass in every look (some looks set their own padding on all text boxes) */
+:root .sheet .fsrch input,:root[data-look] .sheet .fsrch input{padding-left:44px;padding-right:16px}
+:root[data-look=romantic] .sheet .fsrch input,:root[data-look=dreamy] .sheet .fsrch input{padding-left:48px}
+:root[data-look=romantic] .fsrch::before,:root[data-look=dreamy] .fsrch::before{left:19px}
+:root[data-look=romantic] .fsrch::after,:root[data-look=dreamy] .fsrch::after{left:32px}
+:root[data-look=editorial] .sheet .fsrch input{padding-left:36px}
+:root[data-look=editorial] .fsrch::before{left:4px}
+:root[data-look=editorial] .fsrch::after{left:17px}
 .fsrch::before{content:"";position:absolute;left:15px;top:50%;width:13px;height:13px;margin-top:-9px;border:2px solid var(--muted);border-radius:50%;pointer-events:none}
 .fsrch::after{content:"";position:absolute;left:28px;top:50%;width:7px;height:2px;margin-top:5px;background:var(--muted);transform:rotate(45deg);pointer-events:none}
 .fmsg{margin:-4px 2px 0;font-size:15px;color:var(--muted)}
