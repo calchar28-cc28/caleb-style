@@ -125,16 +125,19 @@
       const cloth = new Uint8Array(N);
       for (let y = chin; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; cloth[i] = fg[i] && !skin[i] ? 1 : 0; }
       { const m = new cv.Mat(H, W, cv.CV_8UC1); m.data.set(cloth); const k = cv.Mat.ones(3, 3, cv.CV_8U); cv.morphologyEx(m, m, cv.MORPH_OPEN, k); k.delete(); cloth.set(m.data); m.delete(); }
-      // rows down the body: how much clothing, its average color, and whether it splits into two legs
+      // rows down the body: how much clothing, its average color, and whether it splits into two legs.
+      // Two legs are two runs of about the same width; arms beside a torso are thin runs next to one wide one, so they don't count.
       const rows = [], ys = [];
       let maxC = 0; for (let y = 0; y < H; y++) { let c = 0; for (let x = 0; x < W; x++) c += cloth[y * W + x]; maxC = Math.max(maxC, c); }
       for (let y = 0; y < H; y++) {
-        let c = 0, runs = 0, inRun = false, gap = 0; const m = [0, 0, 0];
+        let c = 0, gap = 99; const m = [0, 0, 0], lens = [];
         for (let x = 0; x < W; x++) {
           const i = y * W + x;
-          if (cloth[i]) { c++; m[0] += ld[i * 3]; m[1] += ld[i * 3 + 1]; m[2] += ld[i * 3 + 2]; if (!inRun) { if (runs && gap >= 2) runs++; else if (!runs) runs = 1; inRun = true; } gap = 0; }
-          else { if (inRun) inRun = false; gap++; }
+          if (cloth[i]) { c++; m[0] += ld[i * 3]; m[1] += ld[i * 3 + 1]; m[2] += ld[i * 3 + 2]; if (gap >= 2 || !lens.length) lens.push(0); lens[lens.length - 1]++; gap = 0; }
+          else gap++;
         }
+        lens.sort((a, b) => b - a);
+        const runs = lens.length >= 2 && lens[1] >= .3 * (lens[0] + lens[1]) ? 2 : 1;
         if (c >= Math.max(3, .06 * maxC)) { rows.push({ y, c, m: m.map((v) => v / c), runs }); ys.push(y); }
       }
       const ld0 = new Uint8Array(ld); lab.delete(); ycc.delete();
