@@ -221,7 +221,7 @@ body.setting-up main{display:none}
 .bar span:last-child{text-align:right;font-weight:500}
 #why{margin-top:18px;display:grid;gap:12px}
 #result.isOutfit .fvb,#result.isOutfit #saveCats{display:none}#result:not(.isOutfit) #oBars{display:none}
-#oBars .bar:first-child{margin-bottom:14px}#oBars .bar:last-child{margin-top:14px}
+#oBars .bar{grid-template-columns:6.6em minmax(0,1fr) 2.2em}#oBars .bar:first-child{margin-bottom:14px}#oBars .bar:last-child{margin-top:14px}
 #why h3,.sheet h3{font-family:var(--serif);font-weight:400;font-size:26px;margin:0;color:var(--plum)}
 .why{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .why li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;align-items:baseline;font-size:17px;line-height:1.3}
@@ -584,7 +584,7 @@ function outfitWhy(o) {
   return { good: good.slice(0, 3), bad: bad.slice(0, 3) };
 }
 function outfitBars(o, fill) {
-  const rows = (o.whole != null ? [["Whole look", o.whole]] : []).concat(o.pieces.map((p) => [p.label, p.s]), o.tg != null ? [["Together", o.tg]] : []);
+  const rows = (o.whole != null ? [["Whole look", o.whole]] : []).concat(o.pieces.map((p) => [p.label, p.s]), o.tg != null ? [["Pieces match", o.tg]] : []);
   $("oBars").innerHTML = rows.map(([l, v]) => `<div class="bar"><span>${esc(l)}</span><i><b style="width:${fill ? Math.max(0, Math.min(100, v)) : 0}%" data-w="${Math.max(0, Math.min(100, v))}"></b></i><span>${Math.round(v)}</span></div>`).join("");
 }
 const fillOutfitBars = () => $("oBars").querySelectorAll("b[data-w]").forEach((b) => (b.style.width = b.dataset.w + "%"));
@@ -869,7 +869,7 @@ function render() {
   $("outfitMeta").textContent = og.length === 1 ? "1 saved outfit." : `${og.length} saved, best match first.`;
   $("olist").innerHTML = og.map((g, i) => {
     const link = /^https:\/\//.test(g.link) ? `<a href="${esc(g.link)}" target="_blank" rel="noopener">${esc(g.name)}</a>` : esc(g.name);
-    const parts = (g.whole != null ? [`<span>whole look ${Math.round(g.whole)}</span>`] : []).concat((g.pieces || []).map((p) => `<span>${esc(p.label)} ${Math.round(p.s)}</span>`)).concat(g.tg != null ? [`<span>together ${Math.round(g.tg)}</span>`] : []);
+    const parts = (g.whole != null ? [`<span>whole look ${Math.round(g.whole)}</span>`] : []).concat((g.pieces || []).map((p) => `<span>${esc(p.label)} ${Math.round(p.s)}</span>`)).concat(g.tg != null ? [`<span>pieces match ${Math.round(g.tg)}</span>`] : []);
     return `<div class="pk" data-g="${esc(g.id)}"><img src="${thumbSrc(g.thumb)}" alt=""${g.hd ? ` data-hd="${esc(g.hdId)}"` : ""}>
       <div><div class="t">#${i + 1} · ${link}</div><div class="s">${parts.join(" · ")}</div></div>
       <div><div class="p">${g.s.toFixed(1)}%</div>${g.ps.length === 1 ? `<button class="x" type="button" data-id="${esc(g.id)}">Remove</button>` : ""}</div></div>`;
@@ -929,7 +929,7 @@ function openSheet(gid) {
   const f = $("sheetForm");
   const opts = [...CATS, ...(CATS.includes(cat) ? [] : [cat])].map((c) => `<option${c === cat ? " selected" : ""}>${esc(c)}</option>`).join("");
   const many = g.ps.length > 1;
-  f.innerHTML = `<div class="hd" tabindex="-1" autofocus><img id="eImg" src="${thumbSrc(g.thumb)}" alt="Open full screen"${g.hd ? ` data-hd="${esc(g.hdId)}"` : ""}><div><div class="p">${g.s.toFixed(1)}%</div><div class="s">${verdict(g.s)}${g.top ? " · top " + esc(g.top) + "%" : ""}${many ? " · average of " + g.ps.length + " photos" : ""}${g.pieces ? "<br>" + (g.whole != null ? ["Whole look " + Math.round(g.whole)] : []).concat(g.pieces.map((p) => esc(p.label) + " " + Math.round(p.s))).concat(g.tg != null ? ["together " + Math.round(g.tg)] : []).join(" · ") : ""}</div></div></div>
+  f.innerHTML = `<div class="hd" tabindex="-1" autofocus><img id="eImg" src="${thumbSrc(g.thumb)}" alt="Open full screen"${g.hd ? ` data-hd="${esc(g.hdId)}"` : ""}><div><div class="p">${g.s.toFixed(1)}%</div><div class="s">${verdict(g.s)}${g.top ? " · top " + esc(g.top) + "%" : ""}${many ? " · average of " + g.ps.length + " photos" : ""}${g.pieces ? "<br>" + (g.whole != null ? ["Whole look " + Math.round(g.whole)] : []).concat(g.pieces.map((p) => esc(p.label) + " " + Math.round(p.s))).concat(g.tg != null ? ["pieces match " + Math.round(g.tg)] : []).join(" · ") : ""}</div></div></div>
     <input id="eName" value="${esc(g.name)}" placeholder="Name" aria-label="Name" autocomplete="off">
     <div class="meta"><label class="sel"${g.kind === "outfit" ? " hidden" : ""}><select id="eCat" aria-label="Category">${opts}</select></label><button type="button" class="chip gotBtn" id="eGot" aria-pressed="${!!g.got}">${g.got ? "✓ Got it · " + fmtDate(g.got) : "Got it"}</button>${many ? `<div class="phs">${g.ps.map((p) => `<figure><img src="${thumbSrc(p.thumb)}" alt="${Number(p.s).toFixed(1)}%"${p.hd ? ` data-hd="${esc(p.id)}"` : ""} data-view="${esc(p.id)}"><button type="button" data-rm="${esc(p.id)}" aria-label="Remove this photo">×</button></figure>`).join("")}</div>` : ""}</div>
     <details class="more"><summary>${g.store || g.link ? esc([g.store, g.link ? "link saved" : ""].filter(Boolean).join(" · ")) : "Store and link"}</summary>
