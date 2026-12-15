@@ -70,7 +70,7 @@
     const w = pre((r) => r.c), sL = pre((r) => r.c * r.m[0]), sA = pre((r) => r.c * r.m[1]), sB = pre((r) => r.c * r.m[2]);
     const sQ = pre((r) => r.c * (r.m[0] * r.m[0] + r.m[1] * r.m[1] + r.m[2] * r.m[2]));
     const cost = (i, j) => { const c = w[j] - w[i]; if (c <= 0) return 0; const l = sL[j] - sL[i], a = sA[j] - sA[i], b = sB[j] - sB[i]; return (sQ[j] - sQ[i]) - (l * l + a * a + b * b) / c; };
-    const total = w[n], lam = Math.max(1, cost(0, n)) * 0.02 + total * 4;   // a new band has to explain real color change
+    const total = w[n], lam = Math.max(1, cost(0, n)) * 0.008 + total * 4;   // a new band has to explain real color change
     const best = new Float64Array(n + 1).fill(Infinity), from = new Int32Array(n + 1); best[0] = 0;
     for (let j = 1; j <= n; j++) for (let i = 0; i < j; i++) {
       if (j - i < minH && !(i === 0 && j === n)) continue;
@@ -88,6 +88,23 @@
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const o = (y * W + x) * 4; for (let k = 0; k < 4; k++) { let s = 0; for (let d = Math.max(0, x - r); d <= Math.min(W - 1, x + r); d++) s += acc[(y * W + d) * 4 + k]; tmp[o + k] = s; } }
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const o = (y * W + x) * 4; const s = [0, 0, 0, 0]; for (let d = Math.max(0, y - r); d <= Math.min(H - 1, y + r); d++) for (let k = 0; k < 4; k++) s[k] += tmp[(d * W + x) * 4 + k]; const c = Math.max(s[3], 1e-6); out[(y * W + x) * 3] = s[0] / c; out[(y * W + x) * 3 + 1] = s[1] / c; out[(y * W + x) * 3 + 2] = s[2] / c; }
     return out;
+  }
+  // a piece's few main colors in a band of rows (a small k-means), so stripes and color-blocking keep each of their colors
+  function palette(Q, m, W, lo, hi, fallback) {
+    const pts = []; let step = 1, cnt = 0;
+    for (let y = lo; y < hi; y++) for (let x = 0; x < W; x++) if (m[y * W + x]) cnt++;
+    step = Math.max(1, Math.floor(cnt / 1500)); let k = 0;
+    for (let y = lo; y < hi; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (m[i] && (k++ % step === 0)) pts.push(Q(i)); }
+    if (pts.length < 30) return [fallback];
+    pts.sort((a, b) => a[0] - b[0]);
+    let C = [.15, .5, .85].map((f) => pts[Math.floor(f * (pts.length - 1))].slice());
+    for (let it = 0; it < 8; it++) {
+      const s = C.map(() => [0, 0, 0, 0]);
+      for (const p of pts) { let bi = 0, bd = 1e9; C.forEach((c, j) => { const d = dLab(p, c); if (d < bd) { bd = d; bi = j; } }); s[bi][0] += p[0]; s[bi][1] += p[1]; s[bi][2] += p[2]; s[bi][3]++; }
+      C = C.map((c, j) => (s[j][3] ? [s[j][0] / s[j][3], s[j][1] / s[j][3], s[j][2] / s[j][3]] : c));
+      if (it === 7) C = C.filter((_, j) => s[j][3] >= .08 * pts.length);   // drop colors that are only a stray detail
+    }
+    return C.length ? C : [fallback];
   }
   function meanOf(rows, a, b) { let c = 0; const m = [0, 0, 0]; for (let i = a; i < b; i++) { c += rows[i].c; for (let k = 0; k < 3; k++) m[k] += rows[i].c * rows[i].m[k]; } return c ? m.map((v) => v / c) : m; }
 
@@ -116,12 +133,20 @@
         skin[i] = ref ? (tone && dLab(px(i), ref) < 26 ? 1 : 0) : (tone ? 1 : 0);
       }
       const sb = blobs(cv, skin, W, H), keepSkin = new Set();
-      for (const b of sb.list) if (b.n >= .0015 * fgN && b.n <= .14 * fgN) keepSkin.add(b.i);   // big tan areas are khakis or a camel coat, not skin
+      let fy0 = H, fy1 = 0; for (let i = 0; i < N; i++) if (fg[i]) { const y = (i - i % W) / W; if (y < fy0) fy0 = y; if (y > fy1) fy1 = y; }
+      const fh = Math.max(1, fy1 - fy0);
+      for (const b of sb.list) {
+        if (b.n < .0015 * fgN || b.n > .14 * fgN) continue;               // big tan areas are khakis or a camel coat, not skin
+        if (b.y > fy0 + .85 * fh && !F) continue;                         // tan at the very bottom is brown shoes, not feet
+        keepSkin.add(b.i);
+      }
       let skinN = 0; for (let i = 0; i < N; i++) { skin[i] = skin[i] && keepSkin.has(sb.L[i]) ? 1 : 0; skinN += skin[i]; }
       const person = !!F || skinN > .015 * fgN;
       if (!person) { lab.delete(); ycc.delete(); return { person: false }; }
       // clothing = the person minus skin, minus the head (hats and hair aren't the piece you're scoring)
-      const chin = F ? Math.min(H, Math.round(F[1] + F[3] * 1.12)) : 0;
+      // no face found (turned to the side, or cut off): a skin area up top is the face and neck, so everything above it is head (hats, hair)
+      let chin = F ? Math.min(H, Math.round(F[1] + F[3] * 1.12)) : 0;
+      if (!F) for (const b of sb.list) if (keepSkin.has(b.i) && b.y + b.h / 2 < fy0 + .3 * fh && b.y + b.h < fy0 + .4 * fh) chin = Math.max(chin, b.y + b.h);
       const cloth = new Uint8Array(N);
       for (let y = chin; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; cloth[i] = fg[i] && !skin[i] ? 1 : 0; }
       { const m = new cv.Mat(H, W, cv.CV_8UC1); m.data.set(cloth); const k = cv.Mat.ones(3, 3, cv.CV_8U); cv.morphologyEx(m, m, cv.MORPH_OPEN, k); k.delete(); cloth.set(m.data); m.delete(); }
@@ -168,7 +193,8 @@
       if (!F && info[0].legs > .45) firstLegs = 0;
       else for (let i = 1; i < info.length; i++) {
         const s = info[i]; if (s.label) break;
-        if (s.legs > .3 || (s.wide < .92 * info[0].wide && s.y0 > yTop + .25 * span && dLab(s.color, info[i - 1].color) > 15)) { firstLegs = i; break; }
+        const lowEnough = s.y0 + (s.y1 - s.y0) / 2 > yTop + .35 * span && (s.y1 - s.y0) > .08 * span;   // a collar or a hand at the top isn't legs
+        if ((s.legs > .3 && lowEnough) || (s.wide < .92 * info[0].wide && s.y0 > yTop + .25 * span && dLab(s.color, info[i - 1].color) > 15)) { firstLegs = i; break; }
       }
       if (firstLegs < 0 && F) {   // matching top and pants: split where the legs begin, about 3.2 face-heights below the chin
         const waist = chin + F[3] * 3.0;
@@ -183,7 +209,8 @@
       const joined = [];
       for (const s of info) { const p = joined[joined.length - 1]; if (p && p.label === s.label) { p.b = s.b; p.y1 = s.y1; } else joined.push({ ...s }); }
       // where two pieces meet, rows aren't enough (a sleeve hangs past the jacket's hem, a shirt tail over the waistband):
-      // near each seam, every pixel goes to whichever piece's color it's closer to, on a slightly blurred copy so prints read as one color
+      // near each seam, every pixel goes to whichever piece's colors it's closest to (each piece keeps its 3 main colors, so a navy stripe
+      // stays with a striped shirt even next to dark pants), on a slightly blurred copy so busy prints read as their main colors
       const owner = new Int8Array(N).fill(-1);
       joined.forEach((s, k) => { for (let y = s.y0; y < s.y1; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (cloth[i]) owner[i] = k; } });
       if (joined.length > 1) {
@@ -192,9 +219,13 @@
           const A = joined[k], B = joined[k + 1], seam = B.y0, mean = (s, lo, hi) => { const m = [0, 0, 0]; let c = 0; for (let y = lo; y < hi; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (cloth[i]) { const q = Q(i); m[0] += q[0]; m[1] += q[1]; m[2] += q[2]; c++; } } return c ? m.map((v) => v / c) : s.color; };
           const ca = mean(A, Math.max(A.y0, seam - 3 * z), Math.max(A.y0 + 1, seam - z)), cb = mean(B, Math.min(B.y1 - 1, seam + z), Math.min(B.y1, seam + 3 * z));
           if (dLab(ca, cb) < 10) continue;
-          for (let y = Math.max(A.y0, seam - z); y < Math.min(B.y1, seam + z); y++) for (let x = 0; x < W; x++) {
+          const pa = palette(Q, cloth, W, Math.max(A.y0, seam - 3 * z), Math.max(A.y0 + 1, seam - Math.round(.04 * span)), ca);
+          const pb = palette(Q, cloth, W, Math.min(B.y1 - 1, seam + z), Math.min(B.y1, seam + 3 * z), cb);
+          const near = (q, pal) => Math.min(...pal.map((c) => dLab(q, c)));
+          for (let y = Math.max(A.y0, seam - Math.round(.04 * span)); y < Math.min(B.y1, seam + z); y++)   // sleeves and hems hang down past the seam; bottoms barely rise above it
+           for (let x = 0; x < W; x++) {
             const i = y * W + x; if (!cloth[i]) continue; const q = Q(i);
-            owner[i] = dLab(q, ca) <= dLab(q, cb) ? k : k + 1;
+            owner[i] = near(q, pa) <= near(q, pb) ? k : k + 1;
           }
         }
       }
