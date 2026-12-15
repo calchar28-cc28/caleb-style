@@ -277,7 +277,9 @@
       window.FRIEND.profile = p; window.FriendLooks.apply(p.look);
     }
     const face = (w => w.charAt(0).toUpperCase() + w.slice(1))(p.words.join(", ")) + ". Your scores weigh how well an item's lines, size and colors echo that.";
-    if (window.FriendColors) view(window.FriendColors.reveal(p, face) + `<button class="solid" id="suStart" type="button">Start scoring</button>`), window.FriendColors.wireReveal();
+    const results = () => { view(window.FriendColors.reveal(p, face) + `<button class="solid" id="suStart" type="button">Start scoring</button>`); window.FriendColors.wireReveal(); $("suStart").onclick = () => location.reload(); };
+    if (window.FriendColors && window.FriendStory) { view(""); window.FriendStory.play({ name: p.name, profile: p, onDone: results }); return; }
+    if (window.FriendColors) results();
     else {
       const sw = (list) => list.map(([n, h]) => `<div class="sw"><span style="background:${h}"></span>${esc(n)}</div>`).join("");
       view(`<h1>${esc(p.name)} <em>Style</em></h1><p class="lead">You're all set. Here's what it read.</p>

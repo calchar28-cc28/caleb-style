@@ -10,7 +10,7 @@ rep('<link rel="apple-touch-icon" href="icon-180.png?v=3">\n<link rel="icon" hre
     '<link rel="apple-touch-icon" href="icon-180.png">\n<link rel="icon" href="icon-192.png">\n')
 rep('<meta name="apple-mobile-web-app-title" content="Caleb Style">', '<meta name="apple-mobile-web-app-title" content="Style">')
 rep('<meta name="theme-color" content="#1F4E8C">', '''<meta name="theme-color" content="#1F4E8C">
-<script src="themes.js?v=1"></script>
+<script src="themes.js?v=3"></script>
 <script src="looks.js?v=15"></script>
 <script src="prior.js?v=1"></script>
 <script>(() => { const t = window.THEME.t; document.documentElement.style.background = t.intro; const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t.intro; })();</script>''')
@@ -103,9 +103,10 @@ rep('<script>\n// The welcome screen', '''<script>
 document.getElementById("who").textContent = window.FRIEND.name || "Your";
 document.getElementById("introL").textContent = window.FRIEND_INITIAL || "S";
 </script>
-<script src="palette.js?v=3"></script>
-<script src="colors.js?v=8"></script>
-<script src="setup.js?v=20"></script>
+<script src="palette.js?v=5"></script>
+<script src="colors.js?v=10"></script>
+<script src="story.js?v=5"></script>
+<script src="setup.js?v=23"></script>
 <script>if (!window.FRIEND.profile) window.FriendSetup.start();</script>
 <script>
 // The welcome screen''')

@@ -180,9 +180,10 @@ body.setting-up #flow{opacity:1}
       d.addEventListener("click", (e) => { if (e.target === d) d.close(); }); }
     const f = d.querySelector("form");
     f.innerHTML = `<div tabindex="-1" autofocus style="outline:none"></div>${panel(window.THEME, { animate: true })}
-      <div class="btns"><button type="button" class="solid" id="csShare">Share my colors</button><button type="button" class="soft" id="csClose">Close</button></div>`;
+      <div class="btns"><button type="button" class="solid" id="csShare">Share my colors</button>${window.FriendStory ? `<button type="button" class="soft" id="csPlay">Play my reveal</button>` : ""}<button type="button" class="soft" id="csClose">Close</button></div>`;
     f.querySelector("#csShare").onclick = (e) => share(e.target);
     f.querySelector("#csClose").onclick = () => d.close();
+    const pl = f.querySelector("#csPlay"); if (pl) pl.onclick = () => { d.close(); window.FriendStory.play({ name: name(), doneLabel: "Done" }); };
     prepare(); d.showModal(); d.scrollTop = 0; f.scrollTop = 0; requestAnimationFrame(() => { d.scrollTop = 0; f.scrollTop = 0; });
   }
   function addButton() {
@@ -196,5 +197,5 @@ body.setting-up #flow{opacity:1}
   const boot = () => { addButton(); addFlow(); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 
-  window.FriendColors = { reveal, wireReveal, openSheet, share, cardBlob, addButton, panel };
+  window.FriendColors = { reveal, wireReveal, openSheet, share, cardBlob, addButton, panel, prepareCard: prepare };
 })();

@@ -381,8 +381,8 @@ $("fullBtn").onclick = () => { if (!photoLoaded) return pick(); cropToken++; cro
 
 // ---------- why: turn the scorer's measurements into plain reasons ----------
 const FACE = {
-  coloring: { good: "Colors sit well with your skin, hair and eyes", up: "Colors fight your natural coloring", down: "Colors fight your natural coloring" },
-  contrast: { good: "Light-to-dark contrast fits your coloring", up: "More contrast than your coloring carries", down: "Too low-contrast for your coloring" },
+  coloring: { good: "Colors sit well with your skin, hair and eyes", up: "Colors fight your skin, hair and eyes", down: "Colors fight your skin, hair and eyes" },
+  contrast: { good: "Light-to-dark contrast fits your face", up: "More contrast than your face carries", down: "Too low-contrast for your face" },
   detail: { good: "Right amount of detail for you", up: "Busier than suits you", down: "Plainer than suits you" },
   angularity: { good: "Line shapes echo your features", up: "Sharper, more angular lines than suit you", down: "Softer, rounder lines than suit you" },
   orthogonal: { good: "Right amount of structure for you", up: "More boxy and rigid than suits you", down: "Less structured than suits you" }

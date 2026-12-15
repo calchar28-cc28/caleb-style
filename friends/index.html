@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Style">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#1F4E8C">
-<script src="themes.js?v=2"></script>
+<script src="themes.js?v=3"></script>
 <script src="looks.js?v=17"></script>
 <script src="prior.js?v=1"></script>
 <script src="supabase.js?v=1"></script>
@@ -507,8 +507,8 @@ $("adjustBtn").onclick = () => { cropToken++; if (PC) { PC.cur = -1; showChips()
 
 // ---------- why: turn the scorer's measurements into plain reasons ----------
 const FACE = {
-  coloring: { good: "Colors sit well with your skin, hair and eyes", up: "Colors fight your natural coloring", down: "Colors fight your natural coloring" },
-  contrast: { good: "Light-to-dark contrast fits your coloring", up: "More contrast than your coloring carries", down: "Too low-contrast for your coloring" },
+  coloring: { good: "Colors sit well with your skin, hair and eyes", up: "Colors fight your skin, hair and eyes", down: "Colors fight your skin, hair and eyes" },
+  contrast: { good: "Light-to-dark contrast fits your face", up: "More contrast than your face carries", down: "Too low-contrast for your face" },
   detail: { good: "Right amount of detail for you", up: "Busier than suits you", down: "Plainer than suits you" },
   angularity: { good: "Line shapes echo your features", up: "Sharper, more angular lines than suit you", down: "Softer, rounder lines than suit you" },
   orthogonal: { good: "Right amount of structure for you", up: "More boxy and rigid than suits you", down: "Less structured than suits you" }
@@ -568,13 +568,13 @@ function outfitWhy(o) {
   // contrast the pieces only have together (a light top over dark pants)
   const lowAlone = o.ps.filter((p) => (p.r.parts.contrast ?? 1) < .35).length, cAll = o.all.parts.contrast ?? 0;
   const sharedC = lowAlone && cAll >= .45;
-  if (sharedC) good.push("Together the pieces give you the contrast your coloring needs");
+  if (sharedC) good.push("Together the pieces give you the contrast your face needs");
   if (best.s >= 75) good.push(`${best.label} ${isAre(best.label)} carrying it (${Math.round(best.s)})`);
   if (ps.length > 1 && worst.s < 70 && best.s - worst.s >= 8) bad.push(`${worst.label} ${isAre(worst.label)} pulling this down (${Math.round(worst.s)})`);
   if (tg) {
     if (tg.pair >= .95) good.push("Colors pair well across the pieces"); else if (tg.pair < .7 && tg.worst) bad.push(`${tg.worst[0]} and ${tg.worst[1].toLowerCase()} clash in color`);
-    if (tg.contrast >= .75) { if (!sharedC) good.push("Light-to-dark contrast suits your coloring"); }
-    else if (tg.contrast < .45) bad.push(tg.outfitC < tg.yours * .7 ? "Lower contrast than your coloring carries" : "More contrast than your coloring carries");
+    if (tg.contrast >= .75) { if (!sharedC) good.push("Light-to-dark contrast suits your face"); }
+    else if (tg.contrast < .45) bad.push(tg.outfitC < tg.yours * .7 ? "Lower contrast than your face carries" : "More contrast than your face carries");
     if (tg.texture < 1) bad.push("Two busy textures fighting each other");
     else if (tg.nBusy === 1) good.push("One statement texture, the rest stays quiet");
   }
@@ -1134,9 +1134,10 @@ $("restoreGo").onclick = async () => {
 document.getElementById("who").textContent = window.FRIEND.name || "Your";
 document.getElementById("introL").textContent = window.FRIEND_INITIAL || "S";
 </script>
-<script src="palette.js?v=4"></script>
-<script src="colors.js?v=9"></script>
-<script src="setup.js?v=21"></script>
+<script src="palette.js?v=5"></script>
+<script src="colors.js?v=10"></script>
+<script src="story.js?v=5"></script>
+<script src="setup.js?v=23"></script>
 <script src="friendlist.js?v=21"></script>
 <script>if (!window.FRIEND.profile) window.FriendSetup.start();</script>
 <script>

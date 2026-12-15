@@ -94,7 +94,7 @@
     if (ratio(cream, dusk) < 3) return null;
     const second = picks.find((c) => c !== accentC && c !== goodC && C(c.l) >= 10) || accentC;
     const words = [p.contrast >= 40 ? "strong contrast between your hair and skin" : p.contrast >= 25 ? "medium contrast between your hair and skin" : "soft, low contrast between your hair and skin",
-      p.warmth > 0.25 ? "a warm undertone" : p.warmth < -0.25 ? "a cool undertone" : "a neutral undertone", p.clarity > 0.55 ? "clear, vivid coloring" : p.clarity < 0.3 ? "soft, blended coloring" : "balanced coloring"];
+      p.warmth > 0.25 ? "a warm undertone" : p.warmth < -0.25 ? "a cool undertone" : "a neutral undertone", p.clarity > 0.55 ? "clear, vivid eyes and hair" : p.clarity < 0.3 ? "soft, blended eyes and hair" : "balanced eyes and hair"];
     const kind = (p.depth < 30 ? "deep, " : p.depth > 45 ? "light, " : "medium-depth, ") + (p.warmth > 0.25 ? "warm" : p.warmth < -0.25 ? "cool" : "neutral") + (p.clarity < 0.3 ? " and soft" : p.clarity > 0.55 ? " and clear" : "");
     const easy = [p.depth < 30 && p.contrast >= 35 ? "pastels" : p.depth > 45 ? "black and very heavy dark colors" : "stark black", p.warmth > 0.25 ? "icy blue-pinks" : p.warmth < -0.25 ? "orange and mustard" : null,
       p.clarity < 0.3 ? "neon brights" : p.clarity > 0.55 ? "greyed-out colors" : null, "colors right at your skin tone near your face"].filter(Boolean);
