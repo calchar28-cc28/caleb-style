@@ -16,6 +16,7 @@
 <script src="prior.js?v=1"></script>
 <script src="supabase.js?v=1"></script>
 <script src="cloud.js?v=3"></script>
+<script src="pieces.js?v=1"></script>
 <script>(() => { const t = window.THEME.t; document.documentElement.style.background = t.intro; const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t.intro; })();</script>
 <link rel="preload" href="../fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
@@ -118,17 +119,24 @@ body.setting-up main{display:none}
 #status:empty{display:none}
 #tools{margin-bottom:8px}   /* breathing room under the buttons now the status line is usually hidden */   /* only shows while loading, scoring or when something needs saying */
 #box.locked{pointer-events:none}#box.locked .h{display:none}
+.mode{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:rgba(255,255,255,.5);padding:4px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line)}
+.mode button{min-height:34px;font-size:15px;background:transparent;color:var(--plum)}
+.mode button[aria-pressed=true]{background:var(--plum);color:var(--cream)}
+#pieceChips{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);flex-wrap:nowrap;gap:6px;padding:4px;border-radius:999px;background:rgba(240,236,226,.82);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 4px 14px rgba(31,42,68,.18);z-index:2}
+#pieceChips .chip{min-height:34px;padding:0 13px;font-size:15px;background:transparent;box-shadow:none}#pieceChips .chip[aria-pressed=true]{background:var(--plum)}#pieceChips[hidden]{display:none}
 #adjustBtn{display:block;justify-self:start;background:none;color:var(--muted);min-height:32px;font-size:15px;font-weight:400;padding:0 10px;margin:-6px 0 2px;text-decoration:underline;text-underline-offset:3px}
 </style>
 <header id="top">
   <h1><span id="who"></span> <em>Style</em></h1>
-  <p>Pick a photo or screenshot of one item and see how well it fits you.</p>
+  <p id="lede">Pick a photo or screenshot of one item and see how well it fits you.</p>
 </header>
 <section class="card" id="stageCard">
+  <div class="mode" id="mode"><button type="button" data-m="item" aria-pressed="true">Item</button><button type="button" data-m="outfit" aria-pressed="false">Outfit</button></div>
   <div id="stage">
     <button id="pickBig" type="button">Pick a photo<small>Screenshots work great</small></button>
     <img id="photo" alt="" hidden>
     <div id="box"><span class="h" data-c="nw"></span><span class="h" data-c="ne"></span><span class="h" data-c="sw"></span><span class="h" data-c="se"></span></div>
+    <div class="chips" id="pieceChips" hidden></div>
   </div>
   <div id="tools">
     <button id="scoreBtn" class="solid" type="button" disabled>Score this</button>
@@ -212,6 +220,8 @@ body.setting-up main{display:none}
 .bar i b{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--coral),var(--dusk));transition:width 1s cubic-bezier(.2,.8,.2,1)}
 .bar span:last-child{text-align:right;font-weight:500}
 #why{margin-top:18px;display:grid;gap:12px}
+#result.isOutfit .fvb,#result.isOutfit #saveCats{display:none}#result:not(.isOutfit) #oBars{display:none}
+#oBars .bar:last-child{margin-top:14px}
 #why h3,.sheet h3{font-family:var(--serif);font-weight:400;font-size:26px;margin:0;color:var(--plum)}
 .why{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .why li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;align-items:baseline;font-size:17px;line-height:1.3}
@@ -239,8 +249,9 @@ details.more[open]{display:grid;gap:10px}
   <form id="save" novalidate><div class="grow">
   <div id="topline" class="rv" style="--i:1"></div>
   <div id="rank" class="rv" style="--i:1" hidden></div>
-  <div class="bar rv" style="--i:2"><span>Face fit</span><i><b id="fBar"></b></i><span id="fVal"></span></div>
-  <div class="bar rv" style="--i:2"><span>Favorites</span><i><b id="vBar"></b></i><span id="vVal"></span></div>
+  <div class="bar rv fvb" style="--i:2"><span>Face fit</span><i><b id="fBar"></b></i><span id="fVal"></span></div>
+  <div class="bar rv fvb" style="--i:2"><span>Favorites</span><i><b id="vBar"></b></i><span id="vVal"></span></div>
+  <div id="oBars" class="rv" style="--i:2"></div>
   <div id="why" class="rv" style="--i:3"></div>
   <div class="fields">
     <input id="name" class="rv" style="--i:4" placeholder="Name it (e.g. Samba OG Aurora Ink)" autocomplete="off" enterkeyhint="done">
@@ -256,7 +267,9 @@ details.more[open]{display:grid;gap:10px}
 </div></dialog>
 
 <style>
-#picks h2{font-size:44px}
+#picks h2,#outfits h2{font-size:44px}
+#outfitMeta{color:var(--muted);font-size:16px;margin:4px 0 10px}
+#olist{display:grid;gap:10px}
 #pickMeta{color:var(--muted);font-size:16px;margin:4px 0 10px}
 #sync{display:inline-flex;align-items:center;gap:8px;min-height:36px;font-weight:400;font-size:15px;color:var(--plum);background:rgba(255,255,255,.6);border-radius:999px;padding:6px 12px;box-shadow:inset 0 0 0 1px var(--line);margin-bottom:14px}
 #sync::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--dusk)}
@@ -343,6 +356,11 @@ details.more[open]{display:grid;gap:10px}
   <div id="restoreBox"><textarea id="restoreText" placeholder="Paste a backup here"></textarea><button id="restoreGo" class="solid" type="button">Restore</button></div>
   <button type="button" id="sync"></button>
 </section>
+<section class="card" id="outfits" hidden>
+  <h2>My <em>outfits</em></h2>
+  <div id="outfitMeta">Your saved outfits, best match first.</div>
+  <div id="olist"></div>
+</section>
 
 <dialog class="sheet" id="sheet"><form method="dialog" id="sheetForm"></form></dialog>
 <dialog class="viewer" id="viewer"><img id="viewImg" alt=""><span>Tap to close</span></dialog>
@@ -360,7 +378,7 @@ let ready = false, nextId = 1; const waiting = new Map();
 let worker = null;
 try {
   if (!window.FRIEND.profile) throw new Error("setup first");
-  worker = new Worker("worker.js?v=5");
+  worker = new Worker("worker.js?v=6");
   worker.onmessage = (e) => {
     const m = e.data;
     if (m.kind === "ready") { worker.postMessage({ kind: "profile", profile: window.FRIEND.profile }); ready = true; $("scoreBtn").disabled = !photoLoaded; if (photoLoaded) autoCrop(); else say(""); }
@@ -369,12 +387,45 @@ try {
   };
   worker.onerror = () => say("The scorer couldn't start on this device.");
 } catch (e) { if (window.FRIEND.profile) say("The scorer couldn't start on this device."); }
-function ask(kind, d, profile) {   // profile: a friend's shared profile, when scoring for them
-  return new Promise((res) => { const id = nextId++; waiting.set(id, res); worker.postMessage({ kind, id, buf: d.data.buffer, w: d.width, h: d.height, profile }, [d.data.buffer]); });
+function ask(kind, d, profile, extra) {   // profile: a friend's shared profile, when scoring for them
+  return new Promise((res) => { const id = nextId++; waiting.set(id, res); worker.postMessage({ kind, id, buf: d.data.buffer, w: d.width, h: d.height, profile, ...(extra || {}) }, [d.data.buffer]); });
+}
+// the photo at a set size, for the piece finder and piece scoring
+function pixels(bmp, max) {
+  const k = Math.min(1, max / Math.max(bmp.width, bmp.height)), c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
+  const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(bmp, 0, 0, c.width, c.height); return x.getImageData(0, 0, c.width, c.height);
 }
 
 // ---------- photo + crop box ----------
 let photoLoaded = false, imgBmp = null, crop = { x: .1, y: .1, w: .8, h: .8 }, cropToken = 0;
+// Item or Outfit. PC: the pieces found on a model (top, bottoms, shoes), and which one is being scored (-1: your own box)
+let MODE = localStorage.getItem("friendstyle.mode") === "outfit" ? "outfit" : "item", PC = null;
+const LEDE = { item: "Pick a photo or screenshot of one item and see how well it fits you.", outfit: "Pick a photo of someone wearing a whole outfit and see how the pieces work on you and together." };
+const pieceWord = (l) => ({ Top: "top", Bottoms: "bottoms", Shoes: "shoes" }[l] || "item");
+function setMode(m, init) {
+  MODE = m; try { localStorage.setItem("friendstyle.mode", m); } catch {}
+  $("mode").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.m === m)));
+  $("lede").textContent = LEDE[m]; $("fullBtn").hidden = m === "outfit";
+  if (init) return;
+  if (photoLoaded && ready) autoCrop(); else showChips();
+}
+$("mode").onclick = (e) => { const b = e.target.closest("[data-m]"); if (b && b.dataset.m !== MODE) setMode(b.dataset.m); };
+setMode(MODE, true);
+function boxTo(b) { const pad = .025, x = Math.max(0, b.x - pad), y = Math.max(0, b.y - pad); crop = { x, y, w: Math.min(1 - x, b.w + 2 * pad), h: Math.min(1 - y, b.h + 2 * pad) }; place(); }
+function showChips() {
+  const el = $("pieceChips"), on = !!PC && MODE === "item" && PC.pieces.length > 1;
+  el.hidden = !on; if (!on) { el.innerHTML = ""; return; }
+  el.innerHTML = PC.pieces.map((p, i) => `<button type="button" class="chip" data-i="${i}" aria-pressed="${i === PC.cur}">${esc(p.label)}</button>`).join("");
+}
+function pieceSay() {
+  const p = PC.pieces[PC.cur], others = PC.pieces.filter((_, i) => i !== PC.cur).map((x) => x.label);
+  say(others.length ? `Scoring just the ${pieceWord(p.label)}. Tap ${others.join(" or ")} to score that instead.` : `Box is on the ${pieceWord(p.label)}. Tap Score this.`);
+}
+$("pieceChips").onclick = (e) => {
+  const b = e.target.closest("[data-i]"); if (!b || !PC) return;
+  cropToken++; PC.cur = Number(b.dataset.i); boxTo(PC.pieces[PC.cur].box); lockBox(true); showChips(); pieceSay();
+};
 const photo = $("photo"), box = $("box"), stage = $("stage");
 function pick() { $("file").value = ""; $("file").click(); }
 $("pickBig").onclick = pick; $("pickAgain").onclick = pick;
@@ -383,7 +434,7 @@ $("file").onchange = async () => {
   const url = URL.createObjectURL(f);
   photo.onload = () => {
     photoLoaded = true; photo.hidden = false; $("pickBig").hidden = true; box.style.display = "block";
-    crop = { x: .08, y: .08, w: .84, h: .84 }; lockBox(false); place(); hint("");
+    crop = { x: .08, y: .08, w: .84, h: .84 }; PC = null; showChips(); lockBox(false); place(); hint("");
     $("scoreBtn").disabled = !ready;
     if (ready) autoCrop(); else say("Getting the scorer ready…");
   };
@@ -392,9 +443,24 @@ $("file").onchange = async () => {
 };
 // Put the box around the item automatically. Plain backgrounds are found exactly; busier photos get a best guess you can adjust.
 async function autoCrop() {
-  const token = ++cropToken; say("Finding the item…");
+  const token = ++cropToken; PC = null; showChips(); lockBox(false); hint(""); say(MODE === "outfit" ? "Finding the pieces…" : "Finding the item…");
   try {
-    const bmp = await createImageBitmap(imgBmp), k = Math.min(1, 320 / Math.max(bmp.width, bmp.height));
+    const bmp = await createImageBitmap(imgBmp);
+    // a model wearing an outfit: find each piece, so one piece can be scored on its own (or all of them, for Outfit)
+    const pr = await ask("pieces", pixels(bmp, 480));
+    if (token !== cropToken) return;
+    const P = pr && pr.pieces;
+    if (P && P.person && P.pieces.length) {
+      PC = { id: P.id, pieces: P.pieces, cur: MODE === "outfit" ? -1 : P.guess, outfit: P.outfit };
+      if (MODE === "outfit") {
+        boxTo(P.outfit); lockBox(true);
+        const names = P.pieces.map((p) => pieceWord(p.label));
+        say(P.pieces.length > 1 ? `Found the ${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}. Tap Score this.` : `Only found the ${names[0]} here, so this scores like one item. Tap Score this.`);
+      } else { boxTo(P.pieces[PC.cur].box); lockBox(true); pieceSay(); }
+      showChips(); return;
+    }
+    if (MODE === "outfit") { say("Couldn't find someone wearing an outfit in this photo. Outfit works on photos of a person in the whole look."); return; }
+    const k = Math.min(1, 320 / Math.max(bmp.width, bmp.height));
     const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
     const ctx = c.getContext("2d", { willReadFrequently: true }); ctx.drawImage(bmp, 0, 0, c.width, c.height);
     const r = await ask("find", ctx.getImageData(0, 0, c.width, c.height));
@@ -406,7 +472,7 @@ async function autoCrop() {
     lockBox(r.found.how === "plain");
     say(r.found.how === "plain" ? "Box is on the item. Tap Score this." : "Box is on the item. Adjust it if it missed, then tap Score this.");
     const tall = (b.h * bmp.height) / Math.max(1, b.w * bmp.width);
-    hint(r.found.how === "busy" && tall > 2.3 ? "This looks like a full outfit. To score one piece, drag the box to just that item." : "");
+    hint(r.found.how === "busy" && tall > 2.3 ? "This looks like a full outfit. To score one piece, drag the box to just that item, or switch to Outfit." : "");
   } catch (e) { if (token === cropToken) say("Drag the box around the item, then tap Score this."); }
 }
 function place() {
@@ -416,7 +482,7 @@ function place() {
 addEventListener("resize", () => photoLoaded && place());
 let drag = null;
 box.addEventListener("pointerdown", (e) => {
-  e.preventDefault(); box.setPointerCapture(e.pointerId); cropToken++;
+  e.preventDefault(); box.setPointerCapture(e.pointerId); cropToken++; if (PC && PC.cur >= 0) { PC.cur = -1; showChips(); }
   drag = { c: e.target.dataset.c || "move", x0: e.clientX, y0: e.clientY, start: { ...crop } };
 });
 box.addEventListener("pointermove", (e) => {
@@ -433,11 +499,11 @@ box.addEventListener("pointermove", (e) => {
   crop = { x, y, w, h }; place();
 });
 const endDrag = () => (drag = null); box.addEventListener("pointerup", endDrag); box.addEventListener("pointercancel", endDrag);
-$("fullBtn").onclick = () => { if (!photoLoaded) return pick(); cropToken++; lockBox(false); crop = { x: 0, y: 0, w: 1, h: 1 }; place(); hint(""); };
+$("fullBtn").onclick = () => { if (!photoLoaded) return pick(); if (MODE === "outfit") return; cropToken++; if (PC) { PC.cur = -1; showChips(); } lockBox(false); crop = { x: 0, y: 0, w: 1, h: 1 }; place(); hint(""); };
 // On a plain background the app finds the item exactly, so the box is locked there: the same photo always gets the same score.
 // "Adjust box" unlocks it for the rare miss.
-function lockBox(on) { box.classList.toggle("locked", on); $("adjustBtn").hidden = !on; }
-$("adjustBtn").onclick = () => { cropToken++; lockBox(false); say("Drag the box around the item, then tap Score this."); };
+function lockBox(on) { box.classList.toggle("locked", on); $("adjustBtn").hidden = !on || MODE === "outfit"; }
+$("adjustBtn").onclick = () => { cropToken++; if (PC) { PC.cur = -1; showChips(); } lockBox(false); say("Drag the box around the item, then tap Score this."); };
 
 // ---------- why: turn the scorer's measurements into plain reasons ----------
 const FACE = {
@@ -480,6 +546,42 @@ function whyHTML(w) {
   return (w.good.length ? `<div><span class="lab">What works</span><ul class="why good">${w.good.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>` : "")
        + (w.bad.length ? `<div><span class="lab">Holding it back</span><ul class="why bad">${w.bad.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>` : "");
 }
+
+// ---------- outfits: each piece scored on its own, then how they work together ----------
+const OW = { Top: .55, Bottoms: .3, Shoes: .15 };   // closer to your face counts more
+async function scoreOutfit(bmp, prof) {
+  const ps = [];
+  for (let i = 0; i < PC.pieces.length; i++) {
+    const r = await ask("piece", pixels(bmp, 1200), prof, { seg: PC.id, idx: i });
+    if (r.error || !isFinite(r.s)) throw new Error(r.error || "couldn't score a piece");
+    ps.push({ label: PC.pieces[i].label, s: r.s, f: r.f, v: r.v, color: r.color, busy: r.busy, r });
+  }
+  const wsum = ps.reduce((a, p) => a + (OW[p.label] || .2), 0), wavg = (k) => ps.reduce((a, p) => a + (OW[p.label] || .2) * p[k], 0) / wsum;
+  const tg = ps.length > 1 ? window.Pieces.together(ps, prof || window.FRIEND.profile) : null;
+  const s = Math.round((tg ? .8 * wavg("s") + .2 * tg.score : wavg("s")) * 10) / 10;
+  return { s, f: wavg("f"), v: wavg("v"), outfit: { pieces: ps.map((p) => ({ label: p.label, s: p.s })), tg: tg ? Math.round(tg.score) : null }, ps, tg };
+}
+const isAre = (l) => (l === "Top" ? "is" : "are");
+function outfitWhy(o) {
+  const good = [], bad = [], ps = o.ps.slice().sort((a, b) => b.s - a.s), best = ps[0], worst = ps[ps.length - 1], tg = o.tg;
+  if (best.s >= 75) good.push(`${best.label} ${isAre(best.label)} carrying it (${Math.round(best.s)})`);
+  if (ps.length > 1 && worst.s < 70 && best.s - worst.s >= 8) bad.push(`${worst.label} ${isAre(worst.label)} pulling this down (${Math.round(worst.s)})`);
+  if (tg) {
+    if (tg.pair >= .95) good.push("Colors pair well across the pieces"); else if (tg.pair < .7 && tg.worst) bad.push(`${tg.worst[0]} and ${tg.worst[1].toLowerCase()} clash in color`);
+    if (tg.contrast >= .75) good.push("Light-to-dark contrast suits your coloring");
+    else if (tg.contrast < .45) bad.push(tg.outfitC < tg.yours * .7 ? "Lower contrast than your coloring carries" : "More contrast than your coloring carries");
+    if (tg.texture < 1) bad.push("Two busy textures fighting each other");
+    else if (tg.nBusy === 1) good.push("One statement texture, the rest stays quiet");
+  }
+  // the weakest piece's own main issue, so you know what to swap
+  const wr = reasons(worst.r).bad[0]; if (wr && bad.length < 3) bad.push(`${worst.label}: ${wr.charAt(0).toLowerCase() + wr.slice(1)}`);
+  return { good: good.slice(0, 3), bad: bad.slice(0, 3) };
+}
+function outfitBars(o, fill) {
+  const rows = o.pieces.map((p) => [p.label, p.s]).concat(o.tg != null ? [["Together", o.tg]] : []);
+  $("oBars").innerHTML = rows.map(([l, v]) => `<div class="bar"><span>${esc(l)}</span><i><b style="width:${fill ? Math.max(0, Math.min(100, v)) : 0}%" data-w="${Math.max(0, Math.min(100, v))}"></b></i><span>${Math.round(v)}</span></div>`).join("");
+}
+const fillOutfitBars = () => $("oBars").querySelectorAll("b[data-w]").forEach((b) => (b.style.width = b.dataset.w + "%"));
 
 // ---------- categories ----------
 const CATS = ["Shoes", "Tops", "Bottoms", "Outerwear", "Accessories", "Outfits"];
@@ -537,8 +639,8 @@ function pglowOff() { const g = $("pglow"); g.classList.remove("on", "rare"); tr
 $("halo").addEventListener("animationend", () => { const h = $("halo"); h.classList.remove("on", "rare"); try { if (h.hidePopover && h.matches(":popover-open")) h.hidePopover(); } catch {} });
 $("pglow").addEventListener("animationend", pglowOff);
 $("result").addEventListener("close", haloOff);
-function rankLine(s) {
-  const all = groups(); if (!all.length) return "";
+function rankLine(s, kind) {
+  const all = groups(kind); if (!all.length) return "";
   const n = all.length + 1, above = all.filter((g) => g.s > s).length, beat = all[above];
   if (above === 0) return `Would be your <b>new #1</b> · beats ${esc(beat.name)} (${beat.s.toFixed(1)}%)`;
   if (!beat) return `Would land at <b>#${n}</b> of ${n} · below everything you've saved`;
@@ -571,8 +673,9 @@ function reveal(r, why, tok) {
   const fw = Math.max(0, Math.min(100, r.f)) + "%", vw = Math.max(0, Math.min(100, r.v)) + "%", final = r.s.toFixed(1) + "%";
   $("verdict").textContent = verdict(r.s); $("verdict").classList.toggle("gold", top);
   $("topline").textContent = r.top ? `Top ${r.top}%` + (window.friendEarly && window.friendEarly() ? " · early read, sharpens as you score more" : "") : "";
-  const rk = r.forName ? "" : rankLine(r.s); $("rank").innerHTML = rk; $("rank").hidden = !rk;
+  const rk = r.forName ? "" : rankLine(r.s, r.outfit ? "outfit" : "item"); $("rank").innerHTML = rk; $("rank").hidden = !rk;
   $("fVal").textContent = Math.round(r.f); $("vVal").textContent = Math.round(r.v);
+  if (r.outfit) outfitBars(r.outfit, calm.matches);
   $("why").innerHTML = `<h3>Why</h3>` + whyHTML(why);
   $("scoreBar").classList.remove("pending");
   if (top && !calm.matches) { haloPrep(); pglowPrep(); }
@@ -610,7 +713,7 @@ function reveal(r, why, tok) {
           ft.animate([{ transform: `translateY(${-d}px)` }, { transform: "translateY(0)" }], o);
         } catch {}
       }
-      setTimeout(() => { if (tok === revealTok) { fb.style.width = fw; vb.style.width = vw; } }, 550);   // bars fill as they appear
+      setTimeout(() => { if (tok === revealTok) { fb.style.width = fw; vb.style.width = vw; fillOutfitBars(); } }, 550);   // bars fill as they appear
       if (top) {   // once the panel settles: gold glow on the panel and a gold shine across the number. 90+ (2 of 849) pulses twice.
         setTimeout(() => { if (tok !== revealTok) return; pglow(r.s >= 90); big.classList.add("shine"); buzz("small"); }, 900);
       }
@@ -630,6 +733,10 @@ $("name").addEventListener("input", () => {
 });
 $("scoreBtn").onclick = async () => {
   if (!photoLoaded || !ready) return;
+  const OUT = MODE === "outfit";
+  if (OUT && !PC) { say("Couldn't find someone wearing an outfit in this photo. Switch to Item to score one piece."); return; }
+  $("result").classList.toggle("isOutfit", OUT); $("oBars").innerHTML = "";
+  $("name").placeholder = OUT ? "Name the outfit (e.g. Green fleece and black cargos)" : "Name it (e.g. Samba OG Aurora Ink)";
   say("Scoring…"); $("scoreBtn").disabled = true; cropToken++;
   const FOR = window.StyleFor && window.StyleFor.active();   // scoring for a friend: their profile, their colors, their list
   if (window.StyleFor) window.StyleFor.paint($("result"));
@@ -639,12 +746,16 @@ $("scoreBtn").onclick = async () => {
     const sx = Math.round(crop.x * bmp.width), sy = Math.round(crop.y * bmp.height), sw = Math.max(40, Math.round(crop.w * bmp.width)), sh = Math.max(40, Math.round(crop.h * bmp.height));
     const c = document.createElement("canvas"); c.width = sw; c.height = sh;
     const ctx = c.getContext("2d", { willReadFrequently: true }); ctx.drawImage(bmp, sx, sy, sw, sh, 0, 0, sw, sh);
-    const r = await ask("score", ctx.getImageData(0, 0, sw, sh), FOR ? FOR.scoring : undefined);
+    const prof = FOR ? FOR.scoring : undefined;
+    const r = OUT ? await scoreOutfit(bmp, prof)                                                        // every piece, then how they go together
+      : PC && PC.cur >= 0 ? await ask("piece", pixels(bmp, 1200), prof, { seg: PC.id, idx: PC.cur })   // just this piece, cut out from the model
+      : await ask("score", ctx.getImageData(0, 0, sw, sh), prof);
     if (r.error || !isFinite(r.s)) { failPanel(tok); say("Couldn't score that photo" + (r.error ? ": " + r.error : ". Try a different crop.")); return; }
-    let why = reasons(r);
+    let why = OUT ? outfitWhy(r) : reasons(r);
     if (FOR) { r.forName = FOR.name; r.top = null; why = window.StyleFor.reword(why); }   // a friend's score never goes into your own Top % history
+    else if (OUT) r.top = null;                                                          // outfits rank among your outfits, not in Top %
     else if (window.friendTop) { r.top = window.friendTop(r.s); window.friendRecord(r.s); }   // top %: against everything they have scored
-    last = { s: r.s, f: r.f, v: r.v, top: r.top, thumb: null, why, hd: null, forId: FOR ? FOR.id : null };
+    last = { s: r.s, f: r.f, v: r.v, top: r.top, thumb: null, why, hd: null, forId: FOR ? FOR.id : null, ...(OUT ? { kind: "outfit", pieces: r.outfit.pieces, tg: r.outfit.tg } : {}) };
     // the small and sharp photo copies are made once the reveal has played (or right away if Save is tapped first), so they never fight the animation
     const L = last; let job = null;
     L.copies = () => job || (job = (async () => {
@@ -656,8 +767,8 @@ $("scoreBtn").onclick = async () => {
       L.hd = await new Promise((res) => hc.toBlob(res, "image/jpeg", .86));
     })().catch(() => {}));
     setTimeout(L.copies, calm.matches ? 0 : 2800);
-    $("saved").textContent = ""; $("saveBtn").disabled = false; $("saveBtn").textContent = FOR ? "Save for " + FOR.name : "Save to My picks";
-    say("Done. Adjust the box and score again to compare.");
+    $("saved").textContent = ""; $("saveBtn").disabled = false; $("saveBtn").textContent = FOR ? "Save for " + FOR.name : OUT ? "Save to My outfits" : "Save to My picks";
+    say(OUT ? "Done. Saved outfits show under My outfits." : PC && PC.cur >= 0 && PC.pieces.length > 1 ? "Done. Tap another piece to score it too." : "Done. Adjust the box and score again to compare.");
     reveal(r, why, tok);
   } catch (e) { failPanel(tok); say("Couldn't read that photo. Try a screenshot instead."); }
   finally { $("scoreBtn").disabled = false; }
@@ -698,9 +809,10 @@ let REF = null;
 const topOf = (s, fallback) => { if (!REF) return fallback; let n = 0; for (const v of REF) if (v >= s) n++; return Math.max(1, Math.round((100 * n) / REF.length)); };
 const key = (n) => String(n || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 // Photos saved under the same name count as one item: the score is their average, so a second photo steadies it.
-function groups() {
-  const m = new Map();
+function groups(kind) {   // "item" (default): My picks. "outfit": My outfits.
+  const m = new Map(), wantOutfit = kind === "outfit";
   for (const p of picks) {
+    if ((p.kind === "outfit") !== wantOutfit) continue;
     const k = (p.name && p.name !== "Untitled item") ? key(p.name) : "id:" + p.id;
     if (!m.has(k)) m.set(k, []); m.get(k).push(p);
   }
@@ -710,7 +822,8 @@ function groups() {
     const s = Math.round(avg("s") * 10) / 10;
     return { ps, id: ps[0].id, name: ps[0].name || "Untitled item", store: ps.find((p) => p.store)?.store || "", link: ps.find((p) => p.link)?.link || "",
              cat: catOf(ps[0]), s, f: avg("f"), v: avg("v"), top: ps.length > 1 ? topOf(s, ps[0].top) : ps[0].top, thumb: ps[0].thumb, why: ps[0].why,
-             hd: ps.some((p) => p.hd), hdId: (ps.find((p) => p.hd) || ps[0]).id, got: Math.max(0, ...ps.map((p) => Number(p.got) || 0)) };
+             hd: ps.some((p) => p.hd), hdId: (ps.find((p) => p.hd) || ps[0]).id, got: Math.max(0, ...ps.map((p) => Number(p.got) || 0)),
+             kind: ps[0].kind || "item", pieces: ps[0].pieces || null, tg: ps[0].tg ?? null };
   }).sort((a, b) => b.s - a.s);
 }
 const thumbSrc = (t) => (t && String(t).startsWith("data:image/") ? esc(t) : "");
@@ -725,7 +838,8 @@ function render() {
   $("filters").hidden = all.length < 2;
   $("filters").innerHTML = ["All", ...cats].map((c) => `<button type="button" class="chip" data-f="${c}" aria-pressed="${c === filter}">${c}<span class="n">${c === "All" ? all.length : c === "Got it" ? nGot : counts[c]}</span></button>`).join("");
   const shown = filter === "All" ? all : filter === "Got it" ? all.filter((g) => g.got) : all.filter((g) => g.cat === filter);
-  $("pickMeta").textContent = all.length ? `${picks.length} saved, best match first.` : "Nothing saved yet. Score something and tap Save to My picks.";
+  const nItems = picks.filter((p) => p.kind !== "outfit").length;
+  $("pickMeta").textContent = all.length ? `${nItems} saved, best match first.` : "Nothing saved yet. Score something and tap Save to My picks.";
   syncLabel(); $("sync").hidden = false;   // always reachable, so a fresh install can reconnect and pull picks back
   const nTop = shown.length >= 6 && filter !== "Got it" ? 5 : 0;
   const row = (g, i) => {
@@ -740,6 +854,17 @@ function render() {
     + (nTop ? `<h3 class="sec rest">${filter === "All" ? "Everything else" : "More " + filter.toLowerCase()}</h3>` : "")
     + shown.slice(nTop).map((g, j) => row(g, j + nTop)).join("");
   sharpen($("picks"));
+  // My outfits: each piece's score under the name
+  const og = groups("outfit"); $("outfits").hidden = !og.length;
+  $("outfitMeta").textContent = og.length === 1 ? "1 saved outfit." : `${og.length} saved, best match first.`;
+  $("olist").innerHTML = og.map((g, i) => {
+    const link = /^https:\/\//.test(g.link) ? `<a href="${esc(g.link)}" target="_blank" rel="noopener">${esc(g.name)}</a>` : esc(g.name);
+    const parts = (g.pieces || []).map((p) => `<span>${esc(p.label)} ${Math.round(p.s)}</span>`).concat(g.tg != null ? [`<span>together ${Math.round(g.tg)}</span>`] : []);
+    return `<div class="pk" data-g="${esc(g.id)}"><img src="${thumbSrc(g.thumb)}" alt=""${g.hd ? ` data-hd="${esc(g.hdId)}"` : ""}>
+      <div><div class="t">#${i + 1} · ${link}</div><div class="s">${parts.join(" · ")}</div></div>
+      <div><div class="p">${g.s.toFixed(1)}%</div>${g.ps.length === 1 ? `<button class="x" type="button" data-id="${esc(g.id)}">Remove</button>` : ""}</div></div>`;
+  }).join("");
+  sharpen($("outfits"));
   window.dispatchEvent(new Event("pickschanged"));   // friends.js keeps your shared card up to date
 }
 window.StylePicks = { groups: () => groups() };
@@ -766,36 +891,37 @@ $("save").addEventListener("submit", async (e) => {
   if (L.copies) await L.copies();   // make sure the photo copies are done (they're usually ready long before Save is tapped)
   if (L.forId && window.StyleFor) {   // scored for a friend: goes to their private list (only you see it), never to My picks
     try {
-      const who = await window.StyleFor.save(L.forId, { name, cat: saveCat || guessCat(name), store: $("store").value.trim(), link: $("link").value.trim(), s: L.s, f: L.f, v: L.v, thumb: L.thumb });
+      const who = await window.StyleFor.save(L.forId, { name, cat: L.kind === "outfit" ? "Outfits" : saveCat || guessCat(name), store: $("store").value.trim(), link: $("link").value.trim(), s: L.s, f: L.f, v: L.v, thumb: L.thumb });
       $("saveBtn").textContent = "Saved ✓"; $("saved").textContent = "Added to For " + who + ". Only you can see it.";
       $("name").value = ""; $("store").value = ""; $("link").value = ""; saveCatTouched = false; saveCat = null; catChips($("saveCats"), null, (c) => { saveCat = c; saveCatTouched = true; });
     } catch (err) { $("saved").textContent = "Couldn't save: " + (err.message || err); $("saveBtn").disabled = false; }
     return;
   }
-  const same = picks.find((x) => key(x.name) === key(name));
-  const p = { id: "p" + Date.now().toString(36), name: same ? same.name : name, cat: saveCat || (same && catOf(same)) || guessCat(name), store: $("store").value.trim(), link: $("link").value.trim(),
-              s: L.s, f: L.f, v: L.v, top: L.top, thumb: L.thumb, why: L.why, saved: Date.now() };
+  const OUT = L.kind === "outfit";
+  const same = picks.find((x) => (x.kind === "outfit") === OUT && key(x.name) === key(name));
+  const p = { id: "p" + Date.now().toString(36), name: same ? same.name : name, cat: OUT ? "Outfits" : saveCat || (same && catOf(same)) || guessCat(name), store: $("store").value.trim(), link: $("link").value.trim(),
+              s: L.s, f: L.f, v: L.v, top: L.top, thumb: L.thumb, why: L.why, saved: Date.now(), ...(OUT ? { kind: "outfit", pieces: L.pieces, tg: L.tg } : {}) };
   $("saveBtn").disabled = true;
   try {
     if (L.hd) { try { await idb.put(p.id, L.hd); p.hd = true; photoUp.add(p.id); } catch {} }
     await savePick(p); $("saveBtn").textContent = "Saved ✓";
-    const all = groups(), at = all.findIndex((g) => g.ps.some((x) => x.id === p.id));
+    const all = groups(OUT ? "outfit" : "item"), at = all.findIndex((g) => g.ps.some((x) => x.id === p.id));
     if (at >= 0) { $("rank").innerHTML = `Saved at <b>#${at + 1}</b> of ${all.length}` + (at === 0 ? " · your new #1" : ""); $("rank").hidden = false; }
-    $("saved").textContent = same ? "Added as another photo of " + same.name + ". Its score is now the average." : "Added to My picks.";
+    $("saved").textContent = same ? "Added as another photo of " + same.name + ". Its score is now the average." : OUT ? "Added to My outfits." : "Added to My picks.";
     $("name").value = ""; $("store").value = ""; $("link").value = ""; saveCatTouched = false; saveCat = null; catChips($("saveCats"), null, (c) => { saveCat = c; saveCatTouched = true; });
   } catch (err) { $("saveBtn").disabled = false; $("saved").textContent = "Couldn't save: " + (err.message || err); }
 });
 
 // ---------- tap an item: rename, change category, see why, remove photos ----------
 function openSheet(gid) {
-  const g = groups().find((x) => x.id === gid || x.ps.some((p) => p.id === gid)); if (!g) return;
+  const g = groups().concat(groups("outfit")).find((x) => x.id === gid || x.ps.some((p) => p.id === gid)); if (!g) return;
   let cat = g.cat;
   const f = $("sheetForm");
   const opts = [...CATS, ...(CATS.includes(cat) ? [] : [cat])].map((c) => `<option${c === cat ? " selected" : ""}>${esc(c)}</option>`).join("");
   const many = g.ps.length > 1;
-  f.innerHTML = `<div class="hd" tabindex="-1" autofocus><img id="eImg" src="${thumbSrc(g.thumb)}" alt="Open full screen"${g.hd ? ` data-hd="${esc(g.hdId)}"` : ""}><div><div class="p">${g.s.toFixed(1)}%</div><div class="s">${verdict(g.s)}${g.top ? " · top " + esc(g.top) + "%" : ""}${many ? " · average of " + g.ps.length + " photos" : ""}</div></div></div>
+  f.innerHTML = `<div class="hd" tabindex="-1" autofocus><img id="eImg" src="${thumbSrc(g.thumb)}" alt="Open full screen"${g.hd ? ` data-hd="${esc(g.hdId)}"` : ""}><div><div class="p">${g.s.toFixed(1)}%</div><div class="s">${verdict(g.s)}${g.top ? " · top " + esc(g.top) + "%" : ""}${many ? " · average of " + g.ps.length + " photos" : ""}${g.pieces ? "<br>" + g.pieces.map((p) => esc(p.label) + " " + Math.round(p.s)).concat(g.tg != null ? ["together " + Math.round(g.tg)] : []).join(" · ") : ""}</div></div></div>
     <input id="eName" value="${esc(g.name)}" placeholder="Name" aria-label="Name" autocomplete="off">
-    <div class="meta"><label class="sel"><select id="eCat" aria-label="Category">${opts}</select></label><button type="button" class="chip gotBtn" id="eGot" aria-pressed="${!!g.got}">${g.got ? "✓ Got it · " + fmtDate(g.got) : "Got it"}</button>${many ? `<div class="phs">${g.ps.map((p) => `<figure><img src="${thumbSrc(p.thumb)}" alt="${Number(p.s).toFixed(1)}%"${p.hd ? ` data-hd="${esc(p.id)}"` : ""} data-view="${esc(p.id)}"><button type="button" data-rm="${esc(p.id)}" aria-label="Remove this photo">×</button></figure>`).join("")}</div>` : ""}</div>
+    <div class="meta"><label class="sel"${g.kind === "outfit" ? " hidden" : ""}><select id="eCat" aria-label="Category">${opts}</select></label><button type="button" class="chip gotBtn" id="eGot" aria-pressed="${!!g.got}">${g.got ? "✓ Got it · " + fmtDate(g.got) : "Got it"}</button>${many ? `<div class="phs">${g.ps.map((p) => `<figure><img src="${thumbSrc(p.thumb)}" alt="${Number(p.s).toFixed(1)}%"${p.hd ? ` data-hd="${esc(p.id)}"` : ""} data-view="${esc(p.id)}"><button type="button" data-rm="${esc(p.id)}" aria-label="Remove this photo">×</button></figure>`).join("")}</div>` : ""}</div>
     <details class="more"><summary>${g.store || g.link ? esc([g.store, g.link ? "link saved" : ""].filter(Boolean).join(" · ")) : "Store and link"}</summary>
       <input id="eStore" value="${esc(g.store)}" placeholder="Store (optional)" aria-label="Store" autocomplete="off">
       <input id="eLink" value="${esc(g.link)}" placeholder="Link (optional)" aria-label="Link" inputmode="url" autocomplete="off">
@@ -835,7 +961,7 @@ function openSheet(gid) {
   f.querySelector(".hd").focus({ preventScroll: true });   // open with nothing selected, so the keyboard stays down until you tap a box
 }
 $("viewer").addEventListener("close", () => { if (!$("sheet").open) $("viewImg").removeAttribute("src"); });
-$("list").addEventListener("click", async (e) => {
+const listClick = async (e) => {
   if (e.target.closest("a")) return;
   const id = e.target.dataset && e.target.dataset.id;
   if (id) {
@@ -843,7 +969,8 @@ $("list").addEventListener("click", async (e) => {
     saveAll(readLocal().filter((x) => x.id !== id)); return;
   }
   const row = e.target.closest("[data-g]"); if (row) openSheet(row.dataset.g);
-});
+};
+$("list").addEventListener("click", listClick); $("olist").addEventListener("click", listClick);
 
 // ---------- sync with a Google Sheet (the phone keeps its own copy, so the app still works offline) ----------
 function syncLabel() {

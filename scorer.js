@@ -195,6 +195,33 @@
              face: Math.round(face * 10) / 10, fav, parts, metrics: wm, targets, favParts };
   }
 
+  // Score with a known outline (one piece of an outfit, cut out on white). Same measures and weights as score(),
+  // plus the piece's average color and how busy it is inside its own outline, for judging pieces together.
+  function scoreMasked(cv, im, mask, P) {
+    const f = features(cv, im, mask);
+    const wm = itemMetrics(cv, im, mask, f);
+    const parts = {}, targets = {};
+    for (const k in P.metric_ranges) {
+      const lo = P.metric_ranges[k][0], hi = P.metric_ranges[k][1];
+      const t = lo + P.face_levels[k] * (hi - lo); targets[k] = t;
+      parts[k] = Math.exp(-Math.pow((wm[k] - t) / (0.35 * Math.max(hi - lo, 1e-6)), 2));
+    }
+    parts.coloring = harmony(cv, im, mask, P.coloring_lab);
+    const vals = Object.values(parts);
+    const face = 100 * vals.reduce((a, b) => a + b, 0) / vals.length;
+    const fav = favScore(P.fav_profile, f);
+    const favParts = {};
+    for (const k in P.fav_profile) { const z = (f[k] - P.fav_profile[k].mean) / (2 * P.fav_profile[k].spread); favParts[k] = { fit: Math.exp(-z * z), dir: Math.sign(z) }; }
+    const lab = new cv.Mat(); cv.cvtColor(im, lab, cv.COLOR_BGR2Lab);
+    const g = gray(cv, im), e = new cv.Mat(); cv.Canny(g, e, 80, 160); g.delete();
+    const N = im.rows * im.cols, ld = lab.data, ed = e.data; let n = 0, en = 0; const color = [0, 0, 0];
+    for (let i = 0; i < N; i++) if (mask[i]) { n++; if (ed[i]) en++; color[0] += ld[i * 3]; color[1] += ld[i * 3 + 1]; color[2] += ld[i * 3 + 2]; }
+    lab.delete(); e.delete();
+    return { score: Math.round((P.weights.face * face + P.weights.favorites * fav) * 10) / 10,
+             face: Math.round(face * 10) / 10, fav, parts, metrics: wm, targets, favParts,
+             color: color.map((v) => v / Math.max(n, 1)), busy: en / Math.max(n, 1) };
+  }
+
   // Find the item in a photo for the crop box. Plain light backgrounds use the same mask the scorer uses;
   // busier photos fall back to GrabCut started from a box just inside the edges. Returns a 0-1 box or null.
   function findItem(cv, rgba, w, h) {
@@ -228,6 +255,6 @@
     } finally { im.delete(); }
   }
 
-  const api = { score, findItem, features, itemMetrics, objectMask, loadBGR };
+  const api = { score, scoreMasked, findItem, features, itemMetrics, objectMask, loadBGR };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.CalebStyleScorer = api;
 })(typeof self !== "undefined" ? self : this);
