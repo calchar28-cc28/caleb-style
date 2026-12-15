@@ -135,9 +135,18 @@
       const sb = blobs(cv, skin, W, H), keepSkin = new Set();
       let fy0 = H, fy1 = 0; for (let i = 0; i < N; i++) if (fg[i]) { const y = (i - i % W) / W; if (y < fy0) fy0 = y; if (y > fy1) fy1 = y; }
       const fh = Math.max(1, fy1 - fy0);
+      // the shoulders, from the outline: the head is a narrow part at the top, and the outline widens sharply at the shoulders
+      let shoulders = -1;
+      if (!F) {
+        const wr = new Int32Array(H); let maxW = 0;
+        for (let y = fy0; y <= fy1; y++) { let c = 0; for (let x = 0; x < W; x++) c += fg[y * W + x]; wr[y] = c; maxW = Math.max(maxW, c); }
+        const head = Array.from(wr.slice(fy0, fy0 + Math.max(3, Math.round(.06 * fh)))).sort((a, b) => a - b), hw = head[head.length >> 1];
+        if (hw > 0 && hw < .45 * maxW) for (let y = fy0 + Math.round(.05 * fh); y < fy0 + .35 * fh; y++) if (wr[y] >= 2 * hw) { shoulders = y; break; }
+      }
       for (const b of sb.list) {
         if (b.n < .0015 * fgN || b.n > .14 * fgN) continue;               // big tan areas are khakis or a camel coat, not skin
         if (b.y > fy0 + .85 * fh && !F) continue;                         // tan at the very bottom is brown shoes, not feet
+        if (shoulders >= 0 && b.y > shoulders && b.n > .045 * fgN) continue;   // below the shoulders, skin is hands; bigger tan patches are brown leather or suede
         keepSkin.add(b.i);
       }
       let skinN = 0; for (let i = 0; i < N; i++) { skin[i] = skin[i] && keepSkin.has(sb.L[i]) ? 1 : 0; skinN += skin[i]; }
@@ -145,12 +154,16 @@
       // background is wider than tall, and cream canvas or tan suede can pass for skin, so those go to the single-item box instead.
       let bx0 = W, bx1 = 0; for (let i = 0; i < N; i++) if (fg[i]) { const x = i % W; if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; }
       const bodyLike = fh / Math.max(1, bx1 - bx0) >= 1.35;
-      const person = !!F || (skinN > .015 * fgN && bodyLike);
+      // a clearly standing figure (much taller than wide) needs less visible skin: sunglasses hide the face from the face finder,
+      // and deeper skin next to a brown leather jacket can read as one big area that gets set aside
+      const standing = fh / Math.max(1, bx1 - bx0) >= 1.8;
+      const person = !!F || (skinN > .015 * fgN && bodyLike) || (skinN > .005 * fgN && standing);
       if (!person) { lab.delete(); ycc.delete(); return { person: false }; }
       // clothing = the person minus skin, minus the head (hats and hair aren't the piece you're scoring)
       // no face found (turned to the side, or cut off): a skin area up top is the face and neck, so everything above it is head (hats, hair)
       let chin = F ? Math.min(H, Math.round(F[1] + F[3] * 1.12)) : 0;
-      if (!F) for (const b of sb.list) if (keepSkin.has(b.i) && b.y + b.h / 2 < fy0 + .3 * fh && b.y + b.h < fy0 + .4 * fh) chin = Math.max(chin, b.y + b.h);
+      if (!F) for (const b of sb.list) if (keepSkin.has(b.i) && b.y < fy0 + .15 * fh && b.y + b.h < fy0 + .3 * fh) chin = Math.max(chin, b.y + b.h);
+      if (!F && shoulders >= 0) chin = Math.max(chin, shoulders - Math.round(.02 * fh));
       const cloth = new Uint8Array(N);
       for (let y = chin; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; cloth[i] = fg[i] && !skin[i] ? 1 : 0; }
       { const m = new cv.Mat(H, W, cv.CV_8UC1); m.data.set(cloth); const k = cv.Mat.ones(3, 3, cv.CV_8U); cv.morphologyEx(m, m, cv.MORPH_OPEN, k); k.delete(); cloth.set(m.data); m.delete(); }
@@ -198,7 +211,8 @@
       else for (let i = 1; i < info.length; i++) {
         const s = info[i]; if (s.label) break;
         const lowEnough = s.y0 + (s.y1 - s.y0) / 2 > yTop + .35 * span && (s.y1 - s.y0) > .08 * span;   // a collar or a hand at the top isn't legs
-        if ((s.legs > .3 && lowEnough) || (s.wide < .92 * info[0].wide && s.y0 > yTop + .25 * span && dLab(s.color, info[i - 1].color) > 15)) { firstLegs = i; break; }
+        const longToFeet = s.y1 > yTop + .85 * span && (s.y1 - s.y0) > .3 * span && dLab(s.color, info[i - 1].color) > 12;   // wide-leg pants with no gap between the legs
+        if ((s.legs > .3 && lowEnough) || longToFeet || (s.wide < .92 * info[0].wide && s.y0 > yTop + .25 * span && dLab(s.color, info[i - 1].color) > 15)) { firstLegs = i; break; }
       }
       if (firstLegs < 0 && F) {   // matching top and pants: split where the legs begin, about 3.2 face-heights below the chin
         const waist = chin + F[3] * 3.0;
