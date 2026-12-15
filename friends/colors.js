@@ -30,7 +30,8 @@
 #colorsSheet .cr-sup{gap:8px 8px}#colorsSheet .cr-dot{gap:4px}#colorsSheet .cr-dot span{width:40px;height:40px}
 #colorsSheet .cs-xbar{position:sticky;top:0;height:0;z-index:3}
 #colorsSheet .cs-x{position:absolute;right:-4px;top:-2px;width:40px;height:40px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;background:rgba(31,42,68,.08);color:var(--plum)}
-#colorsSheet .btns{margin-top:6px;position:sticky;bottom:0;padding:8px 0 2px;background:linear-gradient(rgba(var(--cream-rgb,243,238,227),0),var(--cream) 8px)}
+#colorsSheet .btns{margin-top:6px;position:sticky;bottom:0;padding:26px 0 2px;display:grid;grid-template-columns:1fr 1fr;gap:8px;background:linear-gradient(rgba(var(--cream-rgb,243,238,227),0),var(--cream) 24px)}
+#colorsSheet .btns button{width:100%;margin:0}
 .cr-btns{display:grid;gap:10px}
 .cr.go .cr-tile{animation:crPop .62s cubic-bezier(.2,.9,.25,1.25) both;animation-delay:calc(var(--i) * 260ms + 350ms)}
 .cr.go .cr-dot{animation:crUp .5s ease both;animation-delay:calc(var(--i) * 90ms + 1500ms)}
@@ -72,7 +73,7 @@ body.setting-up #flow{opacity:1}
     const sup = T.support.map(([n, h], i) => `<div class="cr-dot" style="--i:${i}"><span style="background:${h}"></span>${esc(n)}</div>`).join("");
     return `<div class="cr${opts.animate ? " go" : ""}">
       <p class="lab">${opts.who ? esc(opts.who) + "’s colors" : "Your colors"}</p>
-      <h2 class="cr-kind" style="--d:150ms">${esc(cap(T.label))}</h2>
+      <h2 class="cr-kind" style="--d:150ms">${esc(cap(T.label)).replace(/(\S+-\S+)/g, '<span style="white-space:nowrap">$1</span>')}</h2>
       <p class="lab">${opts.who ? "Core four" : "Your core four"}</p>
       <div class="cr-core">${core}</div>
       <p class="lab cr-after" style="--d:1400ms">Also great</p>

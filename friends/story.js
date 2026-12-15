@@ -9,6 +9,7 @@
   const ratio = (x, y) => { const a = lum(x), b = lum(y); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
   const textOn = (hex, T) => (ratio(T.t.cream, hex) >= ratio(T.t.plum, hex) ? T.t.cream : T.t.plum);
   const cap = (s) => String(s || "").replace(/^./, (m) => m.toUpperCase());
+  const keepWhole = (s) => esc(s).replace(/(\S+-\S+)/g, '<span class="nb">$1</span>');
   const hapt = (k) => { try { if (typeof window.buzz === "function") window.buzz(k); } catch {} };
 
   const css = document.createElement("style");
@@ -59,6 +60,18 @@
 #story .st-four div{aspect-ratio:1/.7;border-radius:22px;display:flex;align-items:flex-end;padding:12px 14px;font-size:17px;font-weight:500;box-shadow:0 10px 26px rgba(0,0,0,.16)}
 #story .st-btns{display:grid;gap:10px;margin-top:10px}
 #story .st-btns button{min-height:52px;border-radius:999px;font:500 17px var(--sans);border:0}
+/* type: balanced lines (no lone last words), lining numbers so 3, 4 and 1 sit on the line, and room for script swashes */
+#story .st-say,#story .st-line{text-wrap:balance}
+#story h2 em:not(.plain){white-space:nowrap}
+#story .nb{white-space:nowrap}
+:root[data-look=romantic] #story .g{white-space:nowrap}
+#story .st-rank,#story .st-big,#story h2,#story .st-say{font-variant-numeric:lining-nums}
+#story .st-flood .st-rank{margin-bottom:10px}
+#story .st-flood h2{line-height:1.05}
+:root[data-look=romantic] #story h2{line-height:1.2;padding-bottom:.18em}
+:root[data-look=romantic] #story h2 em{font-size:.94em}
+:root[data-look=romantic] #story em.plain{font-family:var(--serif);font-style:italic;font-size:1em}
+:root[data-look=romantic] #story .st-slide,:root[data-look=romantic] #story .st-flood{padding-left:36px;padding-right:30px}
 @keyframes stIn{from{opacity:0}to{opacity:1}}
 @keyframes stUp{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
 @keyframes stFade{from{opacity:0}to{opacity:var(--to,1)}}
@@ -118,19 +131,19 @@
 
     const slides = [];
     slides.push({ bg: t.plum, ink: t.cream, html: () => `
-      <h2 class="up" style="--d:300ms;font-size:68px">Hey${name ? " " + esc(name) : ""}<em>.</em></h2>
-      <p class="st-say up" style="--d:1300ms">Here's what looks <em>best on you.</em></p>
+      <h2 class="up" style="--d:300ms;font-size:68px"><span class="nb">Hey${name ? " " + esc(name) : ""}<em>.</em></span></h2>
+      <p class="st-say up" style="--d:1300ms">Here's what looks <span class="nb"><em>best on you.</em></span></p>
       <p class="st-hint" style="--hd:2.4s">Tap to start</p>`, busy: 2000 });
     slides.push({ ...pre, html: () => `
       <p class="st-kick up" style="--d:100ms">First, your skin, hair and eyes</p>
       ${sentences.map((s, i) => `<p class="st-say up" style="--d:${400 + i * 1100}ms;font-size:30px">${esc(s.trim())}</p>`).join("")}
       <p class="st-kick up" style="--d:${500 + sentences.length * 1100}ms;margin-top:26px">That makes you</p>
-      <h2 class="up" style="--d:${900 + sentences.length * 1100}ms;font-size:58px"><em>${esc(cap(T.label))}</em></h2>
+      <h2 class="up" style="--d:${900 + sentences.length * 1100}ms;font-size:46px"><em class="plain">${keepWhole(cap(T.label))}</em></h2>
       <p class="st-hint" style="--hd:${(1700 + sentences.length * 1100) / 1000}s">Tap to continue</p>`, busy: 1300 + sentences.length * 1100 });
     slides.push({ ...pre, html: () => `
       <p class="st-kick up" style="--d:100ms">Now for the good part</p>
-      <h2 class="up" style="--d:500ms;font-size:60px">Your core <em>four.</em></h2>
-      <p class="st-say up" style="--d:1300ms;font-size:28px">Counting down to your #1.</p>
+      <h2 class="up" style="--d:500ms;font-size:60px">Your <span class="g">core <em>four.</em></span></h2>
+      <p class="st-say up" style="--d:1300ms;font-size:28px">Counting down to <span class="nb">your #1.</span></p>
       <p class="st-hint" style="--hd:2.2s">Tap to begin</p>`, busy: 1500 });
     for (let r = n; r >= 1; r--) {
       const [cn, h] = core[r - 1], ink = textOn(h, T);
@@ -142,7 +155,7 @@
         </div>
         <div class="st-flood${r === 1 ? " best" : ""}${shown ? " open shown" : ""}" style="background:${h};color:${ink};--glow:${t.glow}">
           <p class="st-rank"><em>#</em>${r}</p>
-          <h2>${esc(cn)}</h2>
+          <h2>${keepWhole(cn)}</h2>
           <p class="st-hex">${esc(h.toUpperCase())}</p>
           <p class="st-line">${esc(line(r))}</p>
           <p class="st-hint" style="--hd:2.4s;bottom:calc(env(safe-area-inset-bottom) + 34px)">Tap to continue</p>
@@ -150,18 +163,18 @@
     }
     slides.push({ bg: t.cream, ink: t.plum, html: () => `
       <p class="st-kick up" style="--d:100ms">Plus six more</p>
-      <h2 class="up" style="--d:350ms;font-size:54px">Also great <em>on you</em></h2>
+      <h2 class="up" style="--d:350ms;font-size:52px">Also <span class="g">great <em>on you</em></span></h2>
       <div class="st-dots">${T.support.slice(0, 6).map(([dn, h], i) => `<div class="pop" style="--d:${900 + i * 260}ms"><span style="background:${h}"></span>${esc(dn)}</div>`).join("")}</div>
       <p class="st-hint" style="--hd:3s">Tap to continue</p>`, busy: 900 + 6 * 260 + 400 });
     slides.push({ bg: t.cream, ink: t.plum, html: () => `
       <p class="st-kick up" style="--d:100ms">One heads-up</p>
-      <h2 class="up" style="--d:400ms;font-size:50px">Go easy <em>on</em></h2>
+      <h2 class="up" style="--d:400ms;font-size:50px">Go <span class="g">easy <em>on</em></span></h2>
       <p class="st-say up" style="--d:1000ms;font-size:30px">${esc(cap(T.easy))}.</p>
       <p class="st-say up" style="--d:1900ms;font-size:20px;font-family:var(--sans);opacity:.75">Away from your face, they're fine.</p>
       <p class="st-hint" style="--hd:2.6s">Tap to continue</p>`, busy: 2200 });
     slides.push({ bg: t.cream, ink: t.plum, finale: true, html: () => `
       <p class="st-kick up" style="--d:100ms">${esc(name ? name + "’s colors" : "Your colors")}</p>
-      <h2 class="up" style="--d:300ms;font-size:52px">That's your <em>palette.</em></h2>
+      <h2 class="up" style="--d:300ms;font-size:50px">That's <span class="g">your <em>palette.</em></span></h2>
       <div class="st-four">${core.map(([cn, h], i) => `<div class="pop" style="--d:${700 + i * 160}ms;background:${h};color:${textOn(h, T)}">${esc(cn)}</div>`).join("")}</div>
       <div class="st-six">${T.support.slice(0, 6).map(([dn, h], i) => `<div class="pop" style="--d:${1400 + i * 110}ms"><span style="background:${h}"></span>${esc(dn)}</div>`).join("")}</div>
       <div class="st-btns up" style="--d:2200ms">
