@@ -105,6 +105,12 @@
 .fgot figcaption b{display:block;font-weight:500;color:var(--ink);overflow-wrap:anywhere}
 .fgot figcaption{color:var(--muted)}
 .fgot a{color:inherit;text-decoration:none}
+#forBanner{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:8px 8px 8px 10px;border-radius:999px;background:var(--fd,var(--dusk));color:#fff;font-size:15px}
+#forBanner .av{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;font-family:var(--serif);font-size:17px;background:rgba(255,255,255,.22);overflow:hidden}
+#forBanner span:not(.av){flex:1;min-width:0}
+#forBanner button{min-height:32px;padding:0 14px;font-size:14px;background:rgba(255,255,255,.92);color:var(--plum)}
+#ffScore{width:100%}
+#friendSheet .pk .rm{background:none;color:var(--muted);font-size:13px;padding:2px 0 0;min-height:0;font-weight:400;text-decoration:underline;text-underline-offset:3px}
 .uname{position:relative}
 .sheet .uname input,.uname input{width:100%;min-height:48px;border:0;box-shadow:inset 0 0 0 1px var(--line);border-radius:16px;padding:0 14px 0 34px;background:rgba(255,255,255,.7);color:var(--ink);font-size:17px;text-transform:lowercase}
 #setup .uname input{padding-left:36px;text-transform:lowercase}
@@ -120,6 +126,9 @@
     const item = (g) => ({ name: g.name, s: g.s, cat: g.cat, store: g.store || "", link: okLink(g.link), thumb: okThumb(g.thumb), got: g.got || 0 });
     if (sh.picks) card.picks = gs.slice(0, 8).map(item);
     if (sh.got) card.got = gs.filter((g) => g.got).sort((a, b) => b.got - a.got).slice(0, 8).map(item);
+    // Let friends score for me: only the numbers the scorer needs (face levels, coloring, favorites), never the selfie or photos
+    const FP = window.FRIEND && window.FRIEND.profile;
+    if (sh.score && FP && FP.weights && FP.fav_profile) card.scoring = { weights: FP.weights, metric_ranges: FP.metric_ranges, face_levels: FP.face_levels, coloring_lab: FP.coloring_lab, fav_profile: FP.fav_profile };
     return card;
   }
   const hash = (str) => { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return String(h >>> 0) + ":" + str.length; };
@@ -145,8 +154,8 @@
     if (!booted) {
       try {
         const mine = await F().myCard();
-        if (mine) { username = mine.username || ""; if (shares === null && mine.shares) shares = { colors: !!mine.shares.colors, picks: !!mine.shares.picks, got: !!mine.shares.got }; }
-        if (shares === null) shares = { colors: false, picks: false, got: false };
+        if (mine) { username = mine.username || ""; if (shares === null && mine.shares) shares = { colors: !!mine.shares.colors, picks: !!mine.shares.picks, got: !!mine.shares.got, score: !!mine.shares.score }; }
+        if (shares === null) shares = { colors: false, picks: false, got: false, score: false };
         store.set(SHARES, shares); store.set(USER, username); booted = true; loadErr = "";
       } catch (e) { loadErr = e.message || String(e); return false; }
     }
@@ -268,6 +277,7 @@
         ${sw("colors", "My colors", "Your palette and app colors")}
         ${sw("picks", "My top picks", "Your 8 best matches")}
         ${sw("got", "Recently got", "Items you've marked Got it")}
+        ${sw("score", "Let friends score for me", "They can check items against your profile. Your selfie and photos stay private.")}
         <p class="fempty" style="font-size:14px">Only followers you approve see these. Anyone signed in can find your name and username in search. Everything else stays off until you switch it on.</p></div>` + foot;
 
     $("fClose").onclick = () => d.close();
@@ -340,21 +350,87 @@
       return `<div class="pk${i < 3 ? " top" : ""}"><img src="${esc(okThumb(g.thumb))}" alt=""><div><div class="t">#${i + 1} · ${nm}</div><div class="s">${[g.got ? `<b class="gotTag">✓ Got it</b>` : "", g.store ? esc(g.store) : "", esc(g.cat || "")].filter(Boolean).map((x) => `<span>${x}</span>`).join(" · ")}</div></div><div><div class="p">${Number(g.s).toFixed(1)}%</div></div></div>`; };
     const gotFig = (g) => { const l = okLink(g.link), inner = `<img src="${esc(okThumb(g.thumb))}" alt=""><figcaption><b>${esc(g.name)}</b>${g.got ? fmtDate(g.got) : ""}</figcaption>`;
       return `<figure>${l ? `<a href="${esc(l)}" target="_blank" rel="noopener">${inner}</a>` : inner}</figure>`; };
-    const nothing = !pal && !(k.picks && k.picks.length) && !(k.got && k.got.length);
+    const nothing = !pal && !(k.picks && k.picks.length) && !(k.got && k.got.length) && !k.scoring;
+    const first = esc(p.name || handle(p.username) || "them"), mineFor = forList(id);
+    const forRow = (g) => { const l = okLink(g.link), nm = l ? `<a href="${esc(l)}" target="_blank" rel="noopener">${esc(g.name)}</a>` : esc(g.name);
+      return `<div class="pk"><img src="${esc(okThumb(g.thumb))}" alt=""><div><div class="t">${nm}</div><div class="s">${[g.store ? esc(g.store) : "", esc(g.cat || ""), fmtDate(g.saved)].filter(Boolean).map((x) => `<span>${x}</span>`).join(" · ")}</div></div><div><div class="p">${Number(g.s).toFixed(1)}%</div><button type="button" class="rm" data-forrm="${esc(g.id)}">Remove</button></div></div>`; };
     const T = pal ? { label: pal.label, core: pal.core || [], support: pal.support || [], t: pal.t, why: "", easy: "" } : null;
     f.innerHTML = `<div tabindex="-1" autofocus style="outline:none"></div>
       <div class="fhd">${avatar(name, c)}<div><h2>${esc(p.name || "Friend")} <em>Style</em></h2>${p.username ? `<small>@${esc(p.username)}</small>` : ""}</div></div>
       ${nothing ? `<p class="fempty">${esc(p.name || "They")} hasn't shared anything yet. Once they switch on their colors, top picks or Recently got, it shows up here.</p>` : ""}
+      ${k.scoring ? `<button type="button" class="solid" id="ffScore">Score something for ${first}</button>` : ""}
+      ${mineFor.length ? `<div class="fsec"><p class="lab">For ${first} <span style="text-transform:none;letter-spacing:0">· only you see this</span></p>${mineFor.slice().sort((a, b) => b.s - a.s).map(forRow).join("")}</div>` : ""}
       ${k.got && k.got.length ? `<div class="fsec"><p class="lab">Recently got</p><div class="fgot">${k.got.map(gotFig).join("")}</div></div>` : ""}
       ${k.picks && k.picks.length ? `<div class="fsec"><p class="lab">Top picks</p>${k.picks.map(row).join("")}</div>` : ""}
       ${T && window.FriendColors && window.FriendColors.panel ? window.FriendColors.panel(T, { who: p.name || "Their" }) : ""}
       <div class="btns foot" style="grid-template-columns:auto 1fr"><button type="button" class="rm" id="ffRemove">Unfollow</button><button type="button" class="solid" id="ffClose">Close</button></div>`;
     $("ffClose").onclick = () => d.close();
+    if ($("ffScore")) $("ffScore").onclick = () => { StyleFor.start({ id, name: p.name || handle(p.username) || "Friend", scoring: k.scoring, t: pal && pal.t, avatar: avatar(name, c) }); };
+    f.querySelectorAll("[data-forrm]").forEach((b) => (b.onclick = () => {
+      if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Tap again"; return; }
+      forRemove(id, b.dataset.forrm); const y = f.scrollTop; openFriend(id); d.querySelector("form").scrollTop = y;
+    }));
     $("ffRemove").onclick = async (e) => {
       const b = e.currentTarget; if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Tap again"; return; }
       try { await F().unfollow(id); d.close(); await refresh(); if ($("friendsSheet") && $("friendsSheet").open) renderFriends(); } catch (err) { b.textContent = err.message || "Couldn't unfollow"; }
     };
-    d.showModal(); d.scrollTop = 0; f.scrollTop = 0;
+    if (!d.open) { d.showModal(); d.scrollTop = 0; f.scrollTop = 0; }
+  }
+
+  // ---------- scoring for a friend ----------
+  // Your private lists of things you scored for friends live in your own profile (synced to your account, never shared).
+  const FP = () => window.FRIEND && window.FRIEND.profile;
+  function forList(id) { const p = FP(); return (p && p.forFriends && p.forFriends[id]) || []; }
+  function keepProfile() {
+    const p = FP(); if (!p) return;
+    try { localStorage.setItem("friendstyle.profile", JSON.stringify(p)); } catch {}
+    (async () => { try { if (await signedIn()) await window.StyleCloud.saveProfile(p); } catch {} })();
+  }
+  function forRemove(id, itemId) { const p = FP(); if (!p || !p.forFriends || !p.forFriends[id]) return; p.forFriends[id] = p.forFriends[id].filter((x) => x.id !== itemId); keepProfile(); }
+  const shrink = (url, px) => new Promise((res) => {
+    if (!url) return res("");
+    const im = new Image(); im.onload = () => { const k = Math.min(1, px / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL("image/jpeg", .72)); }; im.onerror = () => res(""); im.src = url;
+  });
+  const ON = [];   // the friend you're scoring for right now (at most one)
+  const VARS = ["--cream", "--plum", "--ink", "--muted", "--coral", "--dusk", "--good", "--bad", "--gc", "--line"];
+  const StyleFor = window.StyleFor = {
+    active: () => ON[0] || null,
+    start(friend) {
+      ON[0] = friend;
+      document.querySelectorAll("dialog[open]").forEach((x) => x.close());
+      banner(); window.scrollTo({ top: 0, behavior: "smooth" });
+      const file = $("file"); if (file) { file.value = ""; file.click(); }   // straight to picking a photo, like New photo
+    },
+    stop() { ON.length = 0; banner(); StyleFor.paint($("result")); },
+    // the result panel wears the friend's colors while scoring for them
+    paint(el) {
+      if (!el) return; VARS.forEach((v) => el.style.removeProperty(v));
+      const t = ON[0] && ON[0].t; if (!t) return;
+      const set = { "--cream": t.cream, "--plum": t.plum, "--ink": t.ink, "--muted": t.muted, "--coral": t.coral, "--dusk": t.dusk, "--good": t.good, "--bad": t.bad, "--gc": t.glow, "--line": t.line ? `rgba(${t.line},.16)` : "" };
+      for (const [v, val] of Object.entries(set)) if (val && /^[#0-9a-zA-Z,.() ]+$/.test(val)) el.style.setProperty(v, val);
+    },
+    // "your coloring" → "Emily's coloring", "suits you" → "suits Emily"
+    reword(why) {
+      const n = (ON[0] && ON[0].name) || "them", fix = (t) => t.replace(/\byour\b/g, n + "\u2019s").replace(/\bYour\b/g, n + "\u2019s").replace(/\byou\b/g, n);
+      return why ? { good: why.good.map(fix), bad: why.bad.map(fix) } : why;
+    },
+    async save(id, item) {
+      const p = FP(); if (!p) throw new Error("set up your profile first");
+      const f = ON[0] && ON[0].id === id ? ON[0] : null;
+      p.forFriends = p.forFriends || {}; const list = (p.forFriends[id] = p.forFriends[id] || []);
+      list.push({ id: "f" + Date.now().toString(36), name: item.name, cat: item.cat, store: item.store, link: okLink(item.link), s: item.s, f: item.f, v: item.v, thumb: await shrink(item.thumb, 140), saved: Date.now() });
+      if (list.length > 30) list.splice(0, list.length - 30);   // keeps your profile small: the 30 newest per friend
+      keepProfile(); return (f && f.name) || "them";
+    },
+  };
+  function banner() {
+    let b = $("forBanner"); const f = ON[0];
+    if (!f) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement("div"); b.id = "forBanner"; const card = $("stageCard"); if (card) card.prepend(b); else return; }
+    b.innerHTML = `${f.avatar || ""}<span>Scoring for <b>${esc(f.name)}</b></span><button type="button" id="forDone">Done</button>`;
+    if (f.t && f.t.dusk) b.style.setProperty("--fd", f.t.dusk); else b.style.removeProperty("--fd");
+    $("forDone").onclick = () => StyleFor.stop();
   }
 
   // ---------- once, for people who had an account before usernames: ask for one ----------

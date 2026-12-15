@@ -111,8 +111,9 @@ onmessage = async (e) => {
     if (m.kind === "desktop") { postMessage({ kind: "result", id: m.id, desk: await desktop(cv, new Uint8ClampedArray(m.buf), m.w, m.h) }); return; }
     if (m.kind === "regions") { postMessage({ kind: "result", id: m.id, regions: regions(cv, new Uint8ClampedArray(m.buf), m.w, m.h, m.pts) }); return; }
     if (m.kind === "patches") { postMessage({ kind: "result", id: m.id, colors: patches(cv, new Uint8ClampedArray(m.buf), m.w, m.h, m.pts) }); return; }
-    if (!PROFILE) throw new Error("set up your profile first");
-    const r = S().score(cv, new Uint8ClampedArray(m.buf), m.w, m.h, PROFILE);
+    const prof = m.profile || PROFILE;   // a friend's shared profile when scoring for them, otherwise your own
+    if (!prof) throw new Error("set up your profile first");
+    const r = S().score(cv, new Uint8ClampedArray(m.buf), m.w, m.h, prof);
     postMessage({ kind: "result", id: m.id, s: r.score, f: r.face, v: r.fav, top: null, parts: r.parts, metrics: r.metrics, targets: r.targets, favParts: r.favParts });
   } catch (err) { postMessage({ kind: m.kind === "find" ? "found" : "result", id: m.id, error: String(err.message || err) }); }
 };

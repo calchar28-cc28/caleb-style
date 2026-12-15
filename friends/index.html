@@ -360,7 +360,7 @@ let ready = false, nextId = 1; const waiting = new Map();
 let worker = null;
 try {
   if (!window.FRIEND.profile) throw new Error("setup first");
-  worker = new Worker("worker.js?v=4");
+  worker = new Worker("worker.js?v=5");
   worker.onmessage = (e) => {
     const m = e.data;
     if (m.kind === "ready") { worker.postMessage({ kind: "profile", profile: window.FRIEND.profile }); ready = true; $("scoreBtn").disabled = !photoLoaded; if (photoLoaded) autoCrop(); else say(""); }
@@ -369,8 +369,8 @@ try {
   };
   worker.onerror = () => say("The scorer couldn't start on this device.");
 } catch (e) { if (window.FRIEND.profile) say("The scorer couldn't start on this device."); }
-function ask(kind, d) {
-  return new Promise((res) => { const id = nextId++; waiting.set(id, res); worker.postMessage({ kind, id, buf: d.data.buffer, w: d.width, h: d.height }, [d.data.buffer]); });
+function ask(kind, d, profile) {   // profile: a friend's shared profile, when scoring for them
+  return new Promise((res) => { const id = nextId++; waiting.set(id, res); worker.postMessage({ kind, id, buf: d.data.buffer, w: d.width, h: d.height, profile }, [d.data.buffer]); });
 }
 
 // ---------- photo + crop box ----------
@@ -571,7 +571,7 @@ function reveal(r, why, tok) {
   const fw = Math.max(0, Math.min(100, r.f)) + "%", vw = Math.max(0, Math.min(100, r.v)) + "%", final = r.s.toFixed(1) + "%";
   $("verdict").textContent = verdict(r.s); $("verdict").classList.toggle("gold", top);
   $("topline").textContent = r.top ? `Top ${r.top}%` + (window.friendEarly && window.friendEarly() ? " · early read, sharpens as you score more" : "") : "";
-  const rk = rankLine(r.s); $("rank").innerHTML = rk; $("rank").hidden = !rk;
+  const rk = r.forName ? "" : rankLine(r.s); $("rank").innerHTML = rk; $("rank").hidden = !rk;
   $("fVal").textContent = Math.round(r.f); $("vVal").textContent = Math.round(r.v);
   $("why").innerHTML = `<h3>Why</h3>` + whyHTML(why);
   $("scoreBar").classList.remove("pending");
@@ -631,17 +631,20 @@ $("name").addEventListener("input", () => {
 $("scoreBtn").onclick = async () => {
   if (!photoLoaded || !ready) return;
   say("Scoring…"); $("scoreBtn").disabled = true; cropToken++;
+  const FOR = window.StyleFor && window.StyleFor.active();   // scoring for a friend: their profile, their colors, their list
+  if (window.StyleFor) window.StyleFor.paint($("result"));
   const tok = openPanel();
   try {
     const bmp = await createImageBitmap(imgBmp);
     const sx = Math.round(crop.x * bmp.width), sy = Math.round(crop.y * bmp.height), sw = Math.max(40, Math.round(crop.w * bmp.width)), sh = Math.max(40, Math.round(crop.h * bmp.height));
     const c = document.createElement("canvas"); c.width = sw; c.height = sh;
     const ctx = c.getContext("2d", { willReadFrequently: true }); ctx.drawImage(bmp, sx, sy, sw, sh, 0, 0, sw, sh);
-    const r = await ask("score", ctx.getImageData(0, 0, sw, sh));
+    const r = await ask("score", ctx.getImageData(0, 0, sw, sh), FOR ? FOR.scoring : undefined);
     if (r.error || !isFinite(r.s)) { failPanel(tok); say("Couldn't score that photo" + (r.error ? ": " + r.error : ". Try a different crop.")); return; }
-    const why = reasons(r);
-    if (window.friendTop) { r.top = window.friendTop(r.s); window.friendRecord(r.s); }   // top %: against everything they have scored
-    last = { s: r.s, f: r.f, v: r.v, top: r.top, thumb: null, why, hd: null };
+    let why = reasons(r);
+    if (FOR) { r.forName = FOR.name; r.top = null; why = window.StyleFor.reword(why); }   // a friend's score never goes into your own Top % history
+    else if (window.friendTop) { r.top = window.friendTop(r.s); window.friendRecord(r.s); }   // top %: against everything they have scored
+    last = { s: r.s, f: r.f, v: r.v, top: r.top, thumb: null, why, hd: null, forId: FOR ? FOR.id : null };
     // the small and sharp photo copies are made once the reveal has played (or right away if Save is tapped first), so they never fight the animation
     const L = last; let job = null;
     L.copies = () => job || (job = (async () => {
@@ -653,7 +656,7 @@ $("scoreBtn").onclick = async () => {
       L.hd = await new Promise((res) => hc.toBlob(res, "image/jpeg", .86));
     })().catch(() => {}));
     setTimeout(L.copies, calm.matches ? 0 : 2800);
-    $("saved").textContent = ""; $("saveBtn").disabled = false; $("saveBtn").textContent = "Save to My picks";
+    $("saved").textContent = ""; $("saveBtn").disabled = false; $("saveBtn").textContent = FOR ? "Save for " + FOR.name : "Save to My picks";
     say("Done. Adjust the box and score again to compare.");
     reveal(r, why, tok);
   } catch (e) { failPanel(tok); say("Couldn't read that photo. Try a screenshot instead."); }
@@ -761,6 +764,14 @@ $("save").addEventListener("submit", async (e) => {
   if (!name) { $("saved").textContent = "Give it a name first."; $("name").focus(); return; }
   const L = last; $("saveBtn").disabled = true;
   if (L.copies) await L.copies();   // make sure the photo copies are done (they're usually ready long before Save is tapped)
+  if (L.forId && window.StyleFor) {   // scored for a friend: goes to their private list (only you see it), never to My picks
+    try {
+      const who = await window.StyleFor.save(L.forId, { name, cat: saveCat || guessCat(name), store: $("store").value.trim(), link: $("link").value.trim(), s: L.s, f: L.f, v: L.v, thumb: L.thumb });
+      $("saveBtn").textContent = "Saved ✓"; $("saved").textContent = "Added to For " + who + ". Only you can see it.";
+      $("name").value = ""; $("store").value = ""; $("link").value = ""; saveCatTouched = false; saveCat = null; catChips($("saveCats"), null, (c) => { saveCat = c; saveCatTouched = true; });
+    } catch (err) { $("saved").textContent = "Couldn't save: " + (err.message || err); $("saveBtn").disabled = false; }
+    return;
+  }
   const same = picks.find((x) => key(x.name) === key(name));
   const p = { id: "p" + Date.now().toString(36), name: same ? same.name : name, cat: saveCat || (same && catOf(same)) || guessCat(name), store: $("store").value.trim(), link: $("link").value.trim(),
               s: L.s, f: L.f, v: L.v, top: L.top, thumb: L.thumb, why: L.why, saved: Date.now() };
