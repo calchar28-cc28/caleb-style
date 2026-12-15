@@ -16,7 +16,7 @@
 <script src="prior.js?v=1"></script>
 <script src="supabase.js?v=1"></script>
 <script src="cloud.js?v=3"></script>
-<script src="pieces.js?v=1"></script>
+<script src="pieces.js?v=2"></script>
 <script>(() => { const t = window.THEME.t; document.documentElement.style.background = t.intro; const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t.intro; })();</script>
 <link rel="preload" href="../fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
@@ -221,7 +221,7 @@ body.setting-up main{display:none}
 .bar span:last-child{text-align:right;font-weight:500}
 #why{margin-top:18px;display:grid;gap:12px}
 #result.isOutfit .fvb,#result.isOutfit #saveCats{display:none}#result:not(.isOutfit) #oBars{display:none}
-#oBars .bar:last-child{margin-top:14px}
+#oBars .bar:first-child{margin-bottom:14px}#oBars .bar:last-child{margin-top:14px}
 #why h3,.sheet h3{font-family:var(--serif);font-weight:400;font-size:26px;margin:0;color:var(--plum)}
 .why{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .why li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;align-items:baseline;font-size:17px;line-height:1.3}
@@ -378,7 +378,7 @@ let ready = false, nextId = 1; const waiting = new Map();
 let worker = null;
 try {
   if (!window.FRIEND.profile) throw new Error("setup first");
-  worker = new Worker("worker.js?v=6");
+  worker = new Worker("worker.js?v=7");
   worker.onmessage = (e) => {
     const m = e.data;
     if (m.kind === "ready") { worker.postMessage({ kind: "profile", profile: window.FRIEND.profile }); ready = true; $("scoreBtn").disabled = !photoLoaded; if (photoLoaded) autoCrop(); else say(""); }
@@ -548,37 +548,43 @@ function whyHTML(w) {
 }
 
 // ---------- outfits: each piece scored on its own, then how they work together ----------
-const OW = { Top: .55, Bottoms: .3, Shoes: .15 };   // closer to your face counts more
+// The outfit's score is the whole look: every piece cut out together and scored as one, so the light-to-dark contrast
+// between pieces counts (no single solid piece has it). How well the pieces go together adds the rest. Each piece's own score shows what's carrying it or pulling it down.
 async function scoreOutfit(bmp, prof) {
-  const ps = [];
+  const ps = [], all = await ask("piece", pixels(bmp, 1200), prof, { seg: PC.id, idx: -1 });
+  if (all.error || !isFinite(all.s)) throw new Error(all.error || "couldn't score the outfit");
   for (let i = 0; i < PC.pieces.length; i++) {
     const r = await ask("piece", pixels(bmp, 1200), prof, { seg: PC.id, idx: i });
     if (r.error || !isFinite(r.s)) throw new Error(r.error || "couldn't score a piece");
     ps.push({ label: PC.pieces[i].label, s: r.s, f: r.f, v: r.v, color: r.color, busy: r.busy, r });
   }
-  const wsum = ps.reduce((a, p) => a + (OW[p.label] || .2), 0), wavg = (k) => ps.reduce((a, p) => a + (OW[p.label] || .2) * p[k], 0) / wsum;
   const tg = ps.length > 1 ? window.Pieces.together(ps, prof || window.FRIEND.profile) : null;
-  const s = Math.round((tg ? .8 * wavg("s") + .2 * tg.score : wavg("s")) * 10) / 10;
-  return { s, f: wavg("f"), v: wavg("v"), outfit: { pieces: ps.map((p) => ({ label: p.label, s: p.s })), tg: tg ? Math.round(tg.score) : null }, ps, tg };
+  const s = Math.round((tg ? .75 * all.s + .25 * tg.score : all.s) * 10) / 10;
+  return { s, f: all.f, v: all.v, outfit: { whole: all.s, pieces: ps.map((p) => ({ label: p.label, s: p.s })), tg: tg ? Math.round(tg.score) : null }, ps, tg, all };
 }
 const isAre = (l) => (l === "Top" ? "is" : "are");
 function outfitWhy(o) {
   const good = [], bad = [], ps = o.ps.slice().sort((a, b) => b.s - a.s), best = ps[0], worst = ps[ps.length - 1], tg = o.tg;
+  // contrast the pieces only have together (a light top over dark pants)
+  const lowAlone = o.ps.filter((p) => (p.r.parts.contrast ?? 1) < .35).length, cAll = o.all.parts.contrast ?? 0;
+  const sharedC = lowAlone && cAll >= .45;
+  if (sharedC) good.push("Together the pieces give you the contrast your coloring needs");
   if (best.s >= 75) good.push(`${best.label} ${isAre(best.label)} carrying it (${Math.round(best.s)})`);
   if (ps.length > 1 && worst.s < 70 && best.s - worst.s >= 8) bad.push(`${worst.label} ${isAre(worst.label)} pulling this down (${Math.round(worst.s)})`);
   if (tg) {
     if (tg.pair >= .95) good.push("Colors pair well across the pieces"); else if (tg.pair < .7 && tg.worst) bad.push(`${tg.worst[0]} and ${tg.worst[1].toLowerCase()} clash in color`);
-    if (tg.contrast >= .75) good.push("Light-to-dark contrast suits your coloring");
+    if (tg.contrast >= .75) { if (!sharedC) good.push("Light-to-dark contrast suits your coloring"); }
     else if (tg.contrast < .45) bad.push(tg.outfitC < tg.yours * .7 ? "Lower contrast than your coloring carries" : "More contrast than your coloring carries");
     if (tg.texture < 1) bad.push("Two busy textures fighting each other");
     else if (tg.nBusy === 1) good.push("One statement texture, the rest stays quiet");
   }
   // the weakest piece's own main issue, so you know what to swap
-  const wr = reasons(worst.r).bad[0]; if (wr && bad.length < 3) bad.push(`${worst.label}: ${wr.charAt(0).toLowerCase() + wr.slice(1)}`);
+  const wr = reasons(worst.r).bad.filter((x) => !(sharedC && /contrast/i.test(x)))[0];   // a piece's low contrast doesn't count against it when the outfit makes up for it
+  if (wr && bad.length < 3) bad.push(`${worst.label}: ${wr.charAt(0).toLowerCase() + wr.slice(1)}`);
   return { good: good.slice(0, 3), bad: bad.slice(0, 3) };
 }
 function outfitBars(o, fill) {
-  const rows = o.pieces.map((p) => [p.label, p.s]).concat(o.tg != null ? [["Together", o.tg]] : []);
+  const rows = (o.whole != null ? [["Whole look", o.whole]] : []).concat(o.pieces.map((p) => [p.label, p.s]), o.tg != null ? [["Together", o.tg]] : []);
   $("oBars").innerHTML = rows.map(([l, v]) => `<div class="bar"><span>${esc(l)}</span><i><b style="width:${fill ? Math.max(0, Math.min(100, v)) : 0}%" data-w="${Math.max(0, Math.min(100, v))}"></b></i><span>${Math.round(v)}</span></div>`).join("");
 }
 const fillOutfitBars = () => $("oBars").querySelectorAll("b[data-w]").forEach((b) => (b.style.width = b.dataset.w + "%"));
@@ -752,10 +758,14 @@ $("scoreBtn").onclick = async () => {
       : await ask("score", ctx.getImageData(0, 0, sw, sh), prof);
     if (r.error || !isFinite(r.s)) { failPanel(tok); say("Couldn't score that photo" + (r.error ? ": " + r.error : ". Try a different crop.")); return; }
     let why = OUT ? outfitWhy(r) : reasons(r);
+    if (!OUT && PC && PC.cur >= 0 && PC.pieces.length > 1) {   // a piece off a model: does the full outfit do more for it?
+      const w = await ask("piece", pixels(bmp, 1200), prof, { seg: PC.id, idx: -1 });
+      if (!w.error && isFinite(w.s) && w.s - r.s >= 8) { why.good.unshift(`Scores ${w.s.toFixed(1)}% as this whole outfit. Tap Outfit to see why`); why.good = why.good.slice(0, 3); }
+    }
     if (FOR) { r.forName = FOR.name; r.top = null; why = window.StyleFor.reword(why); }   // a friend's score never goes into your own Top % history
     else if (OUT) r.top = null;                                                          // outfits rank among your outfits, not in Top %
     else if (window.friendTop) { r.top = window.friendTop(r.s); window.friendRecord(r.s); }   // top %: against everything they have scored
-    last = { s: r.s, f: r.f, v: r.v, top: r.top, thumb: null, why, hd: null, forId: FOR ? FOR.id : null, ...(OUT ? { kind: "outfit", pieces: r.outfit.pieces, tg: r.outfit.tg } : {}) };
+    last = { s: r.s, f: r.f, v: r.v, top: r.top, thumb: null, why, hd: null, forId: FOR ? FOR.id : null, ...(OUT ? { kind: "outfit", pieces: r.outfit.pieces, tg: r.outfit.tg, whole: r.outfit.whole } : {}) };
     // the small and sharp photo copies are made once the reveal has played (or right away if Save is tapped first), so they never fight the animation
     const L = last; let job = null;
     L.copies = () => job || (job = (async () => {
@@ -823,7 +833,7 @@ function groups(kind) {   // "item" (default): My picks. "outfit": My outfits.
     return { ps, id: ps[0].id, name: ps[0].name || "Untitled item", store: ps.find((p) => p.store)?.store || "", link: ps.find((p) => p.link)?.link || "",
              cat: catOf(ps[0]), s, f: avg("f"), v: avg("v"), top: ps.length > 1 ? topOf(s, ps[0].top) : ps[0].top, thumb: ps[0].thumb, why: ps[0].why,
              hd: ps.some((p) => p.hd), hdId: (ps.find((p) => p.hd) || ps[0]).id, got: Math.max(0, ...ps.map((p) => Number(p.got) || 0)),
-             kind: ps[0].kind || "item", pieces: ps[0].pieces || null, tg: ps[0].tg ?? null };
+             kind: ps[0].kind || "item", pieces: ps[0].pieces || null, tg: ps[0].tg ?? null, whole: ps[0].whole ?? null };
   }).sort((a, b) => b.s - a.s);
 }
 const thumbSrc = (t) => (t && String(t).startsWith("data:image/") ? esc(t) : "");
@@ -859,7 +869,7 @@ function render() {
   $("outfitMeta").textContent = og.length === 1 ? "1 saved outfit." : `${og.length} saved, best match first.`;
   $("olist").innerHTML = og.map((g, i) => {
     const link = /^https:\/\//.test(g.link) ? `<a href="${esc(g.link)}" target="_blank" rel="noopener">${esc(g.name)}</a>` : esc(g.name);
-    const parts = (g.pieces || []).map((p) => `<span>${esc(p.label)} ${Math.round(p.s)}</span>`).concat(g.tg != null ? [`<span>together ${Math.round(g.tg)}</span>`] : []);
+    const parts = (g.whole != null ? [`<span>whole look ${Math.round(g.whole)}</span>`] : []).concat((g.pieces || []).map((p) => `<span>${esc(p.label)} ${Math.round(p.s)}</span>`)).concat(g.tg != null ? [`<span>together ${Math.round(g.tg)}</span>`] : []);
     return `<div class="pk" data-g="${esc(g.id)}"><img src="${thumbSrc(g.thumb)}" alt=""${g.hd ? ` data-hd="${esc(g.hdId)}"` : ""}>
       <div><div class="t">#${i + 1} · ${link}</div><div class="s">${parts.join(" · ")}</div></div>
       <div><div class="p">${g.s.toFixed(1)}%</div>${g.ps.length === 1 ? `<button class="x" type="button" data-id="${esc(g.id)}">Remove</button>` : ""}</div></div>`;
@@ -900,7 +910,7 @@ $("save").addEventListener("submit", async (e) => {
   const OUT = L.kind === "outfit";
   const same = picks.find((x) => (x.kind === "outfit") === OUT && key(x.name) === key(name));
   const p = { id: "p" + Date.now().toString(36), name: same ? same.name : name, cat: OUT ? "Outfits" : saveCat || (same && catOf(same)) || guessCat(name), store: $("store").value.trim(), link: $("link").value.trim(),
-              s: L.s, f: L.f, v: L.v, top: L.top, thumb: L.thumb, why: L.why, saved: Date.now(), ...(OUT ? { kind: "outfit", pieces: L.pieces, tg: L.tg } : {}) };
+              s: L.s, f: L.f, v: L.v, top: L.top, thumb: L.thumb, why: L.why, saved: Date.now(), ...(OUT ? { kind: "outfit", pieces: L.pieces, tg: L.tg, whole: L.whole } : {}) };
   $("saveBtn").disabled = true;
   try {
     if (L.hd) { try { await idb.put(p.id, L.hd); p.hd = true; photoUp.add(p.id); } catch {} }
@@ -919,7 +929,7 @@ function openSheet(gid) {
   const f = $("sheetForm");
   const opts = [...CATS, ...(CATS.includes(cat) ? [] : [cat])].map((c) => `<option${c === cat ? " selected" : ""}>${esc(c)}</option>`).join("");
   const many = g.ps.length > 1;
-  f.innerHTML = `<div class="hd" tabindex="-1" autofocus><img id="eImg" src="${thumbSrc(g.thumb)}" alt="Open full screen"${g.hd ? ` data-hd="${esc(g.hdId)}"` : ""}><div><div class="p">${g.s.toFixed(1)}%</div><div class="s">${verdict(g.s)}${g.top ? " · top " + esc(g.top) + "%" : ""}${many ? " · average of " + g.ps.length + " photos" : ""}${g.pieces ? "<br>" + g.pieces.map((p) => esc(p.label) + " " + Math.round(p.s)).concat(g.tg != null ? ["together " + Math.round(g.tg)] : []).join(" · ") : ""}</div></div></div>
+  f.innerHTML = `<div class="hd" tabindex="-1" autofocus><img id="eImg" src="${thumbSrc(g.thumb)}" alt="Open full screen"${g.hd ? ` data-hd="${esc(g.hdId)}"` : ""}><div><div class="p">${g.s.toFixed(1)}%</div><div class="s">${verdict(g.s)}${g.top ? " · top " + esc(g.top) + "%" : ""}${many ? " · average of " + g.ps.length + " photos" : ""}${g.pieces ? "<br>" + (g.whole != null ? ["Whole look " + Math.round(g.whole)] : []).concat(g.pieces.map((p) => esc(p.label) + " " + Math.round(p.s))).concat(g.tg != null ? ["together " + Math.round(g.tg)] : []).join(" · ") : ""}</div></div></div>
     <input id="eName" value="${esc(g.name)}" placeholder="Name" aria-label="Name" autocomplete="off">
     <div class="meta"><label class="sel"${g.kind === "outfit" ? " hidden" : ""}><select id="eCat" aria-label="Category">${opts}</select></label><button type="button" class="chip gotBtn" id="eGot" aria-pressed="${!!g.got}">${g.got ? "✓ Got it · " + fmtDate(g.got) : "Got it"}</button>${many ? `<div class="phs">${g.ps.map((p) => `<figure><img src="${thumbSrc(p.thumb)}" alt="${Number(p.s).toFixed(1)}%"${p.hd ? ` data-hd="${esc(p.id)}"` : ""} data-view="${esc(p.id)}"><button type="button" data-rm="${esc(p.id)}" aria-label="Remove this photo">×</button></figure>`).join("")}</div>` : ""}</div>
     <details class="more"><summary>${g.store || g.link ? esc([g.store, g.link ? "link saved" : ""].filter(Boolean).join(" · ")) : "Store and link"}</summary>

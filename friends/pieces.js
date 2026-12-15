@@ -235,8 +235,9 @@
 
   // Score one piece: its pixels only, on white, like a product shot of just that piece.
   function scorePiece(cv, rgba, w, h, id, idx, P) {
-    if (!last || last.id !== id || !last.pieces[idx]) throw new Error("find the pieces first");
-    const pc = last.pieces[idx], b = pc.box, pad = .03;
+    if (!last || last.id !== id || (idx >= 0 && !last.pieces[idx])) throw new Error("find the pieces first");
+    // idx -1: every piece at once, as one look (keeps the light-to-dark contrast between pieces, which no single piece has)
+    const pc = idx >= 0 ? last.pieces[idx] : whole(last), b = pc.box, pad = .03;
     const x0 = Math.max(0, Math.floor((b.x - pad) * w)), y0 = Math.max(0, Math.floor((b.y - pad) * h));
     const x1 = Math.min(w, Math.ceil((b.x + b.w + pad) * w)), y1 = Math.min(h, Math.ceil((b.y + b.h + pad) * h));
     const cw = x1 - x0, ch = y1 - y0, out = new Uint8ClampedArray(cw * ch * 4), msk = new Uint8Array(cw * ch);
@@ -257,6 +258,11 @@
     return { ...r, label: pc.label, box: pc.box };
   }
 
+  function whole(L) {
+    const m = new Uint8Array(L.W * L.H); let x0 = 1, y0 = 1, x1 = 0, y1 = 0;
+    for (const p of L.pieces) { for (let i = 0; i < m.length; i++) if (p.mask[i]) m[i] = 1; x0 = Math.min(x0, p.box.x); y0 = Math.min(y0, p.box.y); x1 = Math.max(x1, p.box.x + p.box.w); y1 = Math.max(y1, p.box.y + p.box.h); }
+    return { label: "Whole look", mask: m, box: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } };
+  }
   // How the pieces work together: colors that pair, light-to-dark contrast that suits your coloring, and texture that isn't fighting itself.
   function together(ps, P) {
     const col = ps.map((p) => p.color), busy = ps.map((p) => p.busy);
