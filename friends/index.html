@@ -401,7 +401,7 @@ function pixels(bmp, max) {
 let photoLoaded = false, imgBmp = null, crop = { x: .1, y: .1, w: .8, h: .8 }, cropToken = 0;
 // Item or Outfit. PC: the pieces found on a model (top, bottoms, shoes), and which one is being scored (-1: your own box)
 let MODE = localStorage.getItem("friendstyle.mode") === "outfit" ? "outfit" : "item", PC = null;
-const LEDE = { item: "Pick a photo or screenshot of one item and see how well it fits you.", outfit: "Pick a photo of someone wearing a whole outfit and see how the pieces work on you and together." };
+const LEDE = { item: "Pick a photo or screenshot of one item and see how well it fits you.", outfit: "Pick a photo of a whole outfit and see how it all works on you." };
 const pieceWord = (l) => ({ Top: "top", Bottoms: "bottoms", Shoes: "shoes" }[l] || "item");
 function setMode(m, init) {
   MODE = m; try { localStorage.setItem("friendstyle.mode", m); } catch {}
