@@ -285,6 +285,10 @@ details.more .sl{display:grid;gap:12px;padding-top:10px}
 #filters{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;margin:0 -2px 8px;scrollbar-width:none}
 #filters::-webkit-scrollbar{display:none}
 #filters .chip{flex:none}
+#sortBy{display:flex;align-items:center;gap:6px;margin:-2px 0 10px;flex-wrap:wrap}#sortBy[hidden]{display:none}
+#sortBy .sl2{color:var(--muted);font-size:14px;margin:0 2px 0 2px}
+#sortBy .chip{min-height:32px;padding:0 12px}
+.pk .s b.on{color:var(--plum);font-weight:700}
 .sec{font-family:var(--serif);font-weight:400;color:var(--plum);margin:14px 2px 2px;font-size:28px;line-height:1}
 .sec em{font-style:italic}
 .sec.rest{font-size:22px;margin-top:22px}
@@ -357,6 +361,7 @@ html.held,html.held body{overflow:hidden}
   <h2>My <em>picks</em></h2>
   <div id="pickMeta">Your saved items, best match first.</div>
   <div id="filters" role="toolbar" aria-label="Filter picks"></div>
+  <div id="sortBy" role="toolbar" aria-label="Sort picks"></div>
   <div id="list"></div>
   <div id="backup"><button id="saveFileBtn" class="soft" type="button">Save backup file</button><button id="restoreBtn" class="soft" type="button">Restore backup</button></div>
   <button id="pasteLink" type="button">Paste a backup instead</button>
@@ -851,6 +856,8 @@ const b64ToBlob = (b64) => { const bin = atob(b64), u = new Uint8Array(bin.lengt
 
 // ---------- My picks (saved on this phone) ----------
 let picks = [], filter = "All";
+const SORTS = { s: ["Match", "best match first", "Top <em>picks</em>"], f: ["Face fit", "best face fit first", "Top <em>face fit</em>"], v: ["Favorites", "closest to your favorites first", "Top <em>favorites</em>"] };
+let sortBy = "s"; try { const v = localStorage.getItem("friendstyle.sortBy"); if (SORTS[v]) sortBy = v; } catch {}
 const LKEY = "friendstyle.picks.v1", BKEY = "friendstyle.lastBackup";
 const SKEY = "friendstyle.sync", STATE = "friendstyle.syncState";
 let SYNC = null; try { SYNC = JSON.parse(localStorage.getItem(SKEY) || "null"); } catch {}
@@ -892,19 +899,22 @@ function render() {
   const cats = [...CATS, "Other"].filter((c) => counts[c]).concat(nGot ? ["Got it"] : []);
   $("filters").hidden = all.length < 2;
   $("filters").innerHTML = ["All", ...cats].map((c) => `<button type="button" class="chip" data-f="${c}" aria-pressed="${c === filter}">${c}<span class="n">${c === "All" ? all.length : c === "Got it" ? nGot : counts[c]}</span></button>`).join("");
-  const shown = filter === "All" ? all : filter === "Got it" ? all.filter((g) => g.got) : all.filter((g) => g.cat === filter);
+  $("sortBy").hidden = all.length < 2;
+  $("sortBy").innerHTML = `<span class="sl2">Sort</span>` + Object.keys(SORTS).map((k) => `<button type="button" class="chip" data-sort="${k}" aria-pressed="${k === sortBy}">${SORTS[k][0]}</button>`).join("");
+  let shown = filter === "All" ? all : filter === "Got it" ? all.filter((g) => g.got) : all.filter((g) => g.cat === filter);
+  if (sortBy !== "s") shown = shown.slice().sort((a, b) => (b[sortBy] - a[sortBy]) || (b.s - a.s));
   const nItems = picks.filter((p) => p.kind !== "outfit").length;
-  $("pickMeta").textContent = all.length ? `${nItems} saved, best match first.` : "Nothing saved yet. Score something and tap Save to My picks.";
+  $("pickMeta").textContent = all.length ? `${nItems} saved, ${SORTS[sortBy][1]}.` : "Nothing saved yet. Score something and tap Save to My picks.";
   syncLabel(); $("sync").hidden = false;   // always reachable, so a fresh install can reconnect and pull picks back
   const nTop = shown.length >= 6 && filter !== "Got it" ? 5 : 0;
   const row = (g, i) => {
     const link = /^https:\/\//.test(g.link) ? `<a href="${esc(g.link)}" target="_blank" rel="noopener">${esc(g.name)}</a>` : esc(g.name);
     const extra = g.ps.length > 1 ? `${g.ps.length} photos (${g.ps[g.ps.length - 1].s.toFixed(1)} to ${g.ps[0].s.toFixed(1)}) · ` : "";
     return `<div class="pk${i < nTop ? " top" : ""}" data-g="${esc(g.id)}"><img src="${thumbSrc(g.thumb)}" alt=""${g.hd ? ` data-hd="${esc(g.hdId)}"` : ""}>
-      <div><div class="t">#${i + 1} · ${link}</div><div class="s">${[g.got ? `<b class="gotTag">✓ Got it</b>` : "", g.store ? esc(g.store) : "", extra ? esc(extra.replace(/ · $/, "")) : "", "face " + Math.round(g.f), "favorites " + Math.round(g.v), g.top ? "top " + esc(g.top) + "%" : ""].filter(Boolean).map((x) => `<span>${x}</span>`).join(" · ")}</div></div>
+      <div><div class="t">#${i + 1} · ${link}</div><div class="s">${[g.got ? `<b class="gotTag">✓ Got it</b>` : "", g.store ? esc(g.store) : "", extra ? esc(extra.replace(/ · $/, "")) : "", (sortBy === "f" ? `<b class="on">face ${Math.round(g.f)}</b>` : "face " + Math.round(g.f)), (sortBy === "v" ? `<b class="on">favorites ${Math.round(g.v)}</b>` : "favorites " + Math.round(g.v)), g.top ? "top " + esc(g.top) + "%" : ""].filter(Boolean).map((x) => `<span>${x}</span>`).join(" · ")}</div></div>
       <div><div class="p">${g.s.toFixed(1)}%</div>${g.ps.length === 1 ? `<button class="x" type="button" data-id="${esc(g.id)}">Remove</button>` : ""}</div></div>`;
   };
-  $("list").innerHTML = (nTop ? `<h3 class="sec">Top <em>picks</em></h3>` : "")
+  $("list").innerHTML = (nTop ? `<h3 class="sec">${SORTS[sortBy][2]}</h3>` : "")
     + shown.slice(0, nTop).map((g, i) => row(g, i)).join("")
     + (nTop ? `<h3 class="sec rest">${filter === "All" ? "Everything else" : "More " + filter.toLowerCase()}</h3>` : "")
     + shown.slice(nTop).map((g, j) => row(g, j + nTop)).join("");
@@ -924,6 +934,7 @@ function render() {
 }
 window.StylePicks = { groups: () => groups() };
 $("filters").onclick = (e) => { const b = e.target.closest("[data-f]"); if (b) { filter = b.dataset.f; render(); } };
+$("sortBy").onclick = (e) => { const b = e.target.closest("[data-sort]"); if (!b) return; sortBy = b.dataset.sort; try { localStorage.setItem("friendstyle.sortBy", sortBy); } catch {} render(); };
 // One-time safety copy: the first time this version opens, keep an untouched copy of your picks under a separate name.
 try { const SNAP = "friendstyle.picks.v1.before-update"; if (localStorage.getItem(SNAP) === null && localStorage.getItem(LKEY) !== null) localStorage.setItem(SNAP, localStorage.getItem(LKEY)); } catch {}
 picks = readLocal(); render();
