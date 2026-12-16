@@ -238,7 +238,7 @@ body.setting-up main{display:none}
 details.more summary{cursor:pointer;color:var(--muted);font-size:16px;padding:4px 2px;list-style:none}
 details.more summary::-webkit-details-marker{display:none}
 details.more summary::before{content:"+ "}details.more[open] summary::before{content:"– "}
-details.more[open]{display:grid;gap:10px}
+details.more .sl{display:grid;gap:12px;padding-top:10px}
 #save input,.sheet input{width:100%;min-height:48px;border:0;box-shadow:inset 0 0 0 1px var(--line);border-radius:16px;padding:0 14px;background:rgba(255,255,255,.7);color:var(--ink);font-size:17px}
 #save input::placeholder,.sheet input::placeholder{color:#8E929A}
 #hint{color:#6E4A2E;font-size:15px;padding:0 10px 4px}
@@ -258,10 +258,10 @@ details.more[open]{display:grid;gap:10px}
   <div class="fields">
     <input id="name" class="rv" style="--i:4" placeholder="Name it (e.g. Samba OG Aurora Ink)" autocomplete="off" enterkeyhint="done">
     <div class="chips rv" id="saveCats" style="--i:4"></div>
-    <details class="more rv" style="--i:4"><summary>Store and link</summary>
+    <details class="more rv" style="--i:4"><summary>Store and link</summary><div class="sl">
       <input id="store" placeholder="Store (optional)" autocomplete="off">
       <input id="link" placeholder="Link to the product (optional)" inputmode="url" autocomplete="off">
-    </details>
+    </div></details>
     <div id="saved"></div>
   </div></div>
     <div class="btns foot"><button type="button" class="soft" id="rClose">Close</button><button id="saveBtn" class="solid" type="submit">Save to My picks</button></div>
@@ -308,6 +308,10 @@ details.more[open]{display:grid;gap:10px}
 #pasteLink{background:none;color:var(--muted);min-height:36px;font-size:15px;font-weight:400;padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 .sheet{border:0;padding:0;margin:auto auto 0;width:100%;max-width:640px;max-height:92vh;border-radius:28px 28px 0 0;background:var(--cream);color:var(--ink);box-shadow:0 -10px 40px rgba(31,42,68,.25)}
 .sheet::backdrop{background:rgba(31,42,68,.4)}
+.sheet,.viewer{overscroll-behavior:contain}
+html.held,html.held body{overflow:hidden}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);z-index:50;transform:translate(-50%,-14px);opacity:0;pointer-events:none;max-width:calc(100vw - 32px);width:max-content;background:rgba(255,255,255,.94);color:var(--plum);font-size:15px;border-radius:999px;padding:10px 16px;box-shadow:inset 0 0 0 1px var(--line),0 8px 24px rgba(31,42,68,.18);transition:opacity .25s ease,transform .25s ease}
+#toast.on{opacity:1;transform:translate(-50%,0)}
 .sheet form{display:grid;gap:12px;padding:20px 18px 0}
 .sheet.compact form{gap:10px;padding-top:16px}
 .sheet .hd:focus{outline:none}
@@ -365,6 +369,7 @@ details.more[open]{display:grid;gap:10px}
 </section>
 
 <dialog class="sheet" id="sheet"><form method="dialog" id="sheetForm"></form></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
 <dialog class="viewer" id="viewer"><img id="viewImg" alt=""><span>Tap to close</span></dialog>
 
 </main>
@@ -940,7 +945,7 @@ $("save").addEventListener("submit", async (e) => {
   if (L.forId && window.StyleFor) {   // scored for a friend: goes to their private list (only you see it), never to My picks
     try {
       const who = await window.StyleFor.save(L.forId, { name, cat: L.kind === "outfit" ? "Outfits" : saveCat || guessCat(name), store: $("store").value.trim(), link: $("link").value.trim(), s: L.s, f: L.f, v: L.v, thumb: L.thumb });
-      $("saveBtn").textContent = "Saved ✓"; $("saved").textContent = "Added to For " + who + ". Only you can see it.";
+      $("saveBtn").textContent = "Saved ✓"; doneSaving("Added to For " + who + ". Only you can see it.");
       $("name").value = ""; $("store").value = ""; $("link").value = ""; saveCatTouched = false; saveCat = null; catChips($("saveCats"), null, (c) => { saveCat = c; saveCatTouched = true; });
     } catch (err) { $("saved").textContent = "Couldn't save: " + (err.message || err); $("saveBtn").disabled = false; }
     return;
@@ -954,11 +959,26 @@ $("save").addEventListener("submit", async (e) => {
     if (L.hd) { try { await idb.put(p.id, L.hd); p.hd = true; photoUp.add(p.id); } catch {} }
     await savePick(p); $("saveBtn").textContent = "Saved ✓";
     const all = groups(OUT ? "outfit" : "item"), at = all.findIndex((g) => g.ps.some((x) => x.id === p.id));
-    if (at >= 0) { $("rank").innerHTML = `Saved at <b>#${at + 1}</b> of ${all.length}` + (at === 0 ? " · your new #1" : ""); $("rank").hidden = false; }
-    $("saved").textContent = same ? "Added as another photo of " + same.name + ". Its score is now the average." : OUT ? "Added to My outfits." : "Added to My picks.";
+    const where = at >= 0 ? ` at #${at + 1} of ${all.length}` + (at === 0 && all.length > 1 ? ", your new #1" : "") : "";
+    doneSaving(same ? "Added as another photo of " + same.name : (OUT ? "Saved to My outfits" : "Saved to My picks") + where);
     $("name").value = ""; $("store").value = ""; $("link").value = ""; saveCatTouched = false; saveCat = null; catChips($("saveCats"), null, (c) => { saveCat = c; saveCatTouched = true; });
   } catch (err) { $("saveBtn").disabled = false; $("saved").textContent = "Couldn't save: " + (err.message || err); }
 });
+
+// after a save: a beat to see "Saved ✓", then the panel closes, the page goes back to the top, and a note says where it landed
+function doneSaving(msg) {
+  setTimeout(() => {
+    if ($("result").open) $("result").close();
+    requestAnimationFrame(() => { scrollTo({ top: 0, behavior: "smooth" }); toast(msg); });
+  }, 450);
+}
+let toastT = 0;
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 2600); }
+// while any sheet is open, the page behind it can't scroll
+(() => {
+  const hold = () => document.documentElement.classList.toggle("held", !!document.querySelector("dialog[open]"));
+  new MutationObserver(hold).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open"], childList: true });
+})();
 
 // ---------- tap an item: rename, change category, see why, remove photos ----------
 function openSheet(gid) {
@@ -970,10 +990,10 @@ function openSheet(gid) {
   f.innerHTML = `<div class="hd" tabindex="-1" autofocus><img id="eImg" src="${thumbSrc(g.thumb)}" alt="Open full screen"${g.hd ? ` data-hd="${esc(g.hdId)}"` : ""}><div><div class="p">${g.s.toFixed(1)}%</div><div class="s">${verdict(g.s)}${g.top ? " · top " + esc(g.top) + "%" : ""}${many ? " · average of " + g.ps.length + " photos" : ""}${g.pieces ? "<br>" + (g.whole != null ? ["Whole look " + Math.round(g.whole)] : []).concat(g.pieces.map((p) => esc(p.label) + " " + Math.round(p.s))).concat(g.tg != null ? ["pieces match " + Math.round(g.tg)] : []).join(" · ") : ""}</div></div></div>
     <input id="eName" value="${esc(g.name)}" placeholder="Name" aria-label="Name" autocomplete="off">
     <div class="meta"><label class="sel"${g.kind === "outfit" ? " hidden" : ""}><select id="eCat" aria-label="Category">${opts}</select></label><button type="button" class="chip gotBtn" id="eGot" aria-pressed="${!!g.got}">${g.got ? "✓ Got it · " + fmtDate(g.got) : "Got it"}</button>${many ? `<div class="phs">${g.ps.map((p) => `<figure><img src="${thumbSrc(p.thumb)}" alt="${Number(p.s).toFixed(1)}%"${p.hd ? ` data-hd="${esc(p.id)}"` : ""} data-view="${esc(p.id)}"><button type="button" data-rm="${esc(p.id)}" aria-label="Remove this photo">×</button></figure>`).join("")}</div>` : ""}</div>
-    <details class="more"><summary>${g.store || g.link ? esc([g.store, g.link ? "link saved" : ""].filter(Boolean).join(" · ")) : "Store and link"}</summary>
+    <details class="more"><summary>${g.store || g.link ? esc([g.store, g.link ? "link saved" : ""].filter(Boolean).join(" · ")) : "Store and link"}</summary><div class="sl">
       <input id="eStore" value="${esc(g.store)}" placeholder="Store (optional)" aria-label="Store" autocomplete="off">
       <input id="eLink" value="${esc(g.link)}" placeholder="Link (optional)" aria-label="Link" inputmode="url" autocomplete="off">
-    </details>
+    </div></details>
     <h3>Why</h3>${g.why ? whyHTML(g.why) : `<p class="note" style="margin:0;color:var(--muted);font-size:16px">Saved before reasons existed. Score this item again to see why.</p>`}
     <div class="btns foot three"><button type="button" class="rm" id="eRemove">Remove</button><button type="button" class="soft" id="eClose">Close</button><button type="button" class="solid" id="eSave">Save</button></div>`;
   $("sheet").classList.add("compact");
