@@ -285,9 +285,15 @@ details.more .sl{display:grid;gap:12px;padding-top:10px}
 #filters{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;margin:0 -2px 8px;scrollbar-width:none}
 #filters::-webkit-scrollbar{display:none}
 #filters .chip{flex:none}
-#sortBy{display:flex;align-items:center;gap:6px;margin:-2px 0 10px;flex-wrap:wrap}#sortBy[hidden]{display:none}
-#sortBy .sl2{color:var(--muted);font-size:14px;margin:0 2px 0 2px}
-#sortBy .chip{min-height:32px;padding:0 12px}
+.metaWrap{position:relative}
+#sortBtn{min-height:0;padding:4px 2px;margin:-4px 0;border-radius:8px;background:none;color:var(--plum);font-size:inherit;font-weight:500;white-space:nowrap}
+#sortBtn .car{display:inline-block;margin-left:4px;font-size:.8em;transition:transform .2s ease}
+#sortBtn[aria-expanded=true] .car{transform:rotate(180deg)}
+#sortMenu{position:absolute;z-index:20;top:calc(100% - 4px);display:grid;gap:2px;min-width:250px;padding:6px;background:#fff;border-radius:18px;box-shadow:0 14px 40px rgba(31,42,68,.22),inset 0 0 0 1px var(--line);transform-origin:top left;animation:menuIn .16s ease-out}
+#sortMenu[hidden]{display:none}
+#sortMenu button{min-height:44px;padding:0 14px;border-radius:12px;background:transparent;color:var(--ink);font-size:16px;font-weight:400;display:flex;justify-content:space-between;align-items:center;gap:16px;text-align:left}
+#sortMenu button[aria-checked=true]{color:var(--plum);font-weight:700;background:rgba(31,42,68,.06)}
+@keyframes menuIn{from{opacity:0;transform:scale(.96) translateY(-4px)}}
 .pk .s b.on{color:var(--plum);font-weight:700}
 .sec{font-family:var(--serif);font-weight:400;color:var(--plum);margin:14px 2px 2px;font-size:28px;line-height:1}
 .sec em{font-style:italic}
@@ -359,9 +365,8 @@ html.held,html.held body{overflow:hidden}
 </style>
 <section class="card" id="picks">
   <h2>My <em>picks</em></h2>
-  <div id="pickMeta">Your saved items, best match first.</div>
+  <div class="metaWrap"><div id="pickMeta">Your saved items, best match first.</div><div id="sortMenu" role="menu" aria-label="Sort picks" hidden></div></div>
   <div id="filters" role="toolbar" aria-label="Filter picks"></div>
-  <div id="sortBy" role="toolbar" aria-label="Sort picks"></div>
   <div id="list"></div>
   <div id="backup"><button id="saveFileBtn" class="soft" type="button">Save backup file</button><button id="restoreBtn" class="soft" type="button">Restore backup</button></div>
   <button id="pasteLink" type="button">Paste a backup instead</button>
@@ -856,7 +861,7 @@ const b64ToBlob = (b64) => { const bin = atob(b64), u = new Uint8Array(bin.lengt
 
 // ---------- My picks (saved on this phone) ----------
 let picks = [], filter = "All";
-const SORTS = { s: ["Match", "best match first", "Top <em>picks</em>"], f: ["Face fit", "best face fit first", "Top <em>face fit</em>"], v: ["Favorites", "closest to your favorites first", "Top <em>favorites</em>"] };
+const SORTS = { s: ["Best match", "Best match first", "Top <em>picks</em>"], f: ["Best face fit", "Best face fit first", "Top <em>face fit</em>"], v: ["Closest to your favorites", "Closest to your favorites first", "Top <em>favorites</em>"] };
 let sortBy = "s"; try { const v = localStorage.getItem("friendstyle.sortBy"); if (SORTS[v]) sortBy = v; } catch {}
 const LKEY = "friendstyle.picks.v1", BKEY = "friendstyle.lastBackup";
 const SKEY = "friendstyle.sync", STATE = "friendstyle.syncState";
@@ -899,12 +904,12 @@ function render() {
   const cats = [...CATS, "Other"].filter((c) => counts[c]).concat(nGot ? ["Got it"] : []);
   $("filters").hidden = all.length < 2;
   $("filters").innerHTML = ["All", ...cats].map((c) => `<button type="button" class="chip" data-f="${c}" aria-pressed="${c === filter}">${c}<span class="n">${c === "All" ? all.length : c === "Got it" ? nGot : counts[c]}</span></button>`).join("");
-  $("sortBy").hidden = all.length < 2;
-  $("sortBy").innerHTML = `<span class="sl2">Sort</span>` + Object.keys(SORTS).map((k) => `<button type="button" class="chip" data-sort="${k}" aria-pressed="${k === sortBy}">${SORTS[k][0]}</button>`).join("");
   let shown = filter === "All" ? all : filter === "Got it" ? all.filter((g) => g.got) : all.filter((g) => g.cat === filter);
   if (sortBy !== "s") shown = shown.slice().sort((a, b) => (b[sortBy] - a[sortBy]) || (b.s - a.s));
   const nItems = picks.filter((p) => p.kind !== "outfit").length;
-  $("pickMeta").textContent = all.length ? `${nItems} saved, ${SORTS[sortBy][1]}.` : "Nothing saved yet. Score something and tap Save to My picks.";
+  $("pickMeta").innerHTML = all.length < 2 ? (all.length ? `${nItems} saved.` : "Nothing saved yet. Score something and tap Save to My picks.")
+    : `${nItems} saved · <button type="button" id="sortBtn" aria-haspopup="menu" aria-expanded="false">${SORTS[sortBy][1]}<span class="car" aria-hidden="true">⌄</span></button>`;
+  $("sortMenu").innerHTML = Object.keys(SORTS).map((k) => `<button type="button" role="menuitemradio" data-sort="${k}" aria-checked="${k === sortBy}">${SORTS[k][0]}<span aria-hidden="true">${k === sortBy ? "✓" : ""}</span></button>`).join("");
   syncLabel(); $("sync").hidden = false;   // always reachable, so a fresh install can reconnect and pull picks back
   const nTop = shown.length >= 6 && filter !== "Got it" ? 5 : 0;
   const row = (g, i) => {
@@ -934,7 +939,14 @@ function render() {
 }
 window.StylePicks = { groups: () => groups() };
 $("filters").onclick = (e) => { const b = e.target.closest("[data-f]"); if (b) { filter = b.dataset.f; render(); } };
-$("sortBy").onclick = (e) => { const b = e.target.closest("[data-sort]"); if (!b) return; sortBy = b.dataset.sort; try { localStorage.setItem("friendstyle.sortBy", sortBy); } catch {} render(); };
+function sortMenu(open) {
+  const m = $("sortMenu"), b = $("sortBtn"); m.hidden = !open; if (b) b.setAttribute("aria-expanded", open);
+  if (open && b) m.style.left = Math.max(0, Math.min(b.offsetLeft, $("picks").clientWidth - m.offsetWidth - 40)) + "px";
+}
+$("pickMeta").onclick = (e) => { if (e.target.closest("#sortBtn")) { e.stopPropagation(); sortMenu($("sortMenu").hidden); } };
+$("sortMenu").onclick = (e) => { const b = e.target.closest("[data-sort]"); if (!b) return; e.stopPropagation(); sortBy = b.dataset.sort; try { localStorage.setItem("friendstyle.sortBy", sortBy); } catch {} sortMenu(false); render(); };
+document.addEventListener("click", (e) => { if (!$("sortMenu").hidden && !e.target.closest("#sortMenu")) sortMenu(false); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("sortMenu").hidden) sortMenu(false); });
 // One-time safety copy: the first time this version opens, keep an untouched copy of your picks under a separate name.
 try { const SNAP = "friendstyle.picks.v1.before-update"; if (localStorage.getItem(SNAP) === null && localStorage.getItem(LKEY) !== null) localStorage.setItem(SNAP, localStorage.getItem(LKEY)); } catch {}
 picks = readLocal(); render();
