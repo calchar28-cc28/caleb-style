@@ -338,6 +338,8 @@ html.held,html.held body{overflow:hidden}
 .sheet .hd img{width:96px;height:96px;object-fit:contain;background:#fff;border-radius:16px}
 .sheet .hd .p{font-family:var(--serif);font-size:44px;line-height:1;color:var(--plum)}
 .sheet .hd .s{font-size:15px;color:var(--muted)}
+.sheet .sbars:empty{display:none}.sheet .sbars .bar{grid-template-columns:6.6em minmax(0,1fr) 2.2em;margin-top:6px}.sheet .sbars .bar:first-child{margin-top:0}
+.sheet .sbars b{width:0}
 .photos{display:grid;gap:8px}
 .ph{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;background:rgba(255,255,255,.7);border-radius:14px;padding:6px}
 .ph img{width:52px;height:52px;object-fit:contain;background:#fff;border-radius:10px}
@@ -980,6 +982,13 @@ function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add
   new MutationObserver(hold).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open"], childList: true });
 })();
 
+// the same score lines as the score panel: face fit and favorites for an item; whole look, each piece and pieces match for an outfit
+function cardBars(g) {
+  const rows = g.pieces ? (g.whole != null ? [["Whole look", g.whole]] : []).concat(g.pieces.map((p) => [p.label, p.s]), g.tg != null ? [["Pieces match", g.tg]] : [])
+                        : [["Face fit", g.f], ["Favorites", g.v]];
+  return rows.filter(([, v]) => isFinite(v)).map(([l, v]) => `<div class="bar"><span>${esc(l)}</span><i><b data-w="${Math.max(0, Math.min(100, v))}"></b></i><span>${Math.round(v)}</span></div>`).join("");
+}
+
 // ---------- tap an item: rename, change category, see why, remove photos ----------
 function openSheet(gid) {
   const g = groups().concat(groups("outfit")).find((x) => x.id === gid || x.ps.some((p) => p.id === gid)); if (!g) return;
@@ -987,7 +996,8 @@ function openSheet(gid) {
   const f = $("sheetForm");
   const opts = [...CATS, ...(CATS.includes(cat) ? [] : [cat])].map((c) => `<option${c === cat ? " selected" : ""}>${esc(c)}</option>`).join("");
   const many = g.ps.length > 1;
-  f.innerHTML = `<div class="hd" tabindex="-1" autofocus><img id="eImg" src="${thumbSrc(g.thumb)}" alt="Open full screen"${g.hd ? ` data-hd="${esc(g.hdId)}"` : ""}><div><div class="p">${g.s.toFixed(1)}%</div><div class="s">${verdict(g.s)}${g.top ? " · top " + esc(g.top) + "%" : ""}${many ? " · average of " + g.ps.length + " photos" : ""}${g.pieces ? "<br>" + (g.whole != null ? ["Whole look " + Math.round(g.whole)] : []).concat(g.pieces.map((p) => esc(p.label) + " " + Math.round(p.s))).concat(g.tg != null ? ["pieces match " + Math.round(g.tg)] : []).join(" · ") : ""}</div></div></div>
+  f.innerHTML = `<div class="hd" tabindex="-1" autofocus><img id="eImg" src="${thumbSrc(g.thumb)}" alt="Open full screen"${g.hd ? ` data-hd="${esc(g.hdId)}"` : ""}><div><div class="p">${g.s.toFixed(1)}%</div><div class="s">${verdict(g.s)}${g.top ? " · top " + esc(g.top) + "%" : ""}${many ? " · average of " + g.ps.length + " photos" : ""}</div></div></div>
+    <div class="sbars">${cardBars(g)}</div>
     <input id="eName" value="${esc(g.name)}" placeholder="Name" aria-label="Name" autocomplete="off">
     <div class="meta"><label class="sel"${g.kind === "outfit" ? " hidden" : ""}><select id="eCat" aria-label="Category">${opts}</select></label><button type="button" class="chip gotBtn" id="eGot" aria-pressed="${!!g.got}">${g.got ? "✓ Got it · " + fmtDate(g.got) : "Got it"}</button>${many ? `<div class="phs">${g.ps.map((p) => `<figure><img src="${thumbSrc(p.thumb)}" alt="${Number(p.s).toFixed(1)}%"${p.hd ? ` data-hd="${esc(p.id)}"` : ""} data-view="${esc(p.id)}"><button type="button" data-rm="${esc(p.id)}" aria-label="Remove this photo">×</button></figure>`).join("")}</div>` : ""}</div>
     <details class="more"><summary>${g.store || g.link ? esc([g.store, g.link ? "link saved" : ""].filter(Boolean).join(" · ")) : "Store and link"}</summary><div class="sl">
@@ -1026,6 +1036,7 @@ function openSheet(gid) {
     openSheet(g.ps.find((p) => p.id !== b.dataset.rm).id);
   };
   if (!$("sheet").open) $("sheet").showModal();
+  requestAnimationFrame(() => requestAnimationFrame(() => f.querySelectorAll(".sbars b[data-w]").forEach((b) => (b.style.width = b.dataset.w + "%"))));   // lines fill in as the card opens
   f.querySelector(".hd").focus({ preventScroll: true });   // open with nothing selected, so the keyboard stays down until you tap a box
 }
 $("viewer").addEventListener("close", () => { if (!$("sheet").open) $("viewImg").removeAttribute("src"); });
