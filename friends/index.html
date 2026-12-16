@@ -15,7 +15,7 @@
 <script src="looks.js?v=17"></script>
 <script src="prior.js?v=1"></script>
 <script src="supabase.js?v=1"></script>
-<script src="cloud.js?v=3"></script>
+<script src="cloud.js?v=4"></script>
 <script src="pieces.js?v=6"></script>
 <script>(() => { const t = window.THEME.t; document.documentElement.style.background = t.intro; const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t.intro; })();</script>
 <link rel="preload" href="../fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -220,6 +220,7 @@ body.setting-up main{display:none}
 .bar i b{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--coral),var(--dusk));transition:width 1s cubic-bezier(.2,.8,.2,1)}
 .bar span:last-child{text-align:right;font-weight:500}
 #why{margin-top:18px;display:grid;gap:12px}
+#fb{margin-top:16px;display:grid;gap:8px}#fb:empty{display:none}#fb .fbq{margin:0;font-size:16px;color:var(--muted)}#fb .chips{gap:8px}#fb .chip{min-height:36px;padding:0 16px}
 #result.isOutfit .fvb,#result.isOutfit #saveCats{display:none}#result:not(.isOutfit) #oBars{display:none}
 #oBars .bar{grid-template-columns:6.6em minmax(0,1fr) 2.2em}#oBars .bar:first-child{margin-bottom:14px}#oBars .bar:last-child{margin-top:14px}
 #why h3,.sheet h3{font-family:var(--serif);font-weight:400;font-size:26px;margin:0;color:var(--plum)}
@@ -253,6 +254,7 @@ details.more[open]{display:grid;gap:10px}
   <div class="bar rv fvb" style="--i:2"><span>Favorites</span><i><b id="vBar"></b></i><span id="vVal"></span></div>
   <div id="oBars" class="rv" style="--i:2"></div>
   <div id="why" class="rv" style="--i:3"></div>
+  <div id="fb" class="rv" style="--i:3"></div>
   <div class="fields">
     <input id="name" class="rv" style="--i:4" placeholder="Name it (e.g. Samba OG Aurora Ink)" autocomplete="off" enterkeyhint="done">
     <div class="chips rv" id="saveCats" style="--i:4"></div>
@@ -779,10 +781,46 @@ $("scoreBtn").onclick = async () => {
     setTimeout(L.copies, calm.matches ? 0 : 2800);
     $("saved").textContent = ""; $("saveBtn").disabled = false; $("saveBtn").textContent = FOR ? "Save for " + FOR.name : OUT ? "Save to My outfits" : "Save to My picks";
     say(OUT ? "Done. Saved outfits show under My outfits." : PC && PC.cur >= 0 && PC.pieces.length > 1 ? "Done. Tap another piece to score it too." : "Done. Adjust the box and score again to compare.");
+    feedbackUI(L, r, OUT, FOR, PC && PC.cur >= 0 && PC.pieces.length > 1);
     reveal(r, why, tok);
   } catch (e) { failPanel(tok); say("Couldn't read that photo. Try a screenshot instead."); }
   finally { $("scoreBtn").disabled = false; }
 };
+
+// ---------- Agree / Off: does the score feel right? Sent to the account so Caleb can see where scores miss. ----------
+const FBQ = "friendstyle.fbq";
+const fbLoad = () => { try { return JSON.parse(localStorage.getItem(FBQ) || "[]"); } catch { return []; } };
+const fbSave = (q) => { q = q.slice(-200); q.forEach((x, i) => { if (i < q.length - 30) delete x.thumb; }); try { localStorage.setItem(FBQ, JSON.stringify(q)); } catch { try { localStorage.setItem(FBQ, JSON.stringify(q.map(({ thumb, ...x }) => x))); } catch {} } };
+let fbBusy = false;
+async function fbFlush() {
+  if (fbBusy || !window.StyleCloud || !window.StyleCloud.ready || !window.StyleCloud.feedback) return;
+  fbBusy = true;
+  try {
+    if (!(await window.StyleCloud.signedIn())) return;
+    let q = fbLoad();
+    while (q.length) { const batch = q.slice(0, 20); await window.StyleCloud.feedback(batch); const sent = new Set(batch.map((x) => x.id + x.verdict)); q = fbLoad().filter((x) => !sent.has(x.id + x.verdict)); fbSave(q); }
+  } catch {} finally { fbBusy = false; }
+}
+function fbRecord(row) { const q = fbLoad().filter((x) => x.id !== row.id); q.push(row); fbSave(q); fbFlush(); }
+setTimeout(fbFlush, 5000);
+function feedbackUI(L, r, out, forF, piece) {
+  const el = $("fb"), id = (crypto.randomUUID && crypto.randomUUID()) || "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) => (c ^ (Math.random() * 16 >> c / 4)).toString(16));
+  let pick = null;
+  const draw = () => {
+    const off = pick === "off" || pick === "high" || pick === "low";
+    el.innerHTML = `<p class="fbq">${pick === "agree" || pick === "high" || pick === "low" ? "Thanks. That helps tune the scores." : off ? "Too high or too low?" : "Does this score feel right?"}</p>
+      <div class="chips"><button type="button" class="chip" data-v="agree" aria-pressed="${pick === "agree"}">Agree</button><button type="button" class="chip" data-v="off" aria-pressed="${off}">Off</button>
+      ${off ? `<button type="button" class="chip" data-v="high" aria-pressed="${pick === "high"}">Too high</button><button type="button" class="chip" data-v="low" aria-pressed="${pick === "low"}">Too low</button>` : ""}</div>`;
+  };
+  draw();
+  el.onclick = async (e) => {
+    const b = e.target.closest("[data-v]"); if (!b) return;
+    pick = b.dataset.v === "off" && (pick === "high" || pick === "low") ? pick : b.dataset.v; draw(); tick();
+    if (pick === "off") return;   // wait for which way it's off
+    try { if (L.copies) await L.copies(); } catch {}
+    fbRecord({ id, verdict: pick, score: r.s, face: r.f, favs: r.v, kind: forF ? "for-friend" : out ? "outfit" : piece ? "piece" : "item", piece: r.label || null, thumb: L.thumb || null, created_at: new Date().toISOString() });
+  };
+}
 
 // ---------- sharp photos: kept in the phone's larger storage (IndexedDB), since the picks list has room for only small thumbnails ----------
 const idb = (() => {
@@ -1137,9 +1175,9 @@ document.getElementById("introL").textContent = window.FRIEND_INITIAL || "S";
 <script src="palette.js?v=5"></script>
 <script src="colors.js?v=12"></script>
 <script src="story.js?v=6"></script>
-<script src="setup.js?v=23"></script>
+<script src="setup.js?v=24"></script>
 <script src="friendlist.js?v=21"></script>
-<script>if (!window.FRIEND.profile) window.FriendSetup.start();</script>
+<script>if (!window.FriendSetup.recover() && !window.FRIEND.profile) window.FriendSetup.start();</script>
 <script>
 // The welcome screen is the friend's signature color. The page starts in it too, so iOS colors the strip behind the clock to match, and it switches back to soft white the moment the screen starts to fade.
 try { history.scrollRestoration = "manual"; } catch {}

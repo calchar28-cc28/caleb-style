@@ -34,6 +34,28 @@
       markSynced(true);
     },
     async signIn(email, password) { need(); const { error } = await sb.auth.signInWithPassword({ email, password }); if (error) throw new Error(friendly(error)); markSynced(true); },
+    // password reset: the email link opens this page in Safari with a one-time sign-in in the address, then they pick a new password
+    async resetPassword(email) {
+      need(); const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+      if (error) throw new Error(/rate limit|security purposes/i.test(error.message) ? "Too many tries. Wait a few minutes and try again." : friendly(error));
+    },
+    recoveryLink() {
+      const h = new URLSearchParams(location.hash.slice(1));
+      if (h.get("type") === "recovery" && h.get("access_token")) return { access_token: h.get("access_token"), refresh_token: h.get("refresh_token") || "" };
+      if (h.get("error_code") || (h.get("error") && h.get("error_description"))) return { error: /expired/i.test(h.get("error_code") + h.get("error_description")) ? "That link expired." : "That link didn't work." };
+      return null;
+    },
+    async setNewPassword(link, password) {
+      need(); const r = await sb.auth.setSession(link); if (r.error) throw new Error(/expired|invalid/i.test(r.error.message) ? "That link expired. Ask for a new one." : friendly(r.error));
+      const { error } = await sb.auth.updateUser({ password }); if (error) throw new Error(/different from the old/i.test(error.message) ? "Pick a password you haven't used here before." : friendly(error));
+      markSynced(true);
+    },
+    // Agree / Off answers on scores (table and rules in supabase-feedback.sql)
+    async feedback(rows) {
+      const id = await uid();
+      const { error } = await sb.from("feedback").upsert(rows.map((r) => ({ ...r, user_id: id })));
+      if (error) throw new Error(friendly(error));
+    },
     async signOut() { if (sb) await sb.auth.signOut(); markSynced(false); },
     async loadProfile() { const id = await uid(); const { data, error } = await sb.from("profiles").select("profile").eq("user_id", id).maybeSingle(); if (error) throw new Error(friendly(error)); return data ? data.profile : null; },
     async saveProfile(profile) {
@@ -86,6 +108,7 @@
       try { await sb.from("follows").delete().or(`follower.eq.${id},followee.eq.${id}`); await sb.from("friend_cards").delete().eq("user_id", id); } catch {}
       const { data } = await sb.storage.from("photos").list(id, { limit: 1000 });
       if (data && data.length) await sb.storage.from("photos").remove(data.map((f) => `${id}/${f.name}`));
+      await sb.from("feedback").delete().eq("user_id", id).then(() => {}, () => {});
       await sb.from("picks").delete().eq("user_id", id); await sb.from("profiles").delete().eq("user_id", id);
       const { error } = await sb.rpc("delete_my_account"); if (error) throw new Error(friendly(error));
       await sb.auth.signOut(); markSynced(false);

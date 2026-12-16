@@ -126,6 +126,7 @@
   function stepName() {
     view(`<h1>Your <em>Style</em></h1>
       <p class="lead">Welcome! This app scores clothing, shoes and accessories for how well they fit <em>you</em>: your face shape, your color palette and the things you love. Setup takes about 2 minutes. Let's see what looks best on you!</p>
+      ${isIOS ? "" : `<p class="note">Heads up: this is built for iPhone. On other phones, some parts may not work yet.</p>`}
       <label for="suName">First, what's your name?</label>
       <input id="suName" autocomplete="given-name" placeholder="Your first name" maxlength="30" value="${esc(st.name)}" enterkeyhint="go">
       <label>Pick a color for your app icon</label>
@@ -160,8 +161,9 @@
       ${mode === "new" ? `<label for="aUser">Username</label><div class="uname"><input id="aUser" placeholder="so friends can find you" maxlength="20" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"></div>` : ""}
       <p class="err" id="aErr">${err ? esc(err) : ""}</p>
       <button class="solid" id="aGo" type="button">${mode === "new" ? "Create account" : "Sign in"}</button>
-      ${back ? `<button class="link" id="aBack" type="button">Not now</button>` : `<button class="link" id="aSkip" type="button">Skip for now and keep everything on this phone</button>`}
-      <p class="note">Forgot your password later? Ask Caleb to reset it.</p>`);
+      ${mode === "old" ? `<button class="link" id="aForgot" type="button">Forgot password?</button>` : ""}
+      ${back ? `<button class="link" id="aBack" type="button">Not now</button>` : `<button class="link" id="aSkip" type="button">Skip for now and keep everything on this phone</button>`}`);
+    if ($("aForgot")) $("aForgot").onclick = () => stepForgot($("aEmail").value.trim(), back);
     $("aNew").onclick = () => stepAccount("new", "", back); $("aOld").onclick = () => stepAccount("old", "", back);
     if ($("aSkip")) $("aSkip").onclick = stepSelfie; if ($("aBack")) $("aBack").onclick = back;
     $("aGo").onclick = async () => {
@@ -187,6 +189,39 @@
         if (back) { const p = JSON.parse(localStorage.getItem("friendstyle.profile") || "null"); if (p) await window.StyleCloud.saveProfile(p).catch(() => {}); location.reload(); return; }
         stepSelfie();
       } catch (e) { stepAccount(mode, e.message || String(e), back); }
+    };
+  }
+  function stepForgot(email, back, err, sent) {
+    view(`<h2>New <em>password</em></h2>
+      <p class="lead">${sent ? `Check your email at <b>${esc(sent)}</b> and open the link on this phone to set a new password. Then come back here and sign in.` : "Type the email you signed up with and you'll get a link to set a new password."}</p>
+      ${sent ? "" : `<label for="fEmail">Email</label><input id="fEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="off" placeholder="you@email.com" value="${esc(email || "")}">
+      <p class="err" id="fErr">${err ? esc(err) : ""}</p>
+      <button class="solid" id="fGo" type="button">Send the link</button>`}
+      <button class="link" id="fBack" type="button">Back to sign in</button>`);
+    $("fBack").onclick = () => stepAccount("old", "", back);
+    if (sent) return;
+    $("fGo").onclick = async () => {
+      const em = $("fEmail").value.trim(); if (!/^\S+@\S+\.\S+$/.test(em)) { $("fErr").textContent = "Type your email."; return; }
+      $("fGo").disabled = true; $("fGo").textContent = "Sending…";
+      try { await window.StyleCloud.resetPassword(em); stepForgot(em, back, "", em); } catch (e) { stepForgot(em, back, e.message || String(e)); }
+    };
+  }
+  // opened from the reset email: pick a new password here, then sign in from the app
+  function stepRecover(link, err) {
+    document.body.classList.add("setting-up"); root.hidden = false;
+    try { history.replaceState(null, "", location.pathname + location.search); } catch {}
+    if (link.error) { view(`<h2>Link <em>expired</em></h2><p class="lead">${esc(link.error)} To get a new one, open the app, tap I have an account, then Forgot password.</p>`); return; }
+    view(`<h2>New <em>password</em></h2>
+      <label for="rPw">New password</label><input id="rPw" type="password" autocomplete="new-password" placeholder="At least 6 characters">
+      <p class="err" id="rErr">${err ? esc(err) : ""}</p>
+      <button class="solid" id="rGo" type="button">Save password</button>`);
+    $("rGo").onclick = async () => {
+      const pw = $("rPw").value; if (pw.length < 6) { $("rErr").textContent = "Use a password with at least 6 characters."; return; }
+      $("rGo").disabled = true; $("rGo").textContent = "Saving…";
+      try {
+        await window.StyleCloud.setNewPassword(link, pw);
+        view(`<h2>You're <em>set</em></h2><p class="lead">Your password is changed. Open the app from your home screen, tap I have an account, and sign in with your new password.</p>`);
+      } catch (e) { stepRecover(link, e.message || String(e)); }
     };
   }
   function stepSelfie(err) {
@@ -227,13 +262,13 @@
   }
   function stepFavs(err) {
     view(`<p class="kick">Step 2 of 2</p><h2>Things you <em>love</em></h2>
-      <p class="lead">Pick 5 photos you love the look of. Anything works: places, art, outfits, objects, colors. They teach the app your taste.</p>
+      <p class="lead">Pick 3 to 5 photos you love the look of. Anything works: places, art, outfits, objects, colors. Screenshots from Pinterest or Instagram are perfect. They teach the app your taste.</p>
       <div class="favs" id="suFavs">${st.favs.map((f, i) => `<figure><img src="${f.thumb}" alt=""><button type="button" data-rm="${i}" aria-label="Remove">×</button></figure>`).join("")}</div>
       ${err ? `<p class="err">${esc(err)}</p>` : ""}
-      <button class="soft" id="suAdd" type="button" ${st.favs.length >= 5 ? "hidden" : ""}>${st.favs.length ? "Add more photos" : "Choose 5 photos"}</button>
+      <button class="soft" id="suAdd" type="button" ${st.favs.length >= 5 ? "hidden" : ""}>${st.favs.length ? "Add more photos" : "Choose photos"}</button>
       <input id="suFavFile" type="file" accept="image/*" multiple hidden>
-      <button class="solid" id="suBuild" type="button" ${st.favs.length >= 5 ? "" : "disabled"}>Build my profile</button>
-      <p class="note">${st.favs.length}/5 picked${st.favs.length < 5 ? ` · ${5 - st.favs.length} more to go` : ""}</p>`);
+      <button class="solid" id="suBuild" type="button" ${st.favs.length >= 3 ? "" : "disabled"}>Build my profile</button>
+      <p class="note">${st.favs.length}/5 picked${st.favs.length < 3 ? ` · ${3 - st.favs.length} more to go` : st.favs.length < 5 ? " · ready, and more photos sharpen it" : ""}</p>`);
     $("suAdd").onclick = () => { $("suFavFile").value = ""; $("suFavFile").click(); };
     $("suFavFile").onchange = async () => {
       const files = [...$("suFavFile").files].slice(0, 5 - st.favs.length);
@@ -314,6 +349,7 @@
     } catch (e) { view(`<h2>Couldn't <em>import</em></h2><p class="lead">${esc(e.message || e)}</p>`); }
   }
   window.FriendSetup = {
+    recover() { const link = window.StyleCloud && window.StyleCloud.ready && window.StyleCloud.recoveryLink(); if (!link) return false; stepRecover(link); return true; },
     start() {
       if (/(^|&)import=caleb(&|$)/.test(location.hash.slice(1))) { document.body.classList.add("setting-up"); root.hidden = false; return void importCaleb(); } document.body.classList.add("setting-up"); root.hidden = false; if (standalone() && st.name) { setIcon(st.name); afterName(); return; }
       // in the browser, always start at the welcome. Only this phone's own saved name is filled in, never one carried in a shared link.
