@@ -1,6 +1,6 @@
 // Friend Style offline cache: keeps the app, scorer and face finder on the phone so it opens without internet.
-const CACHE = "friend-style-v100";
-const FILES = ["./", "index.html", "themes.js?v=3", "prior.js?v=1", "palette.js?v=5", "colors.js?v=12", "story.js?v=6", "setup.js?v=24", "supabase.js?v=1", "cloud.js?v=4", "friendlist.js?v=23", "outfitmaker.js?v=3", "suggest.js?v=6", "worker.js?v=13", "pieces.js?v=7", "looks.js?v=17", "lbf.js?v=1", "haar.js?v=1", "haar.json?v=1", "icon-180.png", "icon-192.png",
+const CACHE = "friend-style-v101";
+const FILES = ["./", "index.html", "themes.js?v=3", "prior.js?v=1", "palette.js?v=5", "colors.js?v=12", "story.js?v=6", "setup.js?v=24", "supabase.js?v=1", "cloud.js?v=4", "friendlist.js?v=23", "outfitmaker.js?v=3", "suggest.js?v=7", "worker.js?v=13", "pieces.js?v=7", "looks.js?v=17", "lbf.js?v=1", "haar.js?v=1", "haar.json?v=1", "icon-180.png", "icon-192.png",
   "../scorer.js?v=9", "../opencv-noeval.js", "../fonts/instrument-serif-latin-400-normal.woff2", "../fonts/instrument-serif-latin-400-italic.woff2",
   "../fonts/alegreya-sans-latin-400-normal.woff2", "../fonts/alegreya-sans-latin-500-normal.woff2", "../fonts/alegreya-sans-latin-700-normal.woff2"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting())); });
@@ -8,6 +8,7 @@ self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) =
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
+  if (/suggestions\.json$/.test(url.pathname)) { e.respondWith(fetch(e.request)); return; }   // weekly finds list: always live, never cached
   const save = (res) => { if (res && (res.ok || res.type === "opaque")) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); } return res; };
   if (/opencv-noeval\.js$|face-api\.js$|\.bin$|\.gz$/.test(url.pathname)) { e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).then(save))); return; }
   e.respondWith(new Promise((resolve) => {

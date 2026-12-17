@@ -140,7 +140,7 @@
   async function load() {
     if (!window.FRIEND || !window.FRIEND.profile) return;
     let data = null;
-    try { data = await (await fetch("suggestions.json", { cache: "no-cache" })).json(); } catch { return; }
+    try { data = await (await fetch("suggestions.json?t=" + Date.now(), { cache: "no-store" })).json(); } catch { return; }
     const all = (data && data.for) || {}, k = whoAmI().find((x) => Array.isArray(all[x]));
     mine = !!k;
     pending = (k ? all[k] : []).filter(shown).filter((it) => !have(it));
