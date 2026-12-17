@@ -269,15 +269,7 @@ details.more .sl{display:grid;gap:12px;padding-top:10px}
 </div></dialog>
 
 <style>
-#picks h2,#outfits h2,#suggest h2{font-size:44px}
-#sgMeta{color:var(--muted);margin:2px 2px 12px}
-#sgList{display:grid;gap:10px}
-#suggest .pk{cursor:default;grid-template-columns:68px minmax(0,1fr) auto}
-#suggest .pk .p.wait{font-size:16px;font-family:inherit;color:var(--muted)}
-#suggest .pk .v{font-size:13px;color:var(--muted);text-align:right;margin-top:3px}
-#suggest .note{font-size:14px;color:var(--ink);margin-top:5px;line-height:1.3}
-#suggest .sgb{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
-#suggest .sgb a,#suggest .sgb button{min-height:34px;padding:0 14px;border-radius:999px;font-size:14px;display:inline-flex;align-items:center;text-decoration:none}
+#picks h2,#outfits h2{font-size:44px}
 #outfitMeta{color:var(--muted);font-size:16px;margin:4px 0 10px}
 #olist{display:grid;gap:10px}
 #pickMeta{color:var(--muted);font-size:16px;margin:4px 0 10px}
@@ -371,11 +363,6 @@ html.held,html.held body{overflow:hidden}
 .viewer span{position:fixed;top:calc(env(safe-area-inset-top) + 12px);right:16px;color:#fff;font-size:15px;opacity:.8}
 #restoreBox textarea{width:100%;min-height:96px;border:0;box-shadow:inset 0 0 0 1px var(--line);border-radius:16px;padding:12px;background:rgba(255,255,255,.7);color:var(--ink);font-size:16px}
 </style>
-<section class="card" id="suggest" hidden>
-  <h2>Suggested <em>for you</em></h2>
-  <div id="sgMeta">Picked out for you and scored on your profile.</div>
-  <div id="sgList"></div>
-</section>
 <section class="card" id="picks">
   <h2>My <em>picks</em></h2>
   <div class="metaWrap"><div id="pickMeta">Your saved items, best match first.</div><div id="sortMenu" role="menu" aria-label="Sort picks" hidden></div></div>
@@ -1334,7 +1321,7 @@ document.getElementById("introL").textContent = window.FRIEND_INITIAL || "S";
 <script src="setup.js?v=24"></script>
 <script src="friendlist.js?v=23"></script>
 <script src="outfitmaker.js?v=3"></script>
-<script src="suggest.js?v=1"></script>
+<script src="suggest.js?v=2"></script>
 <script>if (!window.FriendSetup.recover() && !window.FRIEND.profile) window.FriendSetup.start();</script>
 <script>
 // The welcome screen is the friend's signature color. The page starts in it too, so iOS colors the strip behind the clock to match, and it switches back to soft white the moment the screen starts to fade.
