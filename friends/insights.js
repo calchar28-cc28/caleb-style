@@ -6,7 +6,7 @@
 (function () {
   "use strict";
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const LINE_AT = 15, CKEY = "friendstyle.pickColors.v1";
+  const LINE_AT = 15, CKEY = "friendstyle.pickColors.v2";
   const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
   // ---------- color: sRGB <-> CIE Lab ----------
@@ -26,31 +26,42 @@
   }
   const C = (l) => Math.hypot(l[1], l[2]), H = (l) => (Math.atan2(l[2], l[1]) * 180 / Math.PI + 360) % 360;
 
-  // the item's main color, read from its thumbnail: background (the outer ring) and near-white set aside, then the median
-  async function thumbLab(src) {
+  // read an item's colors from its thumbnail: the background (the outer ring) and near-white set aside.
+  // main: the median of everything left. accent: the item's real color, from its biggest run of colorful pixels (whites, greys
+  // and shadows don't count, since photos can't tell them apart). Shoes skip the bottom of the shoe, so a gum sole doesn't count.
+  async function thumbColors(src, shoe) {
     if (!src || !String(src).startsWith("data:image/")) return null;
     const img = new Image(); img.src = src; await img.decode();
-    const N = 40, k = document.createElement("canvas"); k.width = k.height = N;
+    const N = 64, k = document.createElement("canvas"); k.width = k.height = N;
     const x = k.getContext("2d", { willReadFrequently: true }); x.drawImage(img, 0, 0, N, N);
     const d = x.getImageData(0, 0, N, N).data, px = (i, j) => { const o = (j * N + i) * 4; return [d[o], d[o + 1], d[o + 2]]; };
     let br = 0, bg = 0, bb = 0, bn = 0;
     for (let i = 0; i < N; i++) for (const j of [0, 1, N - 2, N - 1]) { for (const [p, q] of [[i, j], [j, i]]) { const c = px(p, q); br += c[0]; bg += c[1]; bb += c[2]; bn++; } }
     const back = rgbLab(br / bn, bg / bn, bb / bn), keep = [];
-    for (let j = 5; j < N - 5; j++) for (let i = 5; i < N - 5; i++) {
+    for (let j = 6; j < N - 6; j++) for (let i = 6; i < N - 6; i++) {
       const l = rgbLab(...px(i, j));
       if (Math.hypot(l[0] - back[0], l[1] - back[1], l[2] - back[2]) < 12) continue;
       if (l[0] > 93 && C(l) < 5) continue;
-      keep.push(l);
+      keep.push({ l, j });
     }
-    if (keep.length < 180) return null;   // too little of the item to read
-    const med = (k2) => { const v = keep.map((l) => l[k2]).sort((a, b) => a - b); return v[v.length >> 1]; };
-    return [med(0), med(1), med(2)].map((v) => Math.round(v * 10) / 10);
+    if (keep.length < 400) return null;   // too little of the item to read
+    let use = keep;
+    if (shoe) { let top = N, bot = 0; keep.forEach((q) => { top = Math.min(top, q.j); bot = Math.max(bot, q.j); }); const cut = top + (bot - top) * 0.7; use = keep.filter((q) => q.j < cut); }
+    const med = (arr, k2) => { const v = arr.map((q) => q.l[k2]).sort((a2, b2) => a2 - b2); return v[v.length >> 1]; };
+    const mid = (arr) => [0, 1, 2].map((k2) => Math.round(med(arr, k2) * 10) / 10);
+    const main = mid(keep);
+    // the item's real color: the 30-degree hue band holding the most colorful pixels, if there's enough of it
+    const colorful = use.filter((q) => C(q.l) >= 12), bins = {};
+    colorful.forEach((q) => { const b2 = Math.floor(H(q.l) / 30); (bins[b2] = bins[b2] || []).push(q); });
+    const best = Object.values(bins).sort((a2, b2) => b2.length - a2.length)[0];
+    const accent = best && best.length >= Math.max(40, use.length * 0.08) ? mid(best) : null;
+    return { main, accent };
   }
   async function colorsFor(items) {
     const cache = store.get(CKEY, {}); let changed = false;
     for (const g of items) {
       if (g.id in cache) continue;
-      try { cache[g.id] = await thumbLab(g.thumb); } catch { cache[g.id] = null; }
+      try { cache[g.id] = await thumbColors(g.thumb, g.cat === "Shoes"); } catch { cache[g.id] = null; }
       changed = true;
     }
     if (changed) store.set(CKEY, cache);
@@ -78,12 +89,15 @@
     const items = groups.filter((g) => (g.kind || "item") === "item");
     if (items.length < LINE_AT) return { n: items.length, list: [] };
     const top = items.slice(0, Math.max(6, Math.min(12, Math.round(items.length * 0.25)))).filter((g) => g.s >= 70);
-    const cache = await colorsFor(top), list = [];
-    const labs = top.map((g) => ({ g, l: cache[g.id] })).filter((x) => x.l);
-    if (labs.length >= 5) {
+    const cache = await colorsFor(items), list = []; let famList = [];
+    const read = top.filter((g) => cache[g.id]), labs = read.filter((g) => cache[g.id].accent).map((g) => ({ g, l: cache[g.id].accent }));
+    if (labs.length >= 4 && labs.length >= read.length * 0.4) {
       // one color family runs through the top picks
       const fam = {}; labs.forEach((x) => { const f = family(x.l); (fam[f] = fam[f] || []).push(x.l); });
-      const [f, ls] = Object.entries(fam).sort((a, b) => b[1].length - a[1].length)[0];
+      const fams = Object.entries(fam).sort((a, b) => b[1].length - a[1].length);
+      famList = fams.map(([f2, ls2]) => { const avg = [0, 1, 2].map((k) => ls2.reduce((t, l) => t + l[k], 0) / ls2.length);
+        const deep = DEEP[f2] && ls2.filter((l) => l[0] < 38).length / ls2.length >= 0.6; return { name: deep ? DEEP[f2] : PLURAL[f2], n: ls2.length, hex: labHex(avg) }; });
+      const [f, ls] = fams[0];
       const share = ls.length / labs.length;
       if (ls.length >= 3 && share >= 0.4) {
         const avg = [0, 1, 2].map((k) => ls.reduce((t, l) => t + l[k], 0) / ls.length);
@@ -104,10 +118,24 @@
     const bestCut = Object.entries(cuts).sort((a, b) => b[1] - a[1])[0];
     if (bestCut && CUT[bestCut[0]] && bestCut[1] >= 2 && bestCut[1] / cutTotal >= 0.5) list.push({ kind: "cut", w: 0.45 + 0.3 * (bestCut[1] / cutTotal), text: CUT[bestCut[0]] });
     list.sort((a, b) => b.w - a.w);
-    return { n: items.length, list };
+    const neutrals = top.filter((g) => cache[g.id] && !cache[g.id].accent).length;
+    // across all your pieces: your top colors right now, and how much of your palette shows up
+    const allFam = {}; items.forEach((g) => { const c = cache[g.id]; if (c && c.accent) { const f = family(c.accent); (allFam[f] = allFam[f] || []).push(c.accent); } });
+    const top3 = Object.entries(allFam).sort((a, b) => b[1].length - a[1].length).slice(0, 3).map(([f2, ls2]) => {
+      const avg = [0, 1, 2].map((k) => ls2.reduce((t, l) => t + l[k], 0) / ls2.length), deep = DEEP[f2] && ls2.filter((l) => l[0] < 38).length / ls2.length >= 0.6;
+      return { name: deep ? DEEP[f2] : PLURAL[f2], n: ls2.length, hex: labHex(avg) }; });
+    let palette = [];
+    const T = window.THEME, FP = window.FriendPalette;
+    if (T && FP && FP.lab) {
+      palette = [...(T.core || []), ...(T.support || [])].filter((c) => c && /^#[0-9a-f]{6}$/i.test(c[1])).map(([nm, hx]) => ({ name: nm, hex: hx, lab: FP.lab(hx), n: 0 }));
+      items.forEach((g) => { const c = cache[g.id]; const l = c && (c.accent || c.main); if (!l || !palette.length) return;
+        let best = null, bd = 1e9; for (const q of palette) { const dd = Math.hypot(l[0] - q.lab[0], l[1] - q.lab[1], l[2] - q.lab[2]); if (dd < bd) { bd = dd; best = q; } }
+        if (bd < 20) best.n++; });
+    }
+    return { n: items.length, list, families: famList, neutrals, topN: top.length, top3, palette, read: items.filter((g) => cache[g.id] && cache[g.id].accent).length };
   }
 
-  // ---------- the quiet note under "Top picks" ----------
+  // ---------- the quiet note under "Top picks", which opens your colors ----------
   let seq = 0;
   async function paint(groups, ctx) {
     const mine = ++seq;
@@ -122,16 +150,53 @@
       const c = get("color"), l = get("lean");
       if (c) { text = "Mostly " + c.text + (l ? ", leaning " + l.text : ""); dot = c.hex; }
       else if (l) text = "Leaning " + l.text;
+      else if (o.top3 && o.top3.length) text = "Your top colors";
     }
     if (!text) return;
-    const p = document.createElement("p"); p.className = "say";
-    p.innerHTML = (dot ? `<i style="background:${esc(dot)}"></i>` : "") + esc(text);
-    h.after(p);
+    const btn = document.createElement("button"); btn.type = "button"; btn.className = "say";
+    btn.innerHTML = (dot ? `<i style="background:${esc(dot)}"></i>` : "") + `<span>${esc(text)}</span><b aria-hidden="true">›</b>`;
+    btn.onclick = () => open(o);
+    h.after(btn);
+  }
+
+  // your top 3 colors right now, and the palette colors you've barely picked yet
+  function open(o) {
+    let d = document.getElementById("colorsSheet");
+    if (!d) { d = document.createElement("dialog"); d.className = "sheet"; d.id = "colorsSheet"; d.innerHTML = `<form method="dialog"></form>`; document.body.appendChild(d);
+      d.addEventListener("click", (e) => { if (e.target === d) d.close(); }); }
+    const f = d.querySelector("form"), pal = o.palette || [], rare = pal.filter((q) => q.n <= 1);
+    const lean = o.list.find((x) => x.kind === "lean"), cut = o.list.find((x) => x.kind === "cut");
+    const nm = (q) => q.name.charAt(0).toLowerCase() + q.name.slice(1);
+    const list = (a) => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
+    f.innerHTML = `<div tabindex="-1" autofocus style="outline:none"></div>
+      <h3>Your top <em>colors</em></h3>
+      <p class="note cs-sub">From the ${o.read} of your ${o.n} pieces with a clear color.${lean ? " Leaning " + esc(lean.text) + "." : ""}</p>
+      <div class="cs-top">${(o.top3 || []).map((q, i) => `<div><span style="background:${esc(q.hex)}"></span><b>${i + 1}</b><div><strong>${esc(q.name.charAt(0).toUpperCase() + q.name.slice(1))}</strong><small>${q.n} piece${q.n === 1 ? "" : "s"}</small></div></div>`).join("")}</div>
+      ${cut ? `<p class="note">Pants: mostly ${esc(cut.text)}.</p>` : ""}
+      ${pal.length ? `<h3 style="margin-top:8px">Your <em>palette</em> in your picks</h3>
+      <div class="cs-pal">${pal.map((q) => `<div class="${q.n <= 1 ? "rare" : ""}"><span style="background:${esc(q.hex)}"></span><small>${esc(q.name)}</small><b>${q.n}</b></div>`).join("")}</div>
+      ${rare.length ? `<p class="cs-nudge">Barely in your picks yet: ${esc(list(rare.slice(0, 3).map(nm)))}. Worth a look next time you're shopping.</p>` : `<p class="note">Every color in your palette shows up in your picks.</p>`}` : ""}
+      <div class="btns" style="grid-template-columns:1fr;padding-bottom:calc(env(safe-area-inset-bottom) + 16px)"><button type="button" class="solid" id="csClose">Close</button></div>`;
+    f.querySelector("#csClose").onclick = () => d.close();
+    if (!d.open) d.showModal();
   }
 
   const css = document.createElement("style");
-  css.textContent = `#list h3.sec+.say{display:flex;align-items:center;gap:8px;margin:-4px 0 10px 2px;font-size:15px;color:var(--muted)}
-#list h3.sec+.say i{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}`;
+  css.textContent = `#list h3.sec+.say{display:flex;align-items:center;gap:8px;margin:-4px 0 10px 2px;padding:0;min-height:0;background:none;box-shadow:none;font:inherit;font-size:15px;color:var(--muted);text-align:left;cursor:pointer}
+#list h3.sec+.say i{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}
+#list h3.sec+.say b{font-weight:400;font-size:19px;line-height:1;margin-left:2px}
+#colorsSheet .cs-sub{margin:-4px 0 2px}
+#colorsSheet .cs-top{display:grid;gap:10px}
+#colorsSheet .cs-top>div{display:grid;grid-template-columns:72px auto 1fr;align-items:center;gap:14px;background:rgba(255,255,255,.55);border-radius:20px;padding:10px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.9)}
+#colorsSheet .cs-top span{width:72px;height:72px;border-radius:16px;box-shadow:0 8px 20px rgba(0,0,0,.14),inset 0 0 0 1px rgba(0,0,0,.08)}
+#colorsSheet .cs-top b{font-family:var(--serif);font-weight:400;font-size:34px;color:var(--plum)}
+#colorsSheet .cs-top strong{display:block;font-weight:500;font-size:19px}#colorsSheet .cs-top small{color:var(--muted);font-size:15px}
+#colorsSheet .cs-pal{display:grid;grid-template-columns:repeat(5,1fr);gap:12px 6px}
+#colorsSheet .cs-pal div{display:grid;justify-items:center;gap:4px;text-align:center;font-size:12.5px;line-height:1.15;color:var(--muted)}
+#colorsSheet .cs-pal span{width:44px;height:44px;border-radius:50%;box-shadow:0 6px 14px rgba(0,0,0,.14),inset 0 0 0 1px rgba(0,0,0,.08)}
+#colorsSheet .cs-pal b{font-weight:500;color:var(--ink);font-size:14px}
+#colorsSheet .cs-pal .rare span{box-shadow:0 0 0 3px var(--cream),0 0 0 5px var(--plum)}
+#colorsSheet .cs-nudge{margin:2px 0 0;font-size:16px;color:var(--ink)}`;
   document.head.appendChild(css);
 
   window.FriendInsights = { observe, paint, family };
