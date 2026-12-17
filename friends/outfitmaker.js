@@ -224,15 +224,56 @@
     };
   }
 
-  // a square photo for My outfits: the top across the upper half, bottoms and shoes side by side below
-  function collage(gs) {
-    const c = document.createElement("canvas"); c.width = c.height = 240; const x = c.getContext("2d");
-    x.fillStyle = "#fff"; x.fillRect(0, 0, 240, 240);
-    const spots = [[30, 4, 180, 122], [6, 128, 112, 108], [122, 128, 112, 108]];
-    return Promise.all(gs.map((g, i) => new Promise((res) => {
-      const im = new Image(); im.onload = () => { const [bx, by, bw, bh] = spots[i], k = Math.min(bw / im.naturalWidth, bh / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; x.drawImage(im, bx + (bw - w) / 2, by + (bh - h) / 2, w, h); res(); };
-      im.onerror = res; im.src = g.thumb;
-    }))).then(() => c.toDataURL("image/jpeg", .82));
+  // A square photo for My outfits: each piece cut down to the item itself (no white margins), drawn from the sharp
+  // full-size copy when this phone has one. The top fills the left side; bottoms and shoes stack on the right.
+  const CV = 4;   // photo layout version, so outfits saved with an older layout get the new one
+  const loadImg = (src) => new Promise((res) => { if (!src) return res(null); const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+  function trim(im) {   // the box around everything that isn't the white background
+    const k = Math.min(1, 300 / Math.max(im.naturalWidth, im.naturalHeight)), w = Math.max(1, Math.round(im.naturalWidth * k)), h = Math.max(1, Math.round(im.naturalHeight * k));
+    const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(im, 0, 0, w, h);
+    const d = x.getImageData(0, 0, w, h).data; let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { const o = (y * w + i) * 4; if (d[o] < 236 || d[o + 1] < 236 || d[o + 2] < 236) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+    if (x1 < 0) return { sx: 0, sy: 0, sw: im.naturalWidth, sh: im.naturalHeight };
+    const p = 2; x0 = Math.max(0, x0 - p); y0 = Math.max(0, y0 - p); x1 = Math.min(w - 1, x1 + p); y1 = Math.min(h - 1, y1 + p);
+    return { sx: x0 / k, sy: y0 / k, sw: (x1 - x0 + 1) / k, sh: (y1 - y0 + 1) / k };
+  }
+  async function collage(gs) {
+    const S = 720, pad = 20, gap = 14, c = document.createElement("canvas"); c.width = c.height = S;
+    const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, S, S); x.imageSmoothingQuality = "high";
+    const L = pad, R = S - pad, T = pad, B = S - pad, mid = Math.round(S * .58), cut = T + Math.round((B - T) * .6);
+    const spots = [[L, T, mid - gap / 2 - L, cut - gap / 2 - T],              // top: upper left, where it's biggest
+                   [mid + gap / 2, T, R - mid - gap / 2, B - T],               // bottoms: the whole right side, since they're tall
+                   [L, cut + gap / 2, mid - gap / 2 - L, B - cut - gap / 2]];  // shoes: under the top, since they're wide
+    const drawn = [];
+    for (let i = 0; i < gs.length; i++) {
+      const g = gs[i], hd = window.StylePicks.photo && g.hd ? await window.StylePicks.photo(g.hdId) : null;
+      const im = (await loadImg(hd)) || (await loadImg(thumbSrc(g.thumb) ? g.thumb : null)); if (!im) continue;
+      const t = trim(im), [bx, by, bw, bh] = spots[i], k = Math.min(bw / t.sw, bh / t.sh), w = t.sw * k, h = t.sh * k;
+      // pull each piece toward the middle, so the three sit together instead of in their corners
+      const dx = i === 1 ? bx : bx + bw - w, dy = i === 0 ? by + bh - h : i === 2 ? by : by + (bh - h) / 2;
+      x.drawImage(im, t.sx, t.sy, t.sw, t.sh, dx, dy, w, h); drawn.push([dx, dy, dx + w, dy + h]);
+    }
+    if (!drawn.length) return c.toDataURL("image/jpeg", .9);
+    // crop to the pieces with a small even border, kept square so it fills the photo spot in My outfits
+    let x0 = Math.min(...drawn.map((b) => b[0])), y0 = Math.min(...drawn.map((b) => b[1])), x1 = Math.max(...drawn.map((b) => b[2])), y1 = Math.max(...drawn.map((b) => b[3]));
+    const side = Math.max(x1 - x0, y1 - y0) + 2 * pad, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    const out = document.createElement("canvas"); out.width = out.height = 600; const o = out.getContext("2d");
+    o.fillStyle = "#fff"; o.fillRect(0, 0, 600, 600); o.imageSmoothingQuality = "high";
+    o.drawImage(c, cx - side / 2, cy - side / 2, side, side, 0, 0, 600, 600);
+    return out.toDataURL("image/jpeg", .9);
+  }
+  // outfits saved before this layout: redraw their photo once, as long as their pieces are still in My picks
+  let upgrading = false;
+  async function upgradeOld() {
+    if (upgrading || !window.StylePicks.outfits) return; upgrading = true;
+    try {
+      const items = window.StylePicks.groups();
+      for (const og of window.StylePicks.outfits()) for (const p of og.ps) {
+        if (!Array.isArray(p.built) || (p.cv || 0) >= CV) continue;
+        const gs = p.built.map((id) => items.find((g) => g.id === id)); if (gs.some((g) => !g)) continue;
+        const thumb = await collage(gs); await window.StylePicks.save({ ...p, thumb, cv: CV });
+      }
+    } catch {} finally { upgrading = false; }
   }
   async function save(btn) {
     const o = cur; if (savedAlready(o)) return;
@@ -243,7 +284,7 @@
       await window.StylePicks.save({
         id: "p" + Date.now().toString(36), name: o.gs.map((g) => g.name).join(" + "), cat: "Outfits", store: "", link: "",
         s: o.s, f: r1(o.f), v: r1(o.v), top: null, thumb, why: w, saved: Date.now(),
-        kind: "outfit", pieces: o.gs.map((g, i) => ({ label: SLOTS[i].label, s: g.s, name: g.name })), tg: o.tg ? Math.round(o.tg.score) : null, whole: null, built: o.gs.map((g) => g.id),
+        cv: CV, kind: "outfit", pieces: o.gs.map((g, i) => ({ label: SLOTS[i].label, s: g.s, name: g.name })), tg: o.tg ? Math.round(o.tg.score) : null, whole: null, built: o.gs.map((g) => g.id),
       });
       btn.textContent = "Saved ✓"; window.StylePicks.toast("Saved to My outfits");
     } catch (err) { btn.disabled = false; btn.textContent = "Save outfit"; window.StylePicks.toast("Couldn't save: " + (err.message || err)); }
@@ -256,7 +297,7 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
   // a new look brings new fonts and sizes: fit the title again once they're in
   new MutationObserver(() => { refit(); setTimeout(refit, 350); if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-look"] });
-  card();
+  card(); setTimeout(upgradeOld, 1500);
   // Friends adds its card just above My picks once it loads; keep this one between it and My picks
   new MutationObserver(() => { const c = $("obCard"); if (c && $("picks") && c.nextElementSibling !== $("picks")) $("picks").before(c); }).observe(document.querySelector("main"), { childList: true });
   window.OutfitMaker = { open: openBuilder, card };
