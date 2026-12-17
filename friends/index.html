@@ -1025,6 +1025,7 @@ function render() {
     + shown.slice(0, nTop).map((g, i) => row(g, i)).join("")
     + (nTop ? `<h3 class="sec rest">${filter === "All" ? "Everything else" : "More " + filter.toLowerCase()}</h3>` : "")
     + shown.slice(nTop).map((g, j) => row(g, j + nTop)).join("");
+  try { if (window.FriendInsights) window.FriendInsights.paint(all, { filter, sortBy }); } catch {}   // a quiet note on what your top picks show
   sharpen($("picks"));
   // My outfits: each piece's score under the name
   const og = groups("outfit"); setView(og.length ? picksView : "pieces", og.length);
@@ -1392,6 +1393,7 @@ document.getElementById("introL").textContent = window.FRIEND_INITIAL || "S";
 <script src="palette.js?v=5"></script>
 <script src="colors.js?v=13"></script>
 <script src="story.js?v=7"></script>
+<script src="insights.js?v=1"></script>
 <script src="setup.js?v=25"></script>
 <script src="friendlist.js?v=24"></script>
 <script src="outfitmaker.js?v=3"></script>
