@@ -16,7 +16,7 @@
 
   let shares = store.get(SHARES, null);          // null until we know (a fresh install pulls them from the account first)
   let username = store.get(USER, "");
-  let people = [], cards = new Map(), results = null, query = "", msg = "", loadErr = "", booted = false;
+  let people = [], cards = new Map(), notes = [], results = null, query = "", msg = "", loadErr = "", booted = false;
 
   const signedIn = async () => { try { return !!(window.StyleCloud && window.StyleCloud.ready && (await window.StyleCloud.signedIn())); } catch { return false; } };
   const myName = () => (window.FRIEND && ((window.FRIEND.profile && window.FRIEND.profile.name) || window.FRIEND.name)) || "";
@@ -79,6 +79,16 @@
 .fp::after{content:"›";color:var(--muted);opacity:.6;font-size:22px;display:none}
 .fp.tap{grid-template-columns:44px minmax(0,1fr) auto auto}.fp.tap::after{display:block}
 .fempty{margin:0;font-size:16px;color:var(--muted)}
+.fnote{min-height:36px;padding:0 14px;font-size:15px;background:rgba(255,255,255,.7);color:var(--plum);box-shadow:inset 0 0 0 1px var(--line)}
+#noteSheet form{gap:12px;padding-bottom:0}#noteSheet h3{margin:0}#noteSheet .chips{gap:8px}
+#noteSheet textarea{width:100%;min-height:76px;border:0;box-shadow:inset 0 0 0 1px var(--line);border-radius:16px;padding:12px 14px;background:rgba(255,255,255,.7);color:var(--ink);font:inherit;font-size:17px;resize:none;-webkit-appearance:none;appearance:none}
+.nt{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:start;background:rgba(255,255,255,.55);border-radius:18px;padding:10px 10px 10px 8px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.9)}
+.nt .av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-family:var(--serif);font-size:24px;color:#fff;background:var(--dusk)}
+.nt .nb{font-family:var(--serif);font-size:22px;line-height:1.15;color:var(--plum)}.nt .nw{font-size:14px;color:var(--muted);margin-top:2px}
+.nt .nm2{margin:6px 0 0;font-size:16px;color:var(--ink);overflow-wrap:anywhere}
+.nt .on{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:var(--muted)}.nt .on img{width:36px;height:36px;object-fit:contain;background:#fff;border-radius:9px}
+.nt .x{min-height:32px;width:32px;padding:0;border-radius:50%;background:transparent;color:var(--muted);font-size:20px;box-shadow:none}
+.nt.new{background:rgba(255,255,255,.85);box-shadow:inset 0 0 0 1.5px var(--dusk)}
 .fsw{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;align-items:center;background:rgba(255,255,255,.55);border-radius:18px;padding:10px 12px 10px 16px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.9)}
 .fsw span{font-weight:500}.fsw small{grid-column:1;font-size:14px;color:var(--muted);line-height:1.25}
 .fsw .tg{grid-column:2;grid-row:1/3}
@@ -123,7 +133,7 @@
     const card = {}, sh = shares || {};
     if (sh.colors && window.THEME) { const T = window.THEME; card.palette = { label: T.label, core: T.core, support: T.support, t: T.t }; }
     const gs = groups();
-    const item = (g) => ({ name: g.name, s: g.s, cat: g.cat, store: g.store || "", link: okLink(g.link), thumb: okThumb(g.thumb), got: g.got || 0 });
+    const item = (g) => ({ name: g.name, cat: g.cat, store: g.store || "", link: okLink(g.link), thumb: okThumb(g.thumb), got: g.got || 0 });   // no score: friends see picks, never numbers
     if (sh.picks) card.picks = gs.slice(0, 8).map(item);
     if (sh.got) card.got = gs.filter((g) => g.got).sort((a, b) => b.got - a.got).slice(0, 8).map(item);
     // Let friends score for me: only the numbers the scorer needs (face levels, coloring, favorites), never the selfie or photos
@@ -170,6 +180,7 @@
       people = await F().people();
       const ids = people.filter((p) => p.direction === "out" && p.status === "accepted").map((p) => p.user_id);
       const got = await F().cards(ids); cards = new Map(got.map((c) => [c.user_id, c])); loadErr = "";
+      try { notes = await F().notes(); } catch { notes = []; }
     } catch (e) { loadErr = e.message || String(e); }
     badge();
   }
@@ -177,12 +188,12 @@
   // ---------- the Friends card, between the scorer and My picks ----------
   function badge() {
     const b = $("myFriends"); if (!b) return;
-    const n = people.filter((p) => p.direction === "in" && p.status === "pending").length;
+    const n = people.filter((p) => p.direction === "in" && p.status === "pending").length, nn = notes.filter((x) => !x.seen).length;
     const following = people.filter((p) => p.direction === "out" && p.status === "accepted").length, followers = people.filter((p) => p.direction === "in" && p.status === "accepted").length;
     const sub = $("fcSub");
-    if (sub) sub.textContent = n ? `${n} new follow request${n > 1 ? "s" : ""}` : following || followers ? `${following} following · ${followers} follower${followers === 1 ? "" : "s"}` : "See what friends pick";
+    if (sub) sub.textContent = nn ? `${nn} new note${nn > 1 ? "s" : ""}${n ? ` · ${n} request${n > 1 ? "s" : ""}` : ""}` : n ? `${n} new follow request${n > 1 ? "s" : ""}` : following || followers ? `${following} following · ${followers} follower${followers === 1 ? "" : "s"}` : "See what friends pick";
     fitSub();
-    b.innerHTML = `Add friends${n ? `<b class="badge">${n}</b>` : ""}`;
+    b.innerHTML = `Add friends${n + nn ? `<b class="badge">${n + nn}</b>` : ""}`;
     b.setAttribute("aria-label", n ? `Add friends, ${n} follow request${n > 1 ? "s" : ""}` : "Add friends");
   }
   // keep the line under "Friends" on one line: shrink its text a little (down to 12px) if a look or long counts would cut it off
@@ -267,6 +278,7 @@
       ${loadErr ? `<p class="fmsg err">${esc(loadErr)}</p>` : ""}
       ${requests.length ? `<div class="fsec"><p class="lab">Follow requests <b class="fbadge">${requests.length}</b></p>${requests.map((p) => personRow(p,
         `<button type="button" class="lk" data-decline="${esc(p.user_id)}">Decline</button><button type="button" class="solid" data-approve="${esc(p.user_id)}">Approve</button>`, handle(p.username) + " wants to follow you")).join("")}</div>` : ""}
+      ${notes.length ? `<div class="fsec"><p class="lab">Notes for you</p>${notes.map(noteRow).join("")}</div>` : ""}
       <div class="fsec"><p class="lab">Following</p>${following.length || asked.length ? following.sort(byName).map((p) => { const c = cards.get(p.user_id), pal = c && c.card && c.card.palette;
           return `<button type="button" class="fp tap" data-open="${esc(p.user_id)}">${avatar(p.name || p.username, c)}<div><div class="nm">${esc(p.name || handle(p.username))}</div><div class="sb">${esc(summary(c))}</div></div>
             <span class="dots">${pal ? pal.core.map(([, h]) => `<i style="background:${esc(h)}"></i>`).join("") : ""}</span></button>`; }).join("")
@@ -314,10 +326,46 @@
     act("[data-decline]", async (b) => { await F().removeFollower(b.dataset.decline); }, "Tap again");
     act("[data-remove]", async (b) => { await F().removeFollower(b.dataset.remove); }, "Tap again");
     f.querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => openFriend(b.dataset.open)));
+    f.querySelectorAll("[data-noterm]").forEach((b) => (b.onclick = async (e) => {
+      e.stopPropagation(); const id = Number(b.dataset.noterm); b.disabled = true;
+      try { await F().removeNote(id); notes = notes.filter((x) => x.id !== id); } catch (err) { msg = err.message || String(err); }
+      const y = f.scrollTop; renderFriends(); f.scrollTop = y; badge();
+    }));
+    // opening Friends counts as reading your notes (they stay highlighted until the next time)
+    if (notes.some((x) => !x.seen)) F().seenNotes().then(() => { notes.forEach((x) => (x.seen = true)); badge(); }).catch(() => {});
     f.querySelectorAll(".tg").forEach((b) => (b.onclick = () => {
       const on = b.getAttribute("aria-checked") !== "true"; b.setAttribute("aria-checked", String(on));
       shares = { ...(shares || {}), [b.dataset.k]: on }; store.set(SHARES, shares); publishSoon(300);
     }));
+  }
+
+  // ---------- notes ----------
+  const PRESETS = ["This is so you!", "That color on you though", "You'd look so good in this!", "That's clean", "This one hits", "Looks sharp on you!", "Fit's hard", "That's a W!"];
+  function noteRow(n) {
+    const who = n.name || handle(n.username) || "A friend", key = (x) => String(x || "").trim().toLowerCase();
+    const mine = groups().find((g) => key(g.name) === key(n.pick_name)), th = mine && okThumb(mine.thumb);
+    return `<div class="nt${n.seen ? "" : " new"}">${avatar(who)}<div><div class="nb">${esc(n.preset)}</div><div class="nw">${esc(who)} · ${fmtDate(new Date(n.created_at).getTime())}</div>
+      ${n.message ? `<p class="nm2">${esc(n.message)}</p>` : ""}
+      ${n.pick_name ? `<div class="on">${th ? `<img src="${esc(th)}" alt="">` : ""}<span>On ${esc(n.pick_name)}</span></div>` : ""}</div>
+      <button type="button" class="x" data-noterm="${esc(n.id)}" aria-label="Remove note">×</button></div>`;
+  }
+  // send a note on one of a friend's top picks: pick one line, add a message if you want
+  function openNote(toId, toName, pick) {
+    const d = sheet("noteSheet"), f = d.querySelector("form"); let chosen = null;
+    f.innerHTML = `<div tabindex="-1" autofocus style="outline:none"></div><h3>A note for ${esc(toName)}</h3>
+      <p class="fempty" style="font-size:15px">On ${esc(pick.name)}. Only ${esc(toName)} sees it.</p>
+      <div class="chips" id="nPre">${PRESETS.map((t) => `<button type="button" class="chip" aria-pressed="false">${esc(t)}</button>`).join("")}</div>
+      <textarea id="nMsg" maxlength="140" placeholder="Add a message (optional)" aria-label="Message"></textarea>
+      <p class="fmsg" id="nOut"></p>
+      <div class="btns foot"><button type="button" class="soft" id="nCancel">Cancel</button><button type="button" class="solid" id="nSend" disabled>Send</button></div>`;
+    $("nPre").onclick = (e) => { const b = e.target.closest(".chip"); if (!b) return; chosen = b.textContent; $("nPre").querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); $("nSend").disabled = false; };
+    $("nCancel").onclick = () => d.close();
+    $("nSend").onclick = async () => {
+      if (!chosen) return; const b = $("nSend"); b.disabled = true; b.textContent = "Sending…";
+      try { await F().sendNote(toId, pick.name, chosen, $("nMsg").value); b.textContent = "Sent ✓"; setTimeout(() => d.close(), 700); }
+      catch (e) { $("nOut").className = "fmsg err"; $("nOut").textContent = /notes|does not exist|schema cache/i.test(e.message || "") ? "Notes aren't switched on yet." : (e.message || String(e)); b.disabled = false; b.textContent = "Send"; }
+    };
+    if (!d.open) d.showModal();
   }
 
   async function shareMe() {
@@ -348,7 +396,7 @@
       for (const [v, val] of Object.entries(set)) if (val && /^[#0-9a-zA-Z,.() ]+$/.test(val)) d.style.setProperty(v, val);
     }
     const row = (g, i) => { const l = okLink(g.link), nm = l ? `<a href="${esc(l)}" target="_blank" rel="noopener">${esc(g.name)}</a>` : esc(g.name);
-      return `<div class="pk${i < 3 ? " top" : ""}"><img src="${esc(okThumb(g.thumb))}" alt=""><div><div class="t">#${i + 1} · ${nm}</div><div class="s">${[g.got ? `<b class="gotTag">✓ Got it</b>` : "", g.store ? esc(g.store) : "", esc(g.cat || "")].filter(Boolean).map((x) => `<span>${x}</span>`).join(" · ")}</div></div><div><div class="p">${Number(g.s).toFixed(1)}%</div></div></div>`; };
+      return `<div class="pk${i < 3 ? " top" : ""}"><img src="${esc(okThumb(g.thumb))}" alt=""><div><div class="t">#${i + 1} · ${nm}</div><div class="s">${[g.got ? `<b class="gotTag">✓ Got it</b>` : "", g.store ? esc(g.store) : "", esc(g.cat || "")].filter(Boolean).map((x) => `<span>${x}</span>`).join(" · ")}</div></div><div><button type="button" class="fnote" data-note="${i}">Note</button></div></div>`; };
     const gotFig = (g) => { const l = okLink(g.link), inner = `<img src="${esc(okThumb(g.thumb))}" alt=""><figcaption><b>${esc(g.name)}</b>${g.got ? fmtDate(g.got) : ""}</figcaption>`;
       return `<figure>${l ? `<a href="${esc(l)}" target="_blank" rel="noopener">${inner}</a>` : inner}</figure>`; };
     const nothing = !pal && !(k.picks && k.picks.length) && !(k.got && k.got.length) && !k.scoring;
@@ -366,6 +414,7 @@
       ${T && window.FriendColors && window.FriendColors.panel ? window.FriendColors.panel(T, { who: p.name || "Their" }) : ""}
       <div class="btns foot" style="grid-template-columns:auto 1fr"><button type="button" class="rm" id="ffRemove">Unfollow</button><button type="button" class="solid" id="ffClose">Close</button></div>`;
     $("ffClose").onclick = () => d.close();
+    f.querySelectorAll("[data-note]").forEach((b) => (b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); const g = k.picks && k.picks[+b.dataset.note]; if (g) openNote(id, p.name || handle(p.username) || "them", g); }));
     if ($("ffScore")) $("ffScore").onclick = () => { StyleFor.start({ id, name: p.name || handle(p.username) || "Friend", scoring: k.scoring, t: pal && pal.t, avatar: avatar(name, c) }); };
     f.querySelectorAll("[data-forrm]").forEach((b) => (b.onclick = () => {
       if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Tap again"; return; }

@@ -102,9 +102,19 @@
       async approve(otherId) { const id = await uid(); const { error } = await sb.from("follows").update({ status: "accepted" }).eq("follower", otherId).eq("followee", id); if (error) throw new Error(friendly(error)); },
       async unfollow(otherId) { const id = await uid(); const { error } = await sb.from("follows").delete().eq("follower", id).eq("followee", otherId); if (error) throw new Error(friendly(error)); },
       async removeFollower(otherId) { const id = await uid(); const { error } = await sb.from("follows").delete().eq("follower", otherId).eq("followee", id); if (error) throw new Error(friendly(error)); },
+      // notes on a friend's top pick: sent only to people who approved you, read only by them (see supabase-notes.sql)
+      async sendNote(to, pickName, preset, message) {
+        const id = await uid();
+        const { error } = await sb.from("notes").insert({ sender: id, recipient: to, pick_name: String(pickName || "").slice(0, 120), preset, message: String(message || "").trim().slice(0, 140) });
+        if (error) throw new Error(friendly(error));
+      },
+      async notes() { need(); const { data, error } = await sb.rpc("my_notes"); if (error) { if (/my_notes|does not exist|schema cache/i.test(error.message)) return []; throw new Error(friendly(error)); } return data || []; },
+      async seenNotes() { const id = await uid(); await sb.from("notes").update({ seen: true }).eq("recipient", id).eq("seen", false); },
+      async removeNote(noteId) { need(); const { error } = await sb.from("notes").delete().eq("id", noteId); if (error) throw new Error(friendly(error)); },
     },
     async deleteEverything() {
       const id = await uid();
+      try { await sb.from("notes").delete().or(`sender.eq.${id},recipient.eq.${id}`); } catch {}
       try { await sb.from("follows").delete().or(`follower.eq.${id},followee.eq.${id}`); await sb.from("friend_cards").delete().eq("user_id", id); } catch {}
       const { data } = await sb.storage.from("photos").list(id, { limit: 1000 });
       if (data && data.length) await sb.storage.from("photos").remove(data.map((f) => `${id}/${f.name}`));
