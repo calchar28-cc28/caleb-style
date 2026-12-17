@@ -77,7 +77,7 @@
   }
   async function readFace(file, msg) {
     const img = await loadImg(file), px = rawPixels(img, 4096, await isP3(file));
-    const slow = setTimeout(() => { if (msg && msg.isConnected) msg.textContent = "Getting the face reader ready. This is a one-time download (about 15 MB)…"; }, 1500);
+    const slow = setTimeout(() => { if (msg && msg.isConnected) msg.textContent = "Getting ready. This is a one-time download (about 15 MB)…"; }, 1500);
     try { const m = await ask("desktop", px.data); if (m.error) throw new Error(m.error); return m.desk && !m.desk.error ? m.desk : null; }
     finally { clearTimeout(slow); }
   }
@@ -226,38 +226,46 @@
   }
   function stepSelfie(err) {
     view(`<p class="kick">Step 1 of 2</p><h2>A <em>selfie</em></h2>
-      <p class="lead">This measures your face shape (its length and width, your jaw, your brows and the size of your features) and reads your skin, hair and eye colors. The app uses these to match clothes to your shapes and colors.</p>
-      <ul class="tips"><li>Face the camera straight on, with a neutral face</li><li>Good, even light, like near a window</li><li>Hold the phone at arm's length or have someone take it, so your face isn't stretched</li><li>Hair off your face, no glasses or hat</li><li>Bare skin or light makeup reads your coloring best</li></ul>
+      <p class="lead">One photo of you. The app finds your colors in your eyes, skin and hair, and the lines and shapes that suit you.</p>
+      <ul class="tips"><li>Face the camera straight on, with a neutral face</li><li>Good, even light, like near a window</li><li>Hold the phone at arm's length or have someone take it, so your face isn't stretched</li><li>Hair off your face, no glasses or hat</li><li>Bare skin or light makeup shows your true colors best</li></ul>
       ${err ? `<p class="err">${esc(err)}</p>` : ""}
       <button class="solid" id="suCam" type="button">Take a selfie</button><button class="soft" id="suLib" type="button">Choose a photo</button>
       <input id="suFile" type="file" accept="image/*" capture="user" hidden><input id="suFile2" type="file" accept="image/*" hidden>
       <p class="note" id="suMsg"></p>`);
     const onFile = async (f) => {
-      if (!f) return; $("suMsg").textContent = "Reading your face…"; $("suCam").disabled = $("suLib").disabled = true;
+      if (!f) return;
+      const url = URL.createObjectURL(f); scanView(url);
       try {
         const r = await readFace(f, $("suMsg"));
         if (!r) return stepSelfie("Couldn't find a face in that photo. Try one that's straight on, in good light, with your face filling more of the frame.");
-        st.shots.push(r); stepMore();
+        r.thumb = url; st.shots.push(r); stepMore();
       } catch (e) { stepSelfie("Something went wrong reading that photo: " + (e.message || e)); }
     };
     $("suCam").onclick = () => { $("suFile").value = ""; $("suFile").click(); }; $("suLib").onclick = () => { $("suFile2").value = ""; $("suFile2").click(); };
     $("suFile").onchange = () => onFile($("suFile").files[0]); $("suFile2").onchange = () => onFile($("suFile2").files[0]);
   }
+  // the soft scan: their selfie, warmly framed, while the reading happens quietly in the background
+  function scanView(url) {
+    view(`<p class="kick">Step 1 of 2</p><div class="scanbox"><img src="${url}" alt="Your selfie"><i></i></div>
+      <p class="lead scanmsg" id="suMsg">Finding your colors…</p>`);
+  }
+  const shotRow = () => `<div class="shots">${st.shots.filter((r) => r.thumb).map((r) => `<img src="${r.thumb}" alt="">`).join("")}</div>`;
   // more selfies average out the small wobble in any one photo
   function stepMore() {
     const n = st.shots.length;
     view(`<p class="kick">Step 1 of 2</p><h2><em>Got it!</em></h2>
-      <p class="lead">${n === 1 ? "Your face is measured. For a steadier read, add one or two more selfies (taken the same way). The measurements are averaged." : n + " selfies measured and averaged." + (n < 3 ? " You can add one more." : "")}</p>
+      ${shotRow()}<p class="lead">${n === 1 ? "For a steadier read, add one or two more selfies taken the same way." : n + " selfies in." + (n < 3 ? " You can add one more." : "")}</p>
       <div class="row2"><button class="soft" id="suMoreBtn" type="button" ${n >= 3 ? "disabled" : ""}>Add another</button><button class="solid" id="suOn" type="button">Continue</button></div>
       <input id="suFile3" type="file" accept="image/*" hidden><p class="note" id="suMsg"></p>`);
     $("suOn").onclick = () => stepFavs();
     $("suMoreBtn").onclick = () => { $("suFile3").value = ""; $("suFile3").click(); };
     $("suFile3").onchange = async () => {
-      const f = $("suFile3").files[0]; if (!f) return; $("suMsg").textContent = "Reading your face…";
+      const f = $("suFile3").files[0]; if (!f) return;
+      const url = URL.createObjectURL(f); scanView(url);
       try { const r = await readFace(f, $("suMsg"));
-        if (!r) { $("suMsg").textContent = "Couldn't find a face in that one. Try another, or continue."; return; }
-        st.shots.push(r); stepMore();
-      } catch (e) { $("suMsg").textContent = "Couldn't read that photo."; }
+        if (!r) { stepMore(); $("suMsg").textContent = "Couldn't find a face in that one. Try another, or continue."; return; }
+        r.thumb = url; st.shots.push(r); stepMore();
+      } catch (e) { stepMore(); $("suMsg").textContent = "Couldn't read that photo."; }
     };
   }
   function stepFavs(err) {
@@ -279,7 +287,7 @@
     $("suBuild").onclick = build;
   }
   async function build() {
-    view(`<h2>Building your <em>profile</em></h2><p class="lead" id="suProg">Measuring your face…</p><div class="spin"></div>`);
+    view(`<h2>Building your <em>profile</em></h2><p class="lead" id="suProg">Finding your colors…</p><div class="spin"></div>`);
     try {
       const raw = shapeMeasures(st.shots[0].P);
       const each = st.shots.map((r) => shapeMeasures(r.P)), his = {};
@@ -321,7 +329,6 @@
         <div class="card su-card"><h3>Your <em>colors</em>: ${esc(T.label.toLowerCase())}</h3><p class="note">${esc(T.why)}</p>
           <p class="lab">Your core four</p><div class="sws">${sw(T.core)}</div><p class="lab">Also great</p><div class="sws">${sw(T.support)}</div>
           <p class="note">Go easy on: ${esc(T.easy)}.</p></div>
-        <div class="card su-card"><h3>Your <em>face</em></h3><p class="note">${esc(face)}</p></div>
         <p class="note">The app now uses your colors, and its background is shaped from your face.</p>
         <button class="solid" id="suStart" type="button">Start scoring</button>`);
     }
