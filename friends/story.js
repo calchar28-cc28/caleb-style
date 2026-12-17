@@ -173,8 +173,8 @@
       <p class="st-say up" style="--d:1900ms;font-size:20px;font-family:var(--sans);opacity:.75">Away from your face, they're fine.</p>
       <p class="st-hint" style="--hd:2.6s">Tap to continue</p>`, busy: 2200 });
     slides.push({ bg: t.cream, ink: t.plum, finale: true, html: () => `
-      <p class="st-kick up" style="--d:100ms">${esc(name ? name + "’s colors" : "Your colors")}</p>
-      <h2 class="up" style="--d:300ms;font-size:50px">That's <span class="g">your <em>palette.</em></span></h2>
+      <h2 class="up" style="--d:200ms;font-size:52px">Your <em>colors.</em></h2>
+      <p class="st-say up" style="--d:650ms;font-size:22px;font-family:var(--sans);opacity:.8">Straight from your eyes, skin and hair.</p>
       <div class="st-four">${core.map(([cn, h], i) => `<div class="pop" style="--d:${700 + i * 160}ms;background:${h};color:${textOn(h, T)}">${esc(cn)}</div>`).join("")}</div>
       <div class="st-six">${T.support.slice(0, 6).map(([dn, h], i) => `<div class="pop" style="--d:${1400 + i * 110}ms"><span style="background:${h}"></span>${esc(dn)}</div>`).join("")}</div>
       <div class="st-btns up" style="--d:2200ms">

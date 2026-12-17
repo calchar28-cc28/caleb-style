@@ -164,6 +164,7 @@ body.setting-up main{display:none}
 #big{font-family:var(--serif);font-size:84px;line-height:.9;color:var(--plum)}
 #verdict{font-family:var(--serif);font-style:italic;font-size:30px;line-height:1.05;color:var(--plum)}
 #topline{color:var(--muted);font-size:16px;margin-top:6px}
+#sayline{font-family:var(--serif);font-style:italic;font-size:21px;line-height:1.25;color:var(--ink);margin-top:10px;text-wrap:balance}#sayline:empty{display:none}
 #big{font-variant-numeric:tabular-nums}
 /* score reveal: number counts up, then the verdict and rank slide in */
 #big{white-space:nowrap}
@@ -247,6 +248,7 @@ details.more .sl{display:grid;gap:12px;padding-top:10px}
 <dialog class="sheet" id="result" aria-live="polite"><div id="halo" popover="manual" aria-hidden="true"></div><div id="pglow" popover="manual" aria-hidden="true"></div><div class="rs">
   <div class="row" tabindex="-1" autofocus><div id="big"></div><div id="verdict" class="rv" style="--i:0"></div></div>
   <div id="scoreBar" aria-hidden="true"><b id="sBar"></b></div>
+  <div id="sayline" class="rv" style="--i:1"></div>
   <form id="save" novalidate><div class="grow">
   <div id="topline" class="rv" style="--i:1"></div>
   <div id="rank" class="rv" style="--i:1" hidden></div>
@@ -650,6 +652,35 @@ function catChips(el, chosen, onPick) {
 
 // ---------- scoring ----------
 let last = null, saveCat = null, saveCatTouched = false;
+// ---------- one short line under every score ----------
+// The line is always about the piece. 80 and up: what it does for your palette, or, when its color truly echoes your eyes,
+// skin or hair, which one it brings out (only said when the colors actually match). 60 to 79 and under 60: plain and short.
+function sayLine(r, lab, own) {
+  if (r.s < 60) return "Others score higher.";
+  if (r.s < 80) return "Could work with the right pieces.";
+  const pick = (a) => a[Math.round(r.s * 10) % a.length];   // the same score always gets the same line
+  const plain = pick(["This one brings your palette out.", "This one makes your palette shine."]);
+  const P = window.FRIEND && window.FRIEND.profile, FP = window.FriendPalette, cl = P && P.coloring_lab;
+  if (!own || r.b || !lab || !FP || !Array.isArray(cl) || cl.length < 5) return plain;
+  try {
+    const p = FP.read({ skin: cl[0], hair: cl[2], eye: cl[3].map((v, i) => (v + cl[4][i]) / 2) });
+    const l = [lab[0] * 100 / 255, lab[1] - 128, lab[2] - 128];
+    const C = (x) => Math.hypot(x[1], x[2]), H = (x) => (Math.atan2(x[2], x[1]) * 180 / Math.PI + 360) % 360;
+    const hd = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+    // eyes
+    const ec = C(p.eye), eh = H(p.eye);
+    const eyeWord = ec < 3 ? null : (eh < 70 || (eh < 100 && ec < 12)) ? "warm brown" : eh < 125 ? "hazel" : eh < 200 ? "green" : eh < 300 ? "blue" : null;
+    const brownOK = eyeWord !== "warm brown" || (l[0] > 15 && l[0] < 60 && C(l) < 45);
+    if (eyeWord && C(l) > 8 && hd(H(l), eh) < 35 && brownOK) return `This piece brings out the ${eyeWord} in your eyes.`;
+    // hair
+    const hc = C(p.hair), hh = H(p.hair);
+    const hairWord = hc < 8 ? null : hh < 60 && hc >= 18 ? "red" : p.hair[0] >= 55 ? "gold" : "brown";
+    if (hairWord && C(l) >= 10 && hd(H(l), hh) < 30 && Math.abs(l[0] - p.hair[0]) < 25) return `This piece brings out the ${hairWord} in your hair.`;
+    // skin: a color opposite their skin tone sets it off
+    if (C(l) >= 25 && hd(H(l), (p.skinHue + 180) % 360) < 65) return pick(["This piece makes your skin glow.", "Brings out your natural glow.", "Your skin looks bright in this."]);
+  } catch {}
+  return plain;
+}
 function verdict(s) { return s >= 85 ? "Top pick" : s >= 80 ? "Strong match" : s >= 75 ? "Good match" : s >= 65 ? "So-so for you" : "Not your look"; }
 // ---------- score reveal: the panel opens as soon as you tap, the number counts up with its bar, then the details grow in ----------
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
@@ -719,6 +750,7 @@ function reveal(r, why, tok) {
   const res = $("result"), big = $("big"), fb = $("fBar"), vb = $("vBar"), sb = $("sBar"), top = r.s >= 85;
   const fw = Math.max(0, Math.min(100, r.f)) + "%", vw = Math.max(0, Math.min(100, r.v)) + "%", final = r.s.toFixed(1) + "%";
   $("verdict").textContent = verdict(r.s); $("verdict").classList.toggle("gold", top);
+  $("sayline").textContent = r.say || "";
   $("topline").textContent = r.top ? `Top ${r.top}%` + (window.friendEarly && window.friendEarly() ? " · early read, sharpens as you score more" : "") : "";
   const rk = r.forName ? "" : rankLine(r.s, r.outfit ? "outfit" : "item"); $("rank").innerHTML = rk; $("rank").hidden = !rk;
   $("fVal").textContent = Math.round(r.f); $("vVal").textContent = Math.round(r.v); $("fLab").textContent = r.b ? "Fit for you" : "Face fit";
@@ -827,6 +859,18 @@ $("scoreBtn").onclick = async () => {
     $("saved").textContent = ""; $("saveBtn").disabled = false; $("saveBtn").textContent = FOR ? "Save for " + FOR.name : OUT ? "Save to My outfits" : "Save to My picks";
     say(OUT ? "Done. Saved outfits show under My outfits." : PC && PC.cur >= 0 && PC.pieces.length > 1 ? "Done. Tap another piece to score it too." : "Done. Adjust the box and score again to compare.");
     feedbackUI(L, r, OUT, FOR, PC && PC.cur >= 0 && PC.pieces.length > 1);
+    // the line under the score. For 80 and up on your own item, its main color decides if it brings out your eyes, skin or hair
+    let lab = OUT ? null : r.color || null;
+    if (!OUT && !FOR && !lab && !r.b && r.s >= 80) {
+      try {
+        const k = Math.min(1, 400 / Math.max(sw, sh)), sm = document.createElement("canvas"); sm.width = Math.max(1, Math.round(sw * k)); sm.height = Math.max(1, Math.round(sh * k));
+        const sx2 = sm.getContext("2d", { willReadFrequently: true }); sx2.drawImage(c, 0, 0, sm.width, sm.height);
+        const w = await ask("swatch", sx2.getImageData(0, 0, sm.width, sm.height));
+        if (w && w.sw && w.sw.plain) lab = w.sw.c;   // only when the item was found cleanly, so background never counts as its color
+      } catch {}
+    }
+    r.say = sayLine(r, lab, !FOR); if (FOR && window.StyleFor) r.say = window.StyleFor.reword({ good: [r.say], bad: [] }).good[0];
+    L.say = r.say;
     reveal(r, why, tok);
   } catch (e) { failPanel(tok); say("Couldn't read that photo. Try a screenshot instead."); }
   finally { $("scoreBtn").disabled = false; }
@@ -1317,7 +1361,7 @@ document.getElementById("introL").textContent = window.FRIEND_INITIAL || "S";
 </script>
 <script src="palette.js?v=5"></script>
 <script src="colors.js?v=12"></script>
-<script src="story.js?v=6"></script>
+<script src="story.js?v=7"></script>
 <script src="setup.js?v=24"></script>
 <script src="friendlist.js?v=23"></script>
 <script src="outfitmaker.js?v=3"></script>
