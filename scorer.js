@@ -172,54 +172,104 @@
     return Math.round(100 * t / n);
   }
 
-  // Main entry: rgba Uint8ClampedArray/Uint8Array, width, height, profile JSON
-  function score(cv, rgba, w, h, P) {
-    const im = loadBGR(cv, rgba, w, h);
-    const { crop, mask } = objectMask(cv, im); im.delete();
+  // ---- bottoms: pants, jeans, shorts sit below the waist, so they're judged as a base for the outfit ----
+  // Near the face, an item has to echo your face's light-to-dark contrast and detail. Below the waist it doesn't:
+  // a solid navy chino is a great base even though it has no contrast of its own. So bottoms are judged on
+  // color (your palette, plus the classic pants neutrals, which all work below the waist), texture (rewarded, not required)
+  // and line shapes. Favorites compare color family only, since favorites photos are mostly tops and outfits.
+  const BOTTOM_NEUTRALS = ["#1F2A44", "#2B3A55", "#4A6A8F", "#8AA6C4", "#1C1C1C", "#3A3D42", "#6B7078", "#9A9A9A",
+    "#C3B091", "#BDB39E", "#B98A56", "#D8CBB0", "#5C5A3A", "#6B6A3A", "#4E3527", "#3A2A22", "#EFE6D2", "#F2F0EA"];
+  function hexLab(h) {
+    const v = [1, 3, 5].map((i) => parseInt(String(h).slice(i, i + 2), 16) / 255).map((c) => (c <= .04045 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4)));
+    const X = (.4124 * v[0] + .3576 * v[1] + .1805 * v[2]) / .95047, Y = .2126 * v[0] + .7152 * v[1] + .0722 * v[2], Z = (.0193 * v[0] + .1192 * v[1] + .9505 * v[2]) / 1.08883;
+    const f = (t) => (t > .008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+    return [116 * f(Y) - 16, 500 * (f(X) - f(Y)), 200 * (f(Y) - f(Z))];
+  }
+  // how well the item's colors work below the waist: each pixel against your palette (full credit) and the pants neutrals (most credit)
+  function belowWaistColor(cv, crop, mask, colors) {
+    const set = [];
+    for (const h of colors || []) if (/^#[0-9a-f]{6}$/i.test(h)) set.push({ l: hexLab(h), w: 1 });
+    for (const h of BOTTOM_NEUTRALS) set.push({ l: hexLab(h), w: .85 });
+    const lab = new cv.Mat(); cv.cvtColor(crop, lab, cv.COLOR_BGR2Lab);
+    const d = lab.data, N = crop.rows * crop.cols, step = Math.max(1, Math.floor(N / 20000)), vals = [];
+    for (let i = 0; i < N; i += step) {
+      if (mask && !mask[i]) continue;
+      const L = d[i * 3] * 100 / 255, a = d[i * 3 + 1] - 128, b = d[i * 3 + 2] - 128;
+      let best = 0;
+      for (const c of set) { const dd = Math.hypot(L - c.l[0], a - c.l[1], b - c.l[2]) / 22; const v = c.w * Math.exp(-dd * dd); if (v > best) best = v; }
+      vals.push(best);
+    }
+    lab.delete();
+    return vals.length ? median(vals) : .6;
+  }
+  // a pants shape on a plain background: one piece at the waist, splitting into two legs that run to the bottom
+  function looksLikeBottoms(mask, W, H) {
+    if (!mask || H < 40 || W < 20 || H / W < .6) return false;
+    const runs = (y) => {
+      const out = []; let s = -1;
+      for (let x = 0; x <= W; x++) { const on = x < W && mask[y * W + x]; if (on && s < 0) s = x; if (!on && s >= 0) { if (x - s >= .08 * W) out.push([s, x]); s = -1; } }
+      return out;
+    };
+    let top = 0, topN = 0, legs = 0, legN = 0;
+    for (let y = Math.floor(H * .04); y < H * .18; y += 2) { topN++; if (runs(y).length === 1) top++; }
+    for (let y = Math.floor(H * .72); y < H * .95; y += 2) {
+      legN++; const r = runs(y);
+      if (r.length === 2 && r[1][0] - r[0][1] >= .025 * W) legs++;
+    }
+    return topN > 0 && legN > 0 && top / topN >= .7 && legs / legN >= .6;
+  }
+  const FAV_BOTTOMS = ["warmth", "coolness", "earthiness"];
+
+  // Everything after finding the item: the face-fit parts, favorites and the score. opts.bottoms: true, false or "auto".
+  function judge(cv, crop, mask, P, opts) {
+    opts = opts || {};
     const f = features(cv, crop, mask);
     const wm = itemMetrics(cv, crop, mask, f);
+    const bottoms = opts.bottoms === "auto" ? looksLikeBottoms(mask, crop.cols, crop.rows) : !!opts.bottoms;
     const parts = {}, targets = {};
     for (const k in P.metric_ranges) {
       const lo = P.metric_ranges[k][0], hi = P.metric_ranges[k][1];
       const t = lo + P.face_levels[k] * (hi - lo); targets[k] = t;
       parts[k] = Math.exp(-Math.pow((wm[k] - t) / (0.35 * Math.max(hi - lo, 1e-6)), 2));
     }
-    parts.coloring = harmony(cv, crop, mask, P.coloring_lab);
-    crop.delete();
-    const vals = Object.values(parts);
-    const face = 100 * vals.reduce((a, b) => a + b, 0) / vals.length;
-    const fav = favScore(P.fav_profile, f);
-    const favParts = {};
-    for (const k in P.fav_profile) { const z = (f[k] - P.fav_profile[k].mean) / (2 * P.fav_profile[k].spread); favParts[k] = { fit: Math.exp(-z * z), dir: Math.sign(z) }; }
+    let face;
+    if (bottoms) {
+      delete parts.contrast;                                   // no need to echo your face's contrast below the waist
+      parts.detail = .55 + .45 * (parts.detail ?? 0);          // texture still counts, a smooth pant just isn't punished for it
+      parts.coloring = belowWaistColor(cv, crop, mask, opts.colors);
+      face = 100 * (.4 * parts.coloring + .2 * parts.detail + .2 * (parts.angularity ?? 0) + .2 * (parts.orthogonal ?? 0));
+    } else {
+      parts.coloring = harmony(cv, crop, mask, P.coloring_lab);
+      const vals = Object.values(parts);
+      face = 100 * vals.reduce((a, b) => a + b, 0) / vals.length;
+    }
+    const favKeys = Object.keys(P.fav_profile).filter((k) => !bottoms || FAV_BOTTOMS.includes(k));
+    const favParts = {}; let ft = 0;
+    for (const k of favKeys) { const z = (f[k] - P.fav_profile[k].mean) / (2 * P.fav_profile[k].spread); favParts[k] = { fit: Math.exp(-z * z), dir: Math.sign(z) }; ft += favParts[k].fit; }
+    const fav = Math.round(100 * ft / Math.max(favKeys.length, 1));
     return { score: Math.round((P.weights.face * face + P.weights.favorites * fav) * 10) / 10,
-             face: Math.round(face * 10) / 10, fav, parts, metrics: wm, targets, favParts };
+             face: Math.round(face * 10) / 10, fav, parts, metrics: wm, targets, favParts, bottoms };
+  }
+
+  // Main entry: rgba Uint8ClampedArray/Uint8Array, width, height, profile JSON, options ({ bottoms, colors })
+  function score(cv, rgba, w, h, P, opts) {
+    const im = loadBGR(cv, rgba, w, h);
+    const { crop, mask } = objectMask(cv, im); im.delete();
+    const r = judge(cv, crop, mask, P, opts);
+    crop.delete();
+    return r;
   }
 
   // Score with a known outline (one piece of an outfit, cut out on white). Same measures and weights as score(),
   // plus the piece's average color and how busy it is inside its own outline, for judging pieces together.
-  function scoreMasked(cv, im, mask, P) {
-    const f = features(cv, im, mask);
-    const wm = itemMetrics(cv, im, mask, f);
-    const parts = {}, targets = {};
-    for (const k in P.metric_ranges) {
-      const lo = P.metric_ranges[k][0], hi = P.metric_ranges[k][1];
-      const t = lo + P.face_levels[k] * (hi - lo); targets[k] = t;
-      parts[k] = Math.exp(-Math.pow((wm[k] - t) / (0.35 * Math.max(hi - lo, 1e-6)), 2));
-    }
-    parts.coloring = harmony(cv, im, mask, P.coloring_lab);
-    const vals = Object.values(parts);
-    const face = 100 * vals.reduce((a, b) => a + b, 0) / vals.length;
-    const fav = favScore(P.fav_profile, f);
-    const favParts = {};
-    for (const k in P.fav_profile) { const z = (f[k] - P.fav_profile[k].mean) / (2 * P.fav_profile[k].spread); favParts[k] = { fit: Math.exp(-z * z), dir: Math.sign(z) }; }
+  function scoreMasked(cv, im, mask, P, opts) {
+    const r = judge(cv, im, mask, P, opts);
     const lab = new cv.Mat(); cv.cvtColor(im, lab, cv.COLOR_BGR2Lab);
     const g = gray(cv, im), e = new cv.Mat(); cv.Canny(g, e, 80, 160); g.delete();
     const N = im.rows * im.cols, ld = lab.data, ed = e.data; let n = 0, en = 0; const color = [0, 0, 0];
     for (let i = 0; i < N; i++) if (mask[i]) { n++; if (ed[i]) en++; color[0] += ld[i * 3]; color[1] += ld[i * 3 + 1]; color[2] += ld[i * 3 + 2]; }
     lab.delete(); e.delete();
-    return { score: Math.round((P.weights.face * face + P.weights.favorites * fav) * 10) / 10,
-             face: Math.round(face * 10) / 10, fav, parts, metrics: wm, targets, favParts,
-             color: color.map((v) => v / Math.max(n, 1)), busy: en / Math.max(n, 1) };
+    return { ...r, color: color.map((v) => v / Math.max(n, 1)), busy: en / Math.max(n, 1) };
   }
 
   // Find the item in a photo for the crop box. Plain light backgrounds use the same mask the scorer uses;
@@ -255,6 +305,6 @@
     } finally { im.delete(); }
   }
 
-  const api = { score, scoreMasked, findItem, features, itemMetrics, objectMask, loadBGR };
+  const api = { score, scoreMasked, findItem, features, itemMetrics, objectMask, loadBGR, looksLikeBottoms };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.CalebStyleScorer = api;
 })(typeof self !== "undefined" ? self : this);

@@ -286,7 +286,7 @@
   }
 
   // Score one piece: its pixels only, on white, like a product shot of just that piece.
-  function scorePiece(cv, rgba, w, h, id, idx, P) {
+  function scorePiece(cv, rgba, w, h, id, idx, P, opts) {
     if (!last || last.id !== id || (idx >= 0 && !last.pieces[idx])) throw new Error("find the pieces first");
     // idx -1: every piece at once, as one look (keeps the light-to-dark contrast between pieces, which no single piece has)
     const pc = idx >= 0 ? last.pieces[idx] : whole(last), b = pc.box, pad = .03;
@@ -306,7 +306,8 @@
     // the same measuring as the main scorer, at its working size, with this piece's own outline as the mask
     const im = S().loadBGR(cv, out, cw, ch), W = im.cols, H = im.rows, mask = new Uint8Array(W * H);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) mask[y * W + x] = msk[Math.min(ch - 1, Math.floor((y + .5) * ch / H)) * cw + Math.min(cw - 1, Math.floor((x + .5) * cw / W))];
-    const r = S().scoreMasked(cv, im, mask, P); im.delete();
+    opts = opts || {}; const bt = opts.bottoms === "auto" || opts.bottoms == null ? pc.label === "Bottoms" : !!opts.bottoms;
+    const r = S().scoreMasked(cv, im, mask, P, { bottoms: bt, colors: opts.colors }); im.delete();
     return { ...r, label: pc.label, box: pc.box };
   }
 

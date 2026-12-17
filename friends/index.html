@@ -250,7 +250,7 @@ details.more .sl{display:grid;gap:12px;padding-top:10px}
   <form id="save" novalidate><div class="grow">
   <div id="topline" class="rv" style="--i:1"></div>
   <div id="rank" class="rv" style="--i:1" hidden></div>
-  <div class="bar rv fvb" style="--i:2"><span>Face fit</span><i><b id="fBar"></b></i><span id="fVal"></span></div>
+  <div class="bar rv fvb" style="--i:2"><span id="fLab">Face fit</span><i><b id="fBar"></b></i><span id="fVal"></span></div>
   <div class="bar rv fvb" style="--i:2"><span>Favorites</span><i><b id="vBar"></b></i><span id="vVal"></span></div>
   <div id="oBars" class="rv" style="--i:2"></div>
   <div id="why" class="rv" style="--i:3"></div>
@@ -397,10 +397,10 @@ let ready = false, nextId = 1; const waiting = new Map();
 let worker = null;
 try {
   if (!window.FRIEND.profile) throw new Error("setup first");
-  worker = new Worker("worker.js?v=11");
+  worker = new Worker("worker.js?v=12");
   worker.onmessage = (e) => {
     const m = e.data;
-    if (m.kind === "ready") { worker.postMessage({ kind: "profile", profile: window.FRIEND.profile }); ready = true; $("scoreBtn").disabled = !photoLoaded; if (photoLoaded) autoCrop(); else say(""); }
+    if (m.kind === "ready") { worker.postMessage({ kind: "profile", profile: window.FRIEND.profile }); ready = true; $("scoreBtn").disabled = !photoLoaded; if (photoLoaded) autoCrop(); else say(""); setTimeout(() => rejudgeSaved(), 1500); }
     if (m.kind === "fail") say("The scorer couldn't start: " + m.error);
     if ((m.kind === "result" || m.kind === "found") && waiting.has(m.id)) { waiting.get(m.id)(m); waiting.delete(m.id); }
   };
@@ -408,6 +408,11 @@ try {
 } catch (e) { if (window.FRIEND.profile) say("The scorer couldn't start on this device."); }
 function ask(kind, d, profile, extra) {   // profile: a friend's shared profile, when scoring for them
   return new Promise((res) => { const id = nextId++; waiting.set(id, res); worker.postMessage({ kind, id, buf: d.data.buffer, w: d.width, h: d.height, profile, ...(extra || {}) }, [d.data.buffer]); });
+}
+// your palette as plain hex colors (or a friend's, when scoring for them): pants are judged on these plus the classic pants neutrals
+function palHex(FOR) {
+  if (FOR) return (FOR.scoring && FOR.scoring.colors) || [];
+  const T = window.THEME; return T ? [...(T.core || []), ...(T.support || [])].map((c) => c[1]).filter((h) => /^#[0-9a-f]{6}$/i.test(h)) : [];
 }
 // the photo at a set size, for the piece finder and piece scoring
 function pixels(bmp, max) {
@@ -542,14 +547,18 @@ const FAV = {
   accent_share: ["Pops of color", "More color pops than your favorites", "Fewer color pops than your favorites"],
   busyness: ["Busyness", "Busier than your favorites", "Simpler than your favorites"]
 };
+// bottoms sit below the waist: judged on color as a base, texture, and line shapes (no face contrast)
+const FACE_B = { ...FACE,
+  coloring: { good: "Color works for you below the waist", up: "A tough color for you, even below the waist", down: "A tough color for you, even below the waist" },
+  detail: { good: "Texture gives it some interest", up: "Busier than suits you", down: "Plainer than suits you" } };
 function reasons(r) {
-  const good = [], bad = [];
-  if (r.parts) for (const k in FACE) {
+  const good = [], bad = [], F = r.b ? FACE_B : FACE;
+  if (r.parts) for (const k in F) {
     const v = r.parts[k]; if (typeof v !== "number" || !isFinite(v)) continue;
-    if (k === "coloring" && Math.abs(v - .6) < .005) continue;          // mostly neutral colors: no color read
+    if (!r.b && k === "coloring" && Math.abs(v - .6) < .005) continue;          // mostly neutral colors: no color read
     const dir = k === "coloring" ? 0 : Math.sign((r.metrics[k] ?? 0) - (r.targets[k] ?? 0));
-    if (v >= .75) good.push({ w: v, t: FACE[k].good });
-    else if (v < .45) bad.push({ w: v, t: dir >= 0 ? FACE[k].up : FACE[k].down });
+    if (v >= .75) good.push({ w: v, t: F[k].good });
+    else if (v < .45) bad.push({ w: v, t: dir >= 0 ? F[k].up : F[k].down });
   }
   if (r.favParts) {
     const fs = Object.keys(FAV).filter((k) => r.favParts[k]).map((k) => ({ k, ...r.favParts[k] })).sort((a, b) => b.fit - a.fit);
@@ -570,10 +579,11 @@ function whyHTML(w) {
 // The outfit's score is the whole look: every piece cut out together and scored as one, so the light-to-dark contrast
 // between pieces counts (no single solid piece has it). How well the pieces go together adds the rest. Each piece's own score shows what's carrying it or pulling it down.
 async function scoreOutfit(bmp, prof) {
-  const ps = [], all = await ask("piece", pixels(bmp, 1200), prof, { seg: PC.id, idx: -1 });
+  const colors = palHex(window.StyleFor && window.StyleFor.active());
+  const ps = [], all = await ask("piece", pixels(bmp, 1200), prof, { seg: PC.id, idx: -1, colors });
   if (all.error || !isFinite(all.s)) throw new Error(all.error || "couldn't score the outfit");
   for (let i = 0; i < PC.pieces.length; i++) {
-    const r = await ask("piece", pixels(bmp, 1200), prof, { seg: PC.id, idx: i });
+    const r = await ask("piece", pixels(bmp, 1200), prof, { seg: PC.id, idx: i, colors });
     if (r.error || !isFinite(r.s)) throw new Error(r.error || "couldn't score a piece");
     ps.push({ label: PC.pieces[i].label, s: r.s, f: r.f, v: r.v, color: r.color, busy: r.busy, r });
   }
@@ -699,7 +709,7 @@ function reveal(r, why, tok) {
   $("verdict").textContent = verdict(r.s); $("verdict").classList.toggle("gold", top);
   $("topline").textContent = r.top ? `Top ${r.top}%` + (window.friendEarly && window.friendEarly() ? " · early read, sharpens as you score more" : "") : "";
   const rk = r.forName ? "" : rankLine(r.s, r.outfit ? "outfit" : "item"); $("rank").innerHTML = rk; $("rank").hidden = !rk;
-  $("fVal").textContent = Math.round(r.f); $("vVal").textContent = Math.round(r.v);
+  $("fVal").textContent = Math.round(r.f); $("vVal").textContent = Math.round(r.v); $("fLab").textContent = r.b ? "Fit for you" : "Face fit";
   if (r.outfit) outfitBars(r.outfit, calm.matches);
   $("why").innerHTML = `<h3>Why</h3>` + whyHTML(why);
   $("scoreBar").classList.remove("pending");
@@ -753,7 +763,7 @@ $("result").addEventListener("animationend", (e) => {
 });
 catChips($("saveCats"), null, (c) => { saveCat = c; saveCatTouched = true; });
 $("name").addEventListener("input", () => {
-  if (saveCatTouched) return; saveCat = guessCat($("name").value); if (saveCat === "Other") saveCat = null;
+  if (saveCatTouched) return; saveCat = guessCat($("name").value); if (saveCat === "Other") saveCat = last && last.b ? "Bottoms" : null;   // a pants shape stays Bottoms until the name says otherwise
   $("saveCats").querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-pressed", x.dataset.cat === saveCat));
 });
 $("scoreBtn").onclick = async () => {
@@ -772,9 +782,11 @@ $("scoreBtn").onclick = async () => {
     const c = document.createElement("canvas"); c.width = sw; c.height = sh;
     const ctx = c.getContext("2d", { willReadFrequently: true }); ctx.drawImage(bmp, sx, sy, sw, sh, 0, 0, sw, sh);
     const prof = FOR ? FOR.scoring : undefined;
-    const r = OUT ? await scoreOutfit(bmp, prof)                                                        // every piece, then how they go together
-      : PC && PC.cur >= 0 ? await ask("piece", pixels(bmp, 1200), prof, { seg: PC.id, idx: PC.cur })   // just this piece, cut out from the model
-      : await ask("score", ctx.getImageData(0, 0, sw, sh), prof);
+    const colors = palHex(FOR), seg = PC && PC.id, idx = PC ? PC.cur : -1, isPiece = !OUT && PC && PC.cur >= 0;
+    // pants, jeans and shorts are judged as worn below the waist. bt: true / false, or "auto" to tell from the piece or the shape
+    const run = (bt) => isPiece ? ask("piece", pixels(bmp, 1200), prof, { seg, idx, bt, colors })   // just this piece, cut out from the model
+      : ask("score", ctx.getImageData(0, 0, sw, sh), prof, { bt, colors });
+    const r = OUT ? await scoreOutfit(bmp, prof) : await run("auto");                                  // outfits: every piece, then how they go together
     if (r.error || !isFinite(r.s)) { failPanel(tok); say("Couldn't score that photo" + (r.error ? ": " + r.error : ". Try a different crop.")); return; }
     let why = OUT ? outfitWhy(r) : reasons(r);
     if (!OUT && PC && PC.cur >= 0 && PC.pieces.length > 1) {   // a piece off a model: does the full outfit do more for it?
@@ -784,7 +796,11 @@ $("scoreBtn").onclick = async () => {
     if (FOR) { r.forName = FOR.name; r.top = null; why = window.StyleFor.reword(why); }   // a friend's score never goes into your own Top % history
     else if (OUT) r.top = null;                                                          // outfits rank among your outfits, not in Top %
     else if (window.friendTop) { r.top = window.friendTop(r.s); window.friendRecord(r.s); }   // top %: against everything they have scored
-    last = { s: r.s, f: r.f, v: r.v, top: r.top, thumb: null, why, hd: null, forId: FOR ? FOR.id : null, ...(OUT ? { kind: "outfit", pieces: r.outfit.pieces, tg: r.outfit.tg, whole: r.outfit.whole } : {}) };
+    last = { s: r.s, f: r.f, v: r.v, top: r.top, thumb: null, why, hd: null, forId: FOR ? FOR.id : null, ...(OUT ? { kind: "outfit", pieces: r.outfit.pieces, tg: r.outfit.tg, whole: r.outfit.whole } : { b: !!r.b, rerun: run }) };
+    if (!OUT && !saveCatTouched) {   // a pants shape picks Bottoms for you; otherwise the name decides, as before
+      const g = guessCat($("name").value); saveCat = r.b ? "Bottoms" : g === "Other" ? null : g;
+      $("saveCats").querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.cat === saveCat)));
+    }
     // the small and sharp photo copies are made once the reveal has played (or right away if Save is tapped first), so they never fight the animation
     const L = last; let job = null;
     L.copies = () => job || (job = (async () => {
@@ -890,7 +906,7 @@ function groups(kind) {   // "item" (default): My picks. "outfit": My outfits.
     return { ps, id: ps[0].id, name: ps[0].name || "Untitled item", store: ps.find((p) => p.store)?.store || "", link: ps.find((p) => p.link)?.link || "",
              cat: catOf(ps[0]), s, f: avg("f"), v: avg("v"), top: ps.length > 1 ? topOf(s, ps[0].top) : ps[0].top, thumb: ps[0].thumb, why: ps[0].why,
              hd: ps.some((p) => p.hd), hdId: (ps.find((p) => p.hd) || ps[0]).id, got: Math.max(0, ...ps.map((p) => Number(p.got) || 0)),
-             kind: ps[0].kind || "item", pieces: ps[0].pieces || null, tg: ps[0].tg ?? null, whole: ps[0].whole ?? null };
+             kind: ps[0].kind || "item", b: !!ps[0].b, pieces: ps[0].pieces || null, tg: ps[0].tg ?? null, whole: ps[0].whole ?? null };
   }).sort((a, b) => b.s - a.s);
 }
 const thumbSrc = (t) => (t && String(t).startsWith("data:image/") ? esc(t) : "");
@@ -961,6 +977,43 @@ function saveAll(arr) {
   keepSyncState(); picks = arr; render(); syncSoon();
 }
 async function savePick(p) { const arr = readLocal().filter((x) => x.id !== p.id); arr.push(p); saveAll(arr); }
+// ---------- pants judged as worn below the waist ----------
+// A saved pick whose category says Bottoms but was scored the old way (or the other way round, after a category change)
+// is scored again from its own saved photo. Only its score lines change, the earlier ones stay on it as "pre". Nothing is removed.
+const rejTried = new Set(); let rejBusy = false;
+async function rejudgeSaved() {
+  if (rejBusy || !worker || !ready) return; rejBusy = true;
+  try {
+    for (;;) {
+      const p = readLocal().find((x) => x.kind !== "outfit" && !rejTried.has(x.id) && (catOf(x) === "Bottoms") !== !!x.b);
+      if (!p) break; rejTried.add(p.id);
+      try {
+        const wantB = catOf(p) === "Bottoms", colors = palHex();
+        if (!wantB && p.pre) {   // moved back out of Bottoms: put back exactly the score it had before
+          const cur = readLocal(), at = cur.findIndex((x) => x.id === p.id); if (at < 0) continue;
+          const { pre, ...q } = cur[at]; cur[at] = { ...q, s: pre.s, f: pre.f, v: pre.v, why: pre.why ?? q.why, top: pre.top ?? q.top, b: false }; saveAll(cur); continue;
+        }
+        let blob = null; try { blob = await idb.get(p.id); } catch {}
+        if (!blob && thumbSrc(p.thumb)) blob = await (await fetch(p.thumb)).blob();
+        if (!blob) continue;
+        const bmp = await createImageBitmap(blob);
+        let r = null;
+        if (wantB && !PC) {   // pants worn by a model (skipped while a model photo is open on the score screen, so its pieces stay put): score just the pants, cut out from the photo
+          try {
+            const pr = await ask("pieces", pixels(bmp, 480)), P = pr && pr.pieces, i = P && P.person ? P.pieces.findIndex((x) => x.label === "Bottoms") : -1;
+            if (i >= 0) r = await ask("piece", pixels(bmp, 1200), undefined, { seg: P.id, idx: i, bt: true, colors });
+          } catch {}
+        }
+        if (!r || r.error || !isFinite(r.s)) r = await ask("score", pixels(bmp, 1200), undefined, { bt: wantB, colors });
+        if (r.error || !isFinite(r.s)) continue;
+        const cur = readLocal(), at = cur.findIndex((x) => x.id === p.id); if (at < 0) continue;
+        const q = cur[at];
+        cur[at] = { ...q, s: r.s, f: r.f, v: r.v, b: wantB, why: reasons({ ...r, b: wantB }), top: window.friendTop ? window.friendTop(r.s) : q.top, pre: q.pre || { s: q.s, f: q.f, v: q.v, why: q.why ?? null, top: q.top ?? null } };
+        saveAll(cur);
+      } catch {}
+    }
+  } finally { rejBusy = false; }
+}
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
 $("save").addEventListener("submit", async (e) => {
   e.preventDefault(); if (!last) return;
@@ -968,6 +1021,18 @@ $("save").addEventListener("submit", async (e) => {
   if (!name) { $("saved").textContent = "Give it a name first."; $("name").focus(); return; }
   const L = last; $("saveBtn").disabled = true;
   if (L.copies) await L.copies();   // make sure the photo copies are done (they're usually ready long before Save is tapped)
+  // pants are judged as worn below the waist. If the category you save it under disagrees with how it was judged, judge it again to match.
+  let rejudged = false;
+  if (L.kind !== "outfit" && L.rerun) {
+    const sameAs = !L.forId && picks.find((x) => x.kind !== "outfit" && key(x.name) === key(name));
+    const wantB = (saveCat || (sameAs && catOf(sameAs)) || guessCat(name)) === "Bottoms";
+    if (wantB !== !!L.b) {
+      try {
+        const r2 = await L.rerun(wantB);
+        if (!r2.error && isFinite(r2.s)) { L.s = r2.s; L.f = r2.f; L.v = r2.v; L.b = !!r2.b; L.why = reasons(r2); if (!L.forId && L.top != null && window.friendTop) L.top = window.friendTop(r2.s); rejudged = true; }
+      } catch {}
+    }
+  }
   if (L.forId && window.StyleFor) {   // scored for a friend: goes to their private list (only you see it), never to My picks
     try {
       const who = await window.StyleFor.save(L.forId, { name, cat: L.kind === "outfit" ? "Outfits" : saveCat || guessCat(name), store: $("store").value.trim(), link: $("link").value.trim(), s: L.s, f: L.f, v: L.v, thumb: L.thumb });
@@ -979,14 +1044,15 @@ $("save").addEventListener("submit", async (e) => {
   const OUT = L.kind === "outfit";
   const same = picks.find((x) => (x.kind === "outfit") === OUT && key(x.name) === key(name));
   const p = { id: "p" + Date.now().toString(36), name: same ? same.name : name, cat: OUT ? "Outfits" : saveCat || (same && catOf(same)) || guessCat(name), store: $("store").value.trim(), link: $("link").value.trim(),
-              s: L.s, f: L.f, v: L.v, top: L.top, thumb: L.thumb, why: L.why, saved: Date.now(), ...(OUT ? { kind: "outfit", pieces: L.pieces, tg: L.tg, whole: L.whole } : {}) };
+              s: L.s, f: L.f, v: L.v, top: L.top, thumb: L.thumb, why: L.why, saved: Date.now(), ...(OUT ? { kind: "outfit", pieces: L.pieces, tg: L.tg, whole: L.whole } : { b: !!L.b }) };
   $("saveBtn").disabled = true;
   try {
     if (L.hd) { try { await idb.put(p.id, L.hd); p.hd = true; photoUp.add(p.id); } catch {} }
     await savePick(p); $("saveBtn").textContent = "Saved ✓";
     const all = groups(OUT ? "outfit" : "item"), at = all.findIndex((g) => g.ps.some((x) => x.id === p.id));
     const where = at >= 0 ? ` at #${at + 1} of ${all.length}` + (at === 0 && all.length > 1 ? ", your new #1" : "") : "";
-    doneSaving(same ? "Added as another photo of " + same.name : (OUT ? "Saved to My outfits" : "Saved to My picks") + where);
+    const rj = rejudged ? ` · scored ${p.s.toFixed(1)}% ${p.b ? "as bottoms" : "as " + p.cat.toLowerCase()}` : "";
+    doneSaving((same ? "Added as another photo of " + same.name : (OUT ? "Saved to My outfits" : "Saved to My picks") + where) + rj);
     $("name").value = ""; $("store").value = ""; $("link").value = ""; saveCatTouched = false; saveCat = null; catChips($("saveCats"), null, (c) => { saveCat = c; saveCatTouched = true; });
   } catch (err) { $("saveBtn").disabled = false; $("saved").textContent = "Couldn't save: " + (err.message || err); }
 });
@@ -1009,7 +1075,7 @@ function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add
 // the same score lines as the score panel: face fit and favorites for an item; whole look, each piece and pieces match for an outfit
 function cardBars(g) {
   const rows = g.pieces ? (g.whole != null ? [["Whole look", g.whole]] : []).concat(g.pieces.map((p) => [p.label, p.s]), g.tg != null ? [["Pieces match", g.tg]] : [])
-                        : [["Face fit", g.f], ["Favorites", g.v]];
+                        : [[g.b ? "Fit for you" : "Face fit", g.f], ["Favorites", g.v]];
   return rows.filter(([, v]) => isFinite(v)).map(([l, v]) => `<div class="bar"><span>${esc(l)}</span><i><b data-w="${Math.max(0, Math.min(100, v))}"></b></i><span>${Math.round(v)}</span></div>`).join("");
 }
 
@@ -1046,6 +1112,7 @@ function openSheet(gid) {
     const name = $("eName").value.trim() || g.name, ids = new Set(g.ps.map((p) => p.id));
     saveAll(readLocal().map((p) => ids.has(p.id) ? { ...p, name, cat, store: $("eStore").value.trim(), link: $("eLink").value.trim() } : p));
     $("sheet").close();
+    if ((cat === "Bottoms") !== !!g.b) { g.ps.forEach((p) => rejTried.delete(p.id)); setTimeout(() => rejudgeSaved(), 300); }   // moved into or out of Bottoms: score it again to match
   };
   $("eRemove").onclick = (e) => {
     const b = e.currentTarget;
@@ -1143,6 +1210,7 @@ async function syncNow() {
     remote.forEach((r) => known.add(r.id));
     writeLocal(merged); picks = merged;
     await push();
+    setTimeout(() => rejudgeSaved(), 500);   // picks from another phone that still need judging as bottoms
     lastSync = Date.now(); keepSyncState();
     if (await pullPhotos()) render();
   } catch (e) { syncErr = /fetch|network|load/i.test(String(e.message)) ? "can't reach your account, will retry" : String(e.message || e); }
@@ -1231,7 +1299,7 @@ document.getElementById("introL").textContent = window.FRIEND_INITIAL || "S";
 <script src="colors.js?v=12"></script>
 <script src="story.js?v=6"></script>
 <script src="setup.js?v=24"></script>
-<script src="friendlist.js?v=21"></script>
+<script src="friendlist.js?v=22"></script>
 <script src="outfitmaker.js?v=3"></script>
 <script>if (!window.FriendSetup.recover() && !window.FRIEND.profile) window.FriendSetup.start();</script>
 <script>
