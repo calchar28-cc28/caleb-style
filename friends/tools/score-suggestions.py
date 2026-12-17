@@ -1,5 +1,5 @@
 # Weekly finds: score candidate photos on Caleb's profile exactly the way the app does.
-# Usage (from the repo root):  python3 friends/tools/score-suggestions.py 'cand/*.jpg'
+# Usage (from the repo root):  python3 friends/tools/score-suggestions.py 'cand/*.jpg' --profile /tmp/phone-profile.json
 #   - paths are relative to friends/; put candidate photos in friends/cand/ (not committed)
 #   - name files top_*, bottoms_*, shoes_* so photos of a model score the right piece
 #   - prints "score  face  favorites  path  reason" per photo and writes /tmp/scores.json
@@ -7,10 +7,18 @@
 import json, asyncio, sys, glob, os, threading, http.server, socketserver, functools
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 FR = os.path.join(ROOT, "friends")
-prof = json.load(open(os.path.join(ROOT, "profile.json")))
-prof = {k: v for k, v in prof.items() if k != "ref_scores"}
-prof.update({"name": "Caleb", "method": "desktop", "theme": "deep-warm"})   # deep-warm is Caleb's palette
-files = sorted(glob.glob(os.path.join(FR, sys.argv[1] if len(sys.argv) > 1 else "cand/*.jpg")))
+# --profile <file>: the exact profile from Caleb's phone (copied with "Copy my profile for Claude" in Weekly finds),
+# so scores here match the phone. Without it, falls back to the older desktop profile in profile.json, which can run a few points off.
+args = sys.argv[1:]; pfile = None
+if "--profile" in args: i = args.index("--profile"); pfile = args[i + 1]; del args[i:i + 2]
+if pfile:
+    raw = json.load(open(pfile)); prof = raw.get("profile", raw)
+else:
+    prof = json.load(open(os.path.join(ROOT, "profile.json")))
+    prof = {k: v for k, v in prof.items() if k != "ref_scores"}
+    prof.update({"name": "Caleb", "method": "desktop", "theme": "deep-warm"})   # deep-warm is Caleb's palette
+    print("note: using the older profile.json; pass --profile for the phone's exact profile", file=sys.stderr)
+files = sorted(glob.glob(os.path.join(FR, args[0] if args else "cand/*.jpg")))
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass

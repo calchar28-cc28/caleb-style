@@ -134,6 +134,12 @@
     const key = Array.isArray(it.key) ? it.key.map((w) => String(w).toLowerCase()) : [];
     return gs.some((g) => (it.link && g.link && norm(g.link) === norm(it.link)) || (key.length && key.every((w) => String(g.name || "").toLowerCase().includes(w))));
   }
+  // the exact profile this phone scores with, so Weekly finds can be picked with the same numbers you see
+  async function copyProfile() {
+    let t = ""; try { t = JSON.stringify({ kind: "caleb-style-profile", copied: new Date().toISOString(), profile: window.FRIEND.profile }); } catch { return false; }
+    try { await navigator.clipboard.writeText(t); return true; } catch {}
+    try { const ta = document.createElement("textarea"); ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); const ok = document.execCommand("copy"); ta.remove(); return ok; } catch { return false; }
+  }
   function markHave(id) { const h = haveIds(); if (!h.includes(id)) h.push(id); try { localStorage.setItem(HAVE, JSON.stringify(h)); } catch {} items = items.filter((x) => x.id !== id); pending = pending.filter((x) => x.id !== id); addButton(); }
 
   let mine = false;
@@ -202,6 +208,9 @@
     const d = sheet(), f = d.querySelector("form");
     f.innerHTML = `<div tabindex="-1" autofocus style="outline:none"></div>${xBtn}${html}`;
     f.querySelector("#ssClose").onclick = () => d.close();
+    const cp = document.createElement("button"); cp.type = "button"; cp.className = "ss-replay"; cp.style.display = "block"; cp.style.margin = "18px auto 0"; cp.textContent = "Copy my profile for Claude";
+    cp.onclick = async () => { const ok = await copyProfile(); cp.textContent = ok ? "Copied. Paste it in your chat with Claude" : "Couldn't copy on this phone"; };
+    f.appendChild(cp);
     f.querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => openInScorer(b)));
     f.querySelectorAll("[data-have]").forEach((b) => (b.onclick = () => { markHave(b.dataset.have); if (items.length) list(); else openSheet(); }));
     d.scrollTop = 0; f.scrollTop = 0; return f;
