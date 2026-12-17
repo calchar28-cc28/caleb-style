@@ -397,7 +397,7 @@ let ready = false, nextId = 1; const waiting = new Map();
 let worker = null;
 try {
   if (!window.FRIEND.profile) throw new Error("setup first");
-  worker = new Worker("worker.js?v=12");
+  worker = new Worker("worker.js?v=13");
   worker.onmessage = (e) => {
     const m = e.data;
     if (m.kind === "ready") { worker.postMessage({ kind: "profile", profile: window.FRIEND.profile }); ready = true; $("scoreBtn").disabled = !photoLoaded; if (photoLoaded) autoCrop(); else say(""); setTimeout(() => rejudgeSaved(), 1500); }
@@ -559,6 +559,11 @@ function reasons(r) {
     const dir = k === "coloring" ? 0 : Math.sign((r.metrics[k] ?? 0) - (r.targets[k] ?? 0));
     if (v >= .75) good.push({ w: v, t: F[k].good });
     else if (v < .45) bad.push({ w: v, t: dir >= 0 ? F[k].up : F[k].down });
+  }
+  if (r.b && r.cut && r.parts && typeof r.parts.cut === "number") {   // pants: the cut of the leg, against the cut your face suits
+    const c = r.cut, v = r.parts.cut, cap = (x) => x[0].toUpperCase() + x.slice(1), what = c.shorts ? "fit" : "leg";
+    if (v >= .75 || (c.width >= .8 && v >= .6)) good.push({ w: Math.max(v, .76), t: `${cap(c.name)} ${what}, a cut that suits you` });
+    else if (v < .45) bad.push({ w: v, t: c.name === c.best ? `${cap(c.name)} ${what}, but ${c.dir < 0 ? "slimmer" : "fuller"} than suits you` : `${cap(c.name)} ${what}. A ${c.best} ${what} suits you better` });
   }
   if (r.favParts) {
     const fs = Object.keys(FAV).filter((k) => r.favParts[k]).map((k) => ({ k, ...r.favParts[k] })).sort((a, b) => b.fit - a.fit);
@@ -980,12 +985,12 @@ async function savePick(p) { const arr = readLocal().filter((x) => x.id !== p.id
 // ---------- pants judged as worn below the waist ----------
 // A saved pick whose category says Bottoms but was scored the old way (or the other way round, after a category change)
 // is scored again from its own saved photo. Only its score lines change, the earlier ones stay on it as "pre". Nothing is removed.
-const rejTried = new Set(); let rejBusy = false;
+const rejTried = new Set(); let rejBusy = false; const BV = 2;   // 2: pants judged on their cut
 async function rejudgeSaved() {
   if (rejBusy || !worker || !ready) return; rejBusy = true;
   try {
     for (;;) {
-      const p = readLocal().find((x) => x.kind !== "outfit" && !rejTried.has(x.id) && (catOf(x) === "Bottoms") !== !!x.b);
+      const p = readLocal().find((x) => x.kind !== "outfit" && !rejTried.has(x.id) && (catOf(x) === "Bottoms" ? !x.b || x.bv !== BV : !!x.b));
       if (!p) break; rejTried.add(p.id);
       try {
         const wantB = catOf(p) === "Bottoms", colors = palHex();
@@ -1008,7 +1013,7 @@ async function rejudgeSaved() {
         if (r.error || !isFinite(r.s)) continue;
         const cur = readLocal(), at = cur.findIndex((x) => x.id === p.id); if (at < 0) continue;
         const q = cur[at];
-        cur[at] = { ...q, s: r.s, f: r.f, v: r.v, b: wantB, why: reasons({ ...r, b: wantB }), top: window.friendTop ? window.friendTop(r.s) : q.top, pre: q.pre || { s: q.s, f: q.f, v: q.v, why: q.why ?? null, top: q.top ?? null } };
+        cur[at] = { ...q, s: r.s, f: r.f, v: r.v, b: wantB, bv: BV, why: reasons({ ...r, b: wantB }), top: window.friendTop ? window.friendTop(r.s) : q.top, pre: q.pre || { s: q.s, f: q.f, v: q.v, why: q.why ?? null, top: q.top ?? null } };
         saveAll(cur);
       } catch {}
     }
@@ -1044,7 +1049,7 @@ $("save").addEventListener("submit", async (e) => {
   const OUT = L.kind === "outfit";
   const same = picks.find((x) => (x.kind === "outfit") === OUT && key(x.name) === key(name));
   const p = { id: "p" + Date.now().toString(36), name: same ? same.name : name, cat: OUT ? "Outfits" : saveCat || (same && catOf(same)) || guessCat(name), store: $("store").value.trim(), link: $("link").value.trim(),
-              s: L.s, f: L.f, v: L.v, top: L.top, thumb: L.thumb, why: L.why, saved: Date.now(), ...(OUT ? { kind: "outfit", pieces: L.pieces, tg: L.tg, whole: L.whole } : { b: !!L.b }) };
+              s: L.s, f: L.f, v: L.v, top: L.top, thumb: L.thumb, why: L.why, saved: Date.now(), ...(OUT ? { kind: "outfit", pieces: L.pieces, tg: L.tg, whole: L.whole } : { b: !!L.b, ...(L.b ? { bv: BV } : {}) }) };
   $("saveBtn").disabled = true;
   try {
     if (L.hd) { try { await idb.put(p.id, L.hd); p.hd = true; photoUp.add(p.id); } catch {} }
@@ -1112,7 +1117,7 @@ function openSheet(gid) {
     const name = $("eName").value.trim() || g.name, ids = new Set(g.ps.map((p) => p.id));
     saveAll(readLocal().map((p) => ids.has(p.id) ? { ...p, name, cat, store: $("eStore").value.trim(), link: $("eLink").value.trim() } : p));
     $("sheet").close();
-    if ((cat === "Bottoms") !== !!g.b) { g.ps.forEach((p) => rejTried.delete(p.id)); setTimeout(() => rejudgeSaved(), 300); }   // moved into or out of Bottoms: score it again to match
+    if ((cat === "Bottoms") !== !!g.b || (cat === "Bottoms" && g.ps.some((p) => p.bv !== BV))) { g.ps.forEach((p) => rejTried.delete(p.id)); setTimeout(() => rejudgeSaved(), 300); }   // moved into or out of Bottoms: score it again to match
   };
   $("eRemove").onclick = (e) => {
     const b = e.currentTarget;
@@ -1299,7 +1304,7 @@ document.getElementById("introL").textContent = window.FRIEND_INITIAL || "S";
 <script src="colors.js?v=12"></script>
 <script src="story.js?v=6"></script>
 <script src="setup.js?v=24"></script>
-<script src="friendlist.js?v=22"></script>
+<script src="friendlist.js?v=23"></script>
 <script src="outfitmaker.js?v=3"></script>
 <script>if (!window.FriendSetup.recover() && !window.FRIEND.profile) window.FriendSetup.start();</script>
 <script>

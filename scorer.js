@@ -220,6 +220,52 @@
   }
   const FAV_BOTTOMS = ["warmth", "coolness", "earthiness"];
 
+  // ---- the cut of a pair of pants, measured from its outline ----
+  // leg opening against the waist width says how full the leg is (skinny .. wide); hem against thigh says how much it tapers.
+  // Works on flat lays, ghost mannequins and a Bottoms piece cut out from a model. Returns null when the legs can't be found.
+  function measureCut(mask, W, H) {
+    if (!mask || H < 60 || W < 30) return null;
+    const runs = (y) => {
+      const out = []; let s = -1;
+      for (let x = 0; x <= W; x++) { const on = x < W && mask[y * W + x]; if (on && s < 0) s = x; if (!on && s >= 0) { if (x - s >= .05 * W) out.push([s, x]); s = -1; } }
+      return out;
+    };
+    const two = (y) => { const r = runs(y); return r.length === 2 && r[1][0] - r[0][1] >= .015 * W ? r : null; };
+    const spans = [];
+    for (let y = Math.floor(H * .03); y < H * .1; y++) { const r = runs(y); if (r.length) spans.push(r[r.length - 1][1] - r[0][0]); }
+    if (!spans.length) return null;
+    const waist = median(spans);
+    let yc = -1;   // crotch: where the outline splits into two legs and stays split
+    for (let y = Math.floor(H * .12); y < H * .9 && yc < 0; y++) {
+      let ok = true; for (let k = 0; k < 8 && ok; k++) ok = !!two(Math.min(H - 1, y + k * Math.max(1, Math.floor(H / 200))));
+      if (ok) yc = y;
+    }
+    if (yc < 0) return null;
+    let yh = yc; for (let y = yc; y < H; y++) if (two(y)) yh = y;
+    const legLen = yh - yc;
+    if (legLen < .12 * H || waist < .3 * W) return null;
+    const legW = (t) => { const y = Math.round(yc + t * legLen); for (let d = 0; d < 6; d++) { const r = two(Math.max(yc, y - d)); if (r) return ((r[0][1] - r[0][0]) + (r[1][1] - r[1][0])) / 2; } return null; };
+    const thigh = legW(.12), hem = legW(.9);
+    if (!thigh || !hem) return null;
+    const shorts = legLen < .9 * waist;
+    return { open: hem / waist, taper: hem / thigh, shorts };
+  }
+  const CUTS = [[.39, "skinny"], [.45, "slim"], [.52, "straight"], [.61, "relaxed"], [9, "wide"]];
+  const cutName = (c) => { const v = c.shorts ? c.open - .18 : c.open; for (const [t, n] of CUTS) if (v < t) return c.shorts ? ({ skinny: "slim", slim: "slim", straight: "regular", relaxed: "relaxed", wide: "baggy" })[n] : n; };
+  // Each person's cut, from their face: a longer face is balanced by a fuller leg, a rounder one by a slimmer leg,
+  // and more angular features suit straighter sides (less taper), softer ones a gentler taper.
+  function cutTarget(P) {
+    const lw = (P.measures && P.measures.length_to_width) || 1.4466, rel = Math.max(-.2, Math.min(.2, (lw - 1.4466) / 1.4466));
+    const ang = (P.face_levels && P.face_levels.angularity) ?? .5;
+    return { open: Math.max(.4, Math.min(.62, .5 + .35 * rel)), taper: .62 + .12 * ang };
+  }
+  function cutFit(c, P) {
+    const t = cutTarget(P), open = c.shorts ? c.open - .18 : c.open, d = open - t.open;
+    const fw = Math.exp(-Math.pow(d / (d > 0 ? .18 : .12), 2));          // a bit fuller than your target is easier to wear than a bit tighter
+    const ft = c.shorts ? fw : Math.exp(-Math.pow((c.taper - t.taper) / .12, 2));
+    return { fit: .7 * fw + .3 * ft, width: fw, dir: Math.abs(d) < .03 ? 0 : Math.sign(d), name: cutName(c), best: cutName({ open: t.open + (c.shorts ? .18 : 0), shorts: c.shorts }) };
+  }
+
   // Everything after finding the item: the face-fit parts, favorites and the score. opts.bottoms: true, false or "auto".
   function judge(cv, crop, mask, P, opts) {
     opts = opts || {};
@@ -232,12 +278,17 @@
       const t = lo + P.face_levels[k] * (hi - lo); targets[k] = t;
       parts[k] = Math.exp(-Math.pow((wm[k] - t) / (0.35 * Math.max(hi - lo, 1e-6)), 2));
     }
-    let face;
+    let face, cut = null;
     if (bottoms) {
       delete parts.contrast;                                   // no need to echo your face's contrast below the waist
       parts.detail = .55 + .45 * (parts.detail ?? 0);          // texture still counts, a smooth pant just isn't punished for it
       parts.coloring = belowWaistColor(cv, crop, mask, opts.colors);
-      face = 100 * (.4 * parts.coloring + .2 * parts.detail + .2 * (parts.angularity ?? 0) + .2 * (parts.orthogonal ?? 0));
+      // line shape for pants is the cut of the leg. Straight-edge counts just measure "this is a pair of pants", so they're left out.
+      delete parts.angularity; delete parts.orthogonal;
+      const m = measureCut(mask, crop.cols, crop.rows);
+      cut = m ? { ...cutFit(m, P), open: m.open, taper: m.taper, shorts: m.shorts } : null;
+      parts.cut = cut ? cut.fit : .65;                                   // couldn't see the legs: middle of the road, no reason shown
+      face = 100 * (.4 * parts.coloring + .2 * parts.detail + .4 * parts.cut);
     } else {
       parts.coloring = harmony(cv, crop, mask, P.coloring_lab);
       const vals = Object.values(parts);
@@ -248,7 +299,7 @@
     for (const k of favKeys) { const z = (f[k] - P.fav_profile[k].mean) / (2 * P.fav_profile[k].spread); favParts[k] = { fit: Math.exp(-z * z), dir: Math.sign(z) }; ft += favParts[k].fit; }
     const fav = Math.round(100 * ft / Math.max(favKeys.length, 1));
     return { score: Math.round((P.weights.face * face + P.weights.favorites * fav) * 10) / 10,
-             face: Math.round(face * 10) / 10, fav, parts, metrics: wm, targets, favParts, bottoms };
+             face: Math.round(face * 10) / 10, fav, parts, metrics: wm, targets, favParts, bottoms, cut };
   }
 
   // Main entry: rgba Uint8ClampedArray/Uint8Array, width, height, profile JSON, options ({ bottoms, colors })
@@ -305,6 +356,6 @@
     } finally { im.delete(); }
   }
 
-  const api = { score, scoreMasked, findItem, features, itemMetrics, objectMask, loadBGR, looksLikeBottoms };
+  const api = { score, scoreMasked, findItem, features, itemMetrics, objectMask, loadBGR, looksLikeBottoms, measureCut, cutTarget };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.CalebStyleScorer = api;
 })(typeof self !== "undefined" ? self : this);

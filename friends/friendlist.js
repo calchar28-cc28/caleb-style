@@ -128,7 +128,7 @@
     if (sh.got) card.got = gs.filter((g) => g.got).sort((a, b) => b.got - a.got).slice(0, 8).map(item);
     // Let friends score for me: only the numbers the scorer needs (face levels, coloring, favorites), never the selfie or photos
     const FP = window.FRIEND && window.FRIEND.profile;
-    if (sh.score && FP && FP.weights && FP.fav_profile) card.scoring = { weights: FP.weights, metric_ranges: FP.metric_ranges, face_levels: FP.face_levels, coloring_lab: FP.coloring_lab, fav_profile: FP.fav_profile,
+    if (sh.score && FP && FP.weights && FP.fav_profile) card.scoring = { weights: FP.weights, metric_ranges: FP.metric_ranges, face_levels: FP.face_levels, coloring_lab: FP.coloring_lab, fav_profile: FP.fav_profile, measures: FP.measures || null,
       colors: window.THEME ? [...(window.THEME.core || []), ...(window.THEME.support || [])].map((c) => c[1]).filter((h) => /^#[0-9a-f]{6}$/i.test(h)) : [] };   // their palette, for judging pants
     return card;
   }

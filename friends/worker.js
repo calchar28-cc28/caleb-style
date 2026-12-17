@@ -1,5 +1,5 @@
 // Friend Style scorer worker: the same OpenCV scorer as Caleb's app, but the profile comes from the friend's own setup (sent from the page).
-importScripts("../opencv-noeval.js", "../scorer.js?v=8", "lbf.js?v=1", "haar.js?v=1", "pieces.js?v=7");
+importScripts("../opencv-noeval.js", "../scorer.js?v=9", "lbf.js?v=1", "haar.js?v=1", "pieces.js?v=7");
 let PROFILE = null;
 const cvReady = new Promise((res) => { const t = () => (self.cv && self.cv.Mat ? res() : setTimeout(t, 40)); t(); });
 cvReady.then(() => postMessage({ kind: "ready" })).catch((e) => postMessage({ kind: "fail", error: String(e) }));
@@ -129,7 +129,7 @@ onmessage = async (e) => {
     if (m.kind === "piece") {    // score one of those pieces on its own
       const prof = m.profile || PROFILE; if (!prof) throw new Error("set up your profile first");
       const r = Pieces.scorePiece(cv, new Uint8ClampedArray(m.buf), m.w, m.h, m.seg, m.idx, prof, { bottoms: m.bt ?? "auto", colors: m.colors });
-      postMessage({ kind: "result", id: m.id, s: r.score, f: r.face, v: r.fav, top: null, parts: r.parts, metrics: r.metrics, targets: r.targets, favParts: r.favParts, color: r.color, busy: r.busy, label: r.label, b: r.bottoms }); return;
+      postMessage({ kind: "result", id: m.id, s: r.score, f: r.face, v: r.fav, top: null, parts: r.parts, metrics: r.metrics, targets: r.targets, favParts: r.favParts, color: r.color, busy: r.busy, label: r.label, b: r.bottoms, cut: r.cut }); return;
     }
     if (m.kind === "swatch") { postMessage({ kind: "result", id: m.id, sw: swatch(cv, new Uint8ClampedArray(m.buf), m.w, m.h) }); return; }
     if (m.kind === "desktop") { postMessage({ kind: "result", id: m.id, desk: await desktop(cv, new Uint8ClampedArray(m.buf), m.w, m.h) }); return; }
@@ -139,6 +139,6 @@ onmessage = async (e) => {
     if (!prof) throw new Error("set up your profile first");
     // bottoms (pants, jeans, shorts) are judged as worn below the waist: found from the shape, or told by the page
     const r = S().score(cv, new Uint8ClampedArray(m.buf), m.w, m.h, prof, { bottoms: m.bt ?? "auto", colors: m.colors });
-    postMessage({ kind: "result", id: m.id, s: r.score, f: r.face, v: r.fav, top: null, parts: r.parts, metrics: r.metrics, targets: r.targets, favParts: r.favParts, b: r.bottoms });
+    postMessage({ kind: "result", id: m.id, s: r.score, f: r.face, v: r.fav, top: null, parts: r.parts, metrics: r.metrics, targets: r.targets, favParts: r.favParts, b: r.bottoms, cut: r.cut });
   } catch (err) { postMessage({ kind: m.kind === "find" ? "found" : "result", id: m.id, error: String(err.message || err) }); }
 };
