@@ -269,7 +269,15 @@ details.more .sl{display:grid;gap:12px;padding-top:10px}
 </div></dialog>
 
 <style>
-#picks h2,#outfits h2{font-size:44px}
+#picks h2,#outfits h2,#suggest h2{font-size:44px}
+#sgMeta{color:var(--muted);margin:2px 2px 12px}
+#sgList{display:grid;gap:10px}
+#suggest .pk{cursor:default;grid-template-columns:68px minmax(0,1fr) auto}
+#suggest .pk .p.wait{font-size:16px;font-family:inherit;color:var(--muted)}
+#suggest .pk .v{font-size:13px;color:var(--muted);text-align:right;margin-top:3px}
+#suggest .note{font-size:14px;color:var(--ink);margin-top:5px;line-height:1.3}
+#suggest .sgb{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+#suggest .sgb a,#suggest .sgb button{min-height:34px;padding:0 14px;border-radius:999px;font-size:14px;display:inline-flex;align-items:center;text-decoration:none}
 #outfitMeta{color:var(--muted);font-size:16px;margin:4px 0 10px}
 #olist{display:grid;gap:10px}
 #pickMeta{color:var(--muted);font-size:16px;margin:4px 0 10px}
@@ -363,6 +371,11 @@ html.held,html.held body{overflow:hidden}
 .viewer span{position:fixed;top:calc(env(safe-area-inset-top) + 12px);right:16px;color:#fff;font-size:15px;opacity:.8}
 #restoreBox textarea{width:100%;min-height:96px;border:0;box-shadow:inset 0 0 0 1px var(--line);border-radius:16px;padding:12px;background:rgba(255,255,255,.7);color:var(--ink);font-size:16px}
 </style>
+<section class="card" id="suggest" hidden>
+  <h2>Suggested <em>for you</em></h2>
+  <div id="sgMeta">Picked out for you and scored on your profile.</div>
+  <div id="sgList"></div>
+</section>
 <section class="card" id="picks">
   <h2>My <em>picks</em></h2>
   <div class="metaWrap"><div id="pickMeta">Your saved items, best match first.</div><div id="sortMenu" role="menu" aria-label="Sort picks" hidden></div></div>
@@ -455,6 +468,12 @@ function pick() { $("file").value = ""; $("file").click(); }
 $("pickBig").onclick = pick; $("pickAgain").onclick = pick;
 $("file").onchange = async () => {
   const f = $("file").files[0]; if (!f) return;
+  wantPiece = null; useImage(f);
+};
+// load a photo into the scorer: from the photo picker, or a suggestion (want: which piece on a model to start on)
+let wantPiece = null;
+function useImage(f, want) {
+  if (want !== undefined) wantPiece = want;
   const url = URL.createObjectURL(f);
   photo.onload = () => {
     photoLoaded = true; photo.hidden = false; $("pickBig").hidden = true; box.style.display = "block";
@@ -464,7 +483,7 @@ $("file").onchange = async () => {
   };
   photo.src = url;
   imgBmp = f;
-};
+}
 // Put the box around the item automatically. Plain backgrounds are found exactly; busier photos get a best guess you can adjust.
 async function autoCrop() {
   const token = ++cropToken; PC = null; showChips(); lockBox(false); hint(""); say(MODE === "outfit" ? "Finding the pieces…" : "Finding the item…");
@@ -475,7 +494,8 @@ async function autoCrop() {
     if (token !== cropToken) return;
     const P = pr && pr.pieces;
     if (P && P.person && P.pieces.length) {
-      PC = { id: P.id, pieces: P.pieces, cur: MODE === "outfit" ? -1 : P.guess, outfit: P.outfit };
+      const wi = wantPiece ? P.pieces.findIndex((p) => p.label === wantPiece) : -1; wantPiece = null;
+      PC = { id: P.id, pieces: P.pieces, cur: MODE === "outfit" ? -1 : wi >= 0 ? wi : P.guess, outfit: P.outfit };
       if (MODE === "outfit") {
         boxTo(P.outfit); lockBox(true);
         const names = P.pieces.map((p) => pieceWord(p.label));
@@ -960,6 +980,14 @@ function render() {
 }
 window.StylePicks = { groups: () => groups(), outfits: () => groups("outfit"), save: (p) => savePick(p), toast: (t) => toast(t), verdict: (s) => verdict(s),
   photo: (id) => photoURL(id), ready: () => !!(worker && ready), swatch: (d) => (worker && ready ? ask("swatch", d) : Promise.resolve({ error: "the scorer isn't ready yet" })) };   // outfitmaker.js builds outfits from your picks
+// suggest.js scores suggestions in the background and opens one in the scorer
+window.StyleSuggest = { ready: () => !!(worker && ready), busy: () => !!(photoLoaded && PC), ask: (k, d, p, x) => ask(k, d, p, x), pixels: (b, m) => pixels(b, m), colors: () => palHex(), reasons: (r) => reasons(r), verdict: (s) => verdict(s),
+  open(blob, it) {   // load it like a picked photo, with the name, store, link and category filled in
+    if (MODE !== "item") setMode("item");
+    $("name").value = it.name || ""; $("store").value = it.store || ""; $("link").value = it.link || "";
+    if (it.cat) { saveCat = it.cat; saveCatTouched = true; $("saveCats").querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.cat === saveCat))); }
+    useImage(blob, it.piece || null);
+  } };
 $("filters").onclick = (e) => { const b = e.target.closest("[data-f]"); if (b) { filter = b.dataset.f; render(); } };
 function sortMenu(open) {
   const m = $("sortMenu"), b = $("sortBtn"); m.hidden = !open; if (b) b.setAttribute("aria-expanded", open);
@@ -1306,6 +1334,7 @@ document.getElementById("introL").textContent = window.FRIEND_INITIAL || "S";
 <script src="setup.js?v=24"></script>
 <script src="friendlist.js?v=23"></script>
 <script src="outfitmaker.js?v=3"></script>
+<script src="suggest.js?v=1"></script>
 <script>if (!window.FriendSetup.recover() && !window.FRIEND.profile) window.FriendSetup.start();</script>
 <script>
 // The welcome screen is the friend's signature color. The page starts in it too, so iOS colors the strip behind the clock to match, and it switches back to soft white the moment the screen starts to fade.

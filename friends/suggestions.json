@@ -1,0 +1,51 @@
+{
+  "updated": "2026-12-17",
+  "for": {
+    "caleb": [
+      {
+        "id": "levis-555-dark-2026-12",
+        "name": "Levi's 555 Relaxed Straight, Welcome To The Game dark wash",
+        "store": "Levi's",
+        "price": "$77 (30% off $110)",
+        "link": "https://www.levi.com/US/en_US/clothing/men/jeans/relaxed/555-relaxed-straight-mens-jeans/p/000LO0000",
+        "img": "suggest/levis-555-dark.jpg",
+        "piece": "Bottoms",
+        "cat": "Bottoms",
+        "note": "Deep rinse that sits close to navy. Straight leg with room in the seat. Comes in 32x30."
+      },
+      {
+        "id": "jcrew-factory-cable-coffee-2026-12",
+        "name": "J.Crew Factory 100% cotton cable-knit sweater, heather coffee",
+        "store": "J.Crew Factory",
+        "price": "$67 (60% off)",
+        "link": "https://factory.jcrew.com/p/mens/categories/clothing/sweaters/cotton/100-cotton-cable-knit-sweater/CY170?color_name=hthr-coffee&colorProductCode=CY170",
+        "img": "suggest/jcrew-cable-coffee.jpg",
+        "piece": "Top",
+        "cat": "Tops",
+        "note": "Heavy cables, all cotton. Coffee is the closer of its two colors to your espresso."
+      },
+      {
+        "id": "af-archive-flannel-green-2026-12",
+        "name": "Abercrombie A&F Archive vintage-inspired flannel, green plaid",
+        "store": "Abercrombie & Fitch",
+        "price": "$75",
+        "link": "https://www.abercrombie.com/shop/us/p/vintage-inspired-100-cotton-flannel-63873821",
+        "img": "suggest/af-flannel-green.jpg",
+        "piece": "Top",
+        "cat": "Tops",
+        "note": "Brushed cotton flannel with a button-down collar. Olive and forest green with navy in the plaid."
+      },
+      {
+        "id": "patagonia-retro-pile-navy-2026-12",
+        "name": "Patagonia Retro Pile fleece jacket, New Navy",
+        "store": "Patagonia",
+        "price": "$149",
+        "link": "https://www.patagonia.com/product/mens-retro-pile-fleece-jacket/22801.html",
+        "img": "suggest/patagonia-retro-pile-navy.jpg",
+        "piece": "Top",
+        "cat": "Outerwear",
+        "note": "Shearling-style pile in navy, one of your core four. Big texture, small blue zip pulls."
+      }
+    ]
+  }
+}
