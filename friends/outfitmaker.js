@@ -5,7 +5,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const NEED = 5;
+  const NEED = 5, TOP = 25;   // the arrows step through your best 25; anything you build past that is "Your mix"
   const SLOTS = [{ cat: "Tops", label: "Top", w: .5 }, { cat: "Bottoms", label: "Bottoms", w: .3 }, { cat: "Shoes", label: "Shoes", w: .2 }];
   const SKEY = "friendstyle.swatch.v1";
   const isAre = (l) => (l === "Top" ? "is" : "are");
@@ -43,7 +43,9 @@
 #obSheet .obV{font-family:var(--serif);font-style:italic;font-size:26px;line-height:1.05;color:var(--plum)}
 #obSheet .obV.gold{font-family:var(--sans);font-style:normal;font-weight:700;font-size:17px;color:#4A3006;padding:5px 14px 6px;border-radius:999px;background:linear-gradient(100deg,#D9A030 0%,#F3C95C 30%,#FFF1C4 50%,#F3C95C 70%,#D9A030 100%);box-shadow:0 0 0 1px rgba(160,110,20,.35),0 0 16px 1px rgba(246,190,70,.6)}
 #obSheet .obV.gold::before{content:"★ "}
-#obSheet .obEst{margin:-4px 0 0;font-size:13.5px;color:var(--muted)}
+#obSheet .obEstRow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-4px 0 0;min-height:30px}
+#obSheet .obEst{margin:0;font-size:13.5px;color:var(--muted);min-width:0}
+#obSheet .obFirst{flex:none;min-height:30px;padding:0 12px;font-size:14px;font-weight:500;white-space:nowrap;color:var(--plum);background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px var(--line)}
 #obSheet .obRows{display:grid;gap:8px}
 #obSheet .pk{grid-template-columns:60px minmax(0,1fr) auto;padding:7px 10px 7px 7px;text-align:left;width:100%;min-height:0;font-weight:400;color:var(--ink);border-radius:18px}
 #obSheet .pk img{width:60px;height:60px}
@@ -141,7 +143,7 @@
     c.classList.toggle("open", open);
     if (open) {
       const n = have[0] * have[1] * have[2];
-      c.innerHTML = `<h2>Outfit <em>builder</em></h2><button type="button" class="obBtn">Build</button><p class="obSub">${n.toLocaleString()} outfits from your picks</p>`;
+      c.innerHTML = `<h2>Outfit <em>builder</em></h2><button type="button" class="obBtn">Build</button><p class="obSub">${n > TOP ? `Your top ${TOP} outfits, made from your picks` : "Your best outfits, made from your picks"}</p>`;
     } else {
       const left = ps.map((l, i) => [Math.max(0, NEED - l.length), SLOTS[i].cat.toLowerCase()]).filter(([k]) => k > 0);
       const txt = left.map(([k, w]) => `${k} more ${k === 1 ? w.replace(/s$/, "").replace("bottom", "pair of bottoms").replace("shoe", "pair of shoes") : w}`);
@@ -184,8 +186,7 @@
       }
       rank();
       if (!RANKED.length) { d.close(); return; }
-      if (!cur || !RANKED.some((o) => comboKey(o.gs) === comboKey(cur.gs))) cur = RANKED[0];
-      else cur = RANKED.find((o) => comboKey(o.gs) === comboKey(cur.gs));
+      cur = RANKED[0];   // every visit starts on your #1
       draw(true);
     } finally { busy = false; }
   }
@@ -195,7 +196,7 @@
     return ((window.StylePicks.outfits && window.StylePicks.outfits()) || []).some((g) => g.ps.some((p) => Array.isArray(p.built) && p.built.join("|") === k));
   }
   function draw(fresh) {
-    const d = sheet(), f = d.querySelector("form"), o = cur, i = rankOf(o), n = RANKED.length;
+    const d = sheet(), f = d.querySelector("form"), o = cur, i = rankOf(o), n = Math.min(TOP, RANKED.length), inTop = i >= 0 && i < n;
     const V = window.StylePicks.verdict(o.s), w = why(o), done = savedAlready(o);
     const strip = (si) => {
       const opts = pieces()[si].map((g) => { const gs = o.gs.slice(); gs[si] = g; return { g, c: RANKED.find((x) => comboKey(x.gs) === comboKey(gs)) }; }).filter((x) => x.c).sort((a, b) => b.c.s - a.c.s);
@@ -204,9 +205,9 @@
     const rows = o.gs.map((g, si) => `<button type="button" class="pk" data-slot="${si}" aria-expanded="${openSlot === si}"><img src="${thumbSrc(g.thumb)}" alt=""><span><span class="lb">${SLOTS[si].label}</span><span class="t">${esc(g.name)}</span></span><span><span class="p">${g.s.toFixed(1)}</span><span class="sw">${openSlot === si ? "Done" : "Swap"}</span></span></button>${openSlot === si ? strip(si) : ""}`).join("");
     const tg = o.tg ? Math.round(o.tg.score) : null;
     const whyH = (w.good.length ? `<ul class="why good">${w.good.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : "") + (w.bad.length ? `<ul class="why bad">${w.bad.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : "");
-    f.innerHTML = `<div class="obHd"><h3>Outfit <em>builder</em></h3><div class="obNav"><button type="button" data-go="-1" aria-label="Better outfit"${i <= 0 ? " disabled" : ""}>‹</button><span>#${i + 1} of ${n.toLocaleString()}</span><button type="button" data-go="1" aria-label="Next outfit"${i >= n - 1 ? " disabled" : ""}>›</button></div></div>
+    f.innerHTML = `<div class="obHd"><h3>Outfit <em>builder</em></h3><div class="obNav"><button type="button" data-go="-1" aria-label="Better outfit"${!inTop || i <= 0 ? " disabled" : ""}>‹</button><span>${inTop ? `#${i + 1} of ${n}` : "Your mix"}</span><button type="button" data-go="1" aria-label="Next outfit"${!inTop || i >= n - 1 ? " disabled" : ""}>›</button></div></div>
       <div class="obTop"><span class="obBig">${o.s.toFixed(1)}%</span><span class="obV${o.s >= 85 ? " gold" : ""}">${esc(V)}</span></div>
-      <p class="obEst">An estimate from your picks' own scores</p>
+      <div class="obEstRow"><p class="obEst">An estimate from your picks' own scores</p>${i !== 0 ? `<button type="button" class="obFirst" data-first>Back to #1</button>` : ""}</div>
       <div class="obRows">${rows}</div>
       ${tg != null ? `<div class="obMatch"><div class="bar"><span>Pieces match</span><i><b style="width:${fresh ? 0 : tg}%" data-w="${tg}"></b></i><span>${tg}</span></div></div>` : ""}
       ${openSlot < 0 && whyH ? `<div class="obWhy">${whyH}</div>` : ""}
@@ -215,7 +216,8 @@
     const st = f.querySelector(".obStrip [aria-pressed=true]"); if (st) st.scrollIntoView({ block: "nearest", inline: "center" });
     f.onclick = (e) => {
       const go = e.target.closest("[data-go]"), sl = e.target.closest("[data-slot]"), sw = e.target.closest("[data-sw]"), sv = e.target.closest("#obSave");
-      if (go) { const j = Math.max(0, Math.min(RANKED.length - 1, rankOf(cur) + Number(go.dataset.go))); cur = RANKED[j]; draw(false); }
+      if (e.target.closest("[data-first]")) { cur = RANKED[0]; openSlot = -1; draw(false); }
+      else if (go) { const j = Math.max(0, Math.min(Math.min(TOP, RANKED.length) - 1, rankOf(cur) + Number(go.dataset.go))); cur = RANKED[j]; draw(false); }
       else if (sw) { const si = openSlot, gs = cur.gs.slice(), g = pieces()[si].find((x) => x.id === sw.dataset.sw); if (!g) return; gs[si] = g; cur = RANKED.find((x) => comboKey(x.gs) === comboKey(gs)) || cur; draw(false); }
       else if (sl) { const si = Number(sl.dataset.slot); openSlot = openSlot === si ? -1 : si; draw(false); }
       else if (sv) save(sv);
