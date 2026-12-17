@@ -397,7 +397,7 @@ let ready = false, nextId = 1; const waiting = new Map();
 let worker = null;
 try {
   if (!window.FRIEND.profile) throw new Error("setup first");
-  worker = new Worker("worker.js?v=10");
+  worker = new Worker("worker.js?v=11");
   worker.onmessage = (e) => {
     const m = e.data;
     if (m.kind === "ready") { worker.postMessage({ kind: "profile", profile: window.FRIEND.profile }); ready = true; $("scoreBtn").disabled = !photoLoaded; if (photoLoaded) autoCrop(); else say(""); }
@@ -937,7 +937,8 @@ function render() {
   sharpen($("outfits"));
   window.dispatchEvent(new Event("pickschanged"));   // friends.js keeps your shared card up to date
 }
-window.StylePicks = { groups: () => groups() };
+window.StylePicks = { groups: () => groups(), outfits: () => groups("outfit"), save: (p) => savePick(p), toast: (t) => toast(t), verdict: (s) => verdict(s),
+  ready: () => !!(worker && ready), swatch: (d) => (worker && ready ? ask("swatch", d) : Promise.resolve({ error: "the scorer isn't ready yet" })) };   // outfitmaker.js builds outfits from your picks
 $("filters").onclick = (e) => { const b = e.target.closest("[data-f]"); if (b) { filter = b.dataset.f; render(); } };
 function sortMenu(open) {
   const m = $("sortMenu"), b = $("sortBtn"); m.hidden = !open; if (b) b.setAttribute("aria-expanded", open);
@@ -1231,6 +1232,7 @@ document.getElementById("introL").textContent = window.FRIEND_INITIAL || "S";
 <script src="story.js?v=6"></script>
 <script src="setup.js?v=24"></script>
 <script src="friendlist.js?v=21"></script>
+<script src="outfitmaker.js?v=1"></script>
 <script>if (!window.FriendSetup.recover() && !window.FRIEND.profile) window.FriendSetup.start();</script>
 <script>
 // The welcome screen is the friend's signature color. The page starts in it too, so iOS colors the strip behind the clock to match, and it switches back to soft white the moment the screen starts to fade.

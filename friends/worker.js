@@ -99,6 +99,20 @@ async function desktop(cv, rgba, w, h) {
   lab.delete();
   return { P, box, coloring };
 }
+// A saved pick's small photo: its average color and how busy it is, for putting outfits together from your picks.
+// Measured on the 240px thumbnail every pick has, so all picks are measured the same way. Edges per pixel run higher at
+// that size, so busyness is scaled to match the full-size piece measure the outfit scorer uses (busy over .09).
+function swatch(cv, rgba, w, h) {
+  const im = S().loadBGR(cv, rgba, w, h, Math.max(w, h)), om = S().objectMask(cv, im), c = om.crop; im.delete();
+  const W = c.cols, H = c.rows, N = W * H; let mask = om.mask;
+  if (!mask) { mask = new Uint8Array(N); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const dx = (x + .5) / W - .5, dy = (y + .5) / H - .5; if (dx * dx / .1225 + dy * dy / .1225 <= 1) mask[y * W + x] = 1; } }
+  const lab = new cv.Mat(); cv.cvtColor(c, lab, cv.COLOR_BGR2Lab);
+  const g = new cv.Mat(); cv.cvtColor(c, g, cv.COLOR_BGR2GRAY); const e = new cv.Mat(); cv.Canny(g, e, 80, 160); g.delete(); c.delete();
+  const ld = lab.data, ed = e.data, col = [0, 0, 0]; let n = 0, en = 0;
+  for (let i = 0; i < N; i++) if (mask[i]) { n++; if (ed[i]) en++; col[0] += ld[i * 3]; col[1] += ld[i * 3 + 1]; col[2] += ld[i * 3 + 2]; }
+  lab.delete(); e.delete();
+  return { c: col.map((v) => Math.round(v / Math.max(n, 1) * 10) / 10), b: Math.round(en / Math.max(n, 1) * .75 * 1000) / 1000, plain: !!om.mask };
+}
 onmessage = async (e) => {
   const m = e.data; await cvReady;
   try {
@@ -117,6 +131,7 @@ onmessage = async (e) => {
       const r = Pieces.scorePiece(cv, new Uint8ClampedArray(m.buf), m.w, m.h, m.seg, m.idx, prof);
       postMessage({ kind: "result", id: m.id, s: r.score, f: r.face, v: r.fav, top: null, parts: r.parts, metrics: r.metrics, targets: r.targets, favParts: r.favParts, color: r.color, busy: r.busy, label: r.label }); return;
     }
+    if (m.kind === "swatch") { postMessage({ kind: "result", id: m.id, sw: swatch(cv, new Uint8ClampedArray(m.buf), m.w, m.h) }); return; }
     if (m.kind === "desktop") { postMessage({ kind: "result", id: m.id, desk: await desktop(cv, new Uint8ClampedArray(m.buf), m.w, m.h) }); return; }
     if (m.kind === "regions") { postMessage({ kind: "result", id: m.id, regions: regions(cv, new Uint8ClampedArray(m.buf), m.w, m.h, m.pts) }); return; }
     if (m.kind === "patches") { postMessage({ kind: "result", id: m.id, colors: patches(cv, new Uint8ClampedArray(m.buf), m.w, m.h, m.pts) }); return; }
