@@ -2,34 +2,18 @@
   "drop": "2026-12-17",
   "floor": 80,
   "for": {
-    "caleb": [
-      {
-        "id": "adidas-samba-og-navy-LA2432",
-        "name": "adidas Samba OG, Team Navy / Off White / Gum",
-        "store": "adidas",
-        "price": "$100",
-        "link": "https://www.adidas.com/us/samba-og-shoes/LA2432.html",
-        "img": "suggest/adidas-samba-og-navy.jpg",
-        "piece": "Shoes",
-        "cat": "Shoes",
-        "note": "Your favorite shoe in navy, one of your core four. Size 10 was sold out on adidas.com on Dec 17, so check other stores too.",
-        "score": {
-          "s": 90.4,
-          "f": 94,
-          "v": 80,
-          "why": "Right amount of structure for you"
-        }
-      }
-    ]
+    "caleb": []
   },
   "past": [
     {
       "id": "adidas-samba-og-navy-LA2432",
       "name": "adidas Samba OG, Team Navy / Off White / Gum",
-      "drop": "2026-12-17"
+      "drop": "2026-12-17",
+      "note": "Caleb already had it in My picks"
     }
   ],
   "tried": [
+    "adidas Samba OG Team Navy/Off White (already in his picks) 90.4",
     "adidas Samba OG Cloud White/Core Black 76.7",
     "adidas Samba OG Core Black/Cloud White 79.2",
     "adidas Samba OG Night Indigo/Maroon 42.7",

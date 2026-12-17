@@ -123,6 +123,18 @@
     return [String(u || "").toLowerCase(), n.toLowerCase()].filter(Boolean);
   }
 
+  // already yours: in My picks (same link, or every key word in a saved pick's name) or marked "I have this"
+  const HAVE = "friendstyle.finds.have";
+  const haveIds = () => { try { return JSON.parse(localStorage.getItem(HAVE) || "[]"); } catch { return []; } };
+  const norm = (x) => String(x || "").toLowerCase().replace(/https?:\/\/(www\.)?/, "").replace(/[?#].*$/, "").replace(/\/$/, "");
+  function have(it) {
+    if (haveIds().includes(it.id)) return true;
+    let gs = []; try { gs = (window.StylePicks && window.StylePicks.groups()) || []; } catch {}
+    const key = Array.isArray(it.key) ? it.key.map((w) => String(w).toLowerCase()) : [];
+    return gs.some((g) => (it.link && g.link && norm(g.link) === norm(it.link)) || (key.length && key.every((w) => String(g.name || "").toLowerCase().includes(w))));
+  }
+  function markHave(id) { const h = haveIds(); if (!h.includes(id)) h.push(id); try { localStorage.setItem(HAVE, JSON.stringify(h)); } catch {} items = items.filter((x) => x.id !== id); addButton(); }
+
   let mine = false;
   async function load() {
     if (!window.FRIEND || !window.FRIEND.profile) return;
@@ -130,7 +142,7 @@
     try { data = await (await fetch("suggestions.json", { cache: "no-cache" })).json(); } catch { return; }
     const all = (data && data.for) || {}, k = whoAmI().find((x) => Array.isArray(all[x]));
     mine = !!k;
-    items = (k ? all[k] : []).filter(shown).sort((a, b) => b.score.s - a.score.s);
+    items = (k ? all[k] : []).filter(shown).filter((it) => !have(it)).sort((a, b) => b.score.s - a.score.s);
     drop = String((data && data.drop) || "");
     addButton();
   }
@@ -146,7 +158,7 @@
   const when = (d) => { const t = new Date(d + "T12:00:00"); return isNaN(t) ? "" : t.toLocaleDateString(undefined, { month: "long", day: "numeric" }); };
   const xBtn = `<div class="ss-xbar"><button type="button" class="ss-x" id="ssClose" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div>`;
   const sub = (it) => [e(it.store), it.price ? e(it.price) : "", isFinite(it.score.f) ? "face " + Math.round(it.score.f) : "", isFinite(it.score.v) ? "favorites " + Math.round(it.score.v) : ""].filter(Boolean).map((x) => `<span>${x}</span>`).join(" · ");
-  const btns = (it) => { const link = okLink(it.link); return `<div class="ss-b">${link ? `<a class="soft" href="${e(link)}" target="_blank" rel="noopener">Shop</a>` : ""}<button type="button" class="soft" data-open="${e(it.id)}">See why</button></div>`; };
+  const btns = (it) => { const link = okLink(it.link); return `<div class="ss-b">${link ? `<a class="soft" href="${e(link)}" target="_blank" rel="noopener">Shop</a>` : ""}<button type="button" class="soft" data-open="${e(it.id)}">See why</button><button type="button" class="soft" data-have="${e(it.id)}">I have this</button></div>`; };
 
   let token = 0;
   function sheet() {
@@ -160,12 +172,13 @@
     f.innerHTML = `<div tabindex="-1" autofocus style="outline:none"></div>${xBtn}${html}`;
     f.querySelector("#ssClose").onclick = () => d.close();
     f.querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => openInScorer(b)));
+    f.querySelectorAll("[data-have]").forEach((b) => (b.onclick = () => { markHave(b.dataset.have); if (items.length) list(); else openSheet(); }));
     d.scrollTop = 0; f.scrollTop = 0; return f;
   }
 
   function openSheet() {
     token++; const d = sheet();
-    if (!items.length) paint(`<h2>Weekly <em>finds</em></h2><p class="ss-meta">Nothing cleared 80% for you this week. A new search runs every Monday morning.</p>`);
+    if (!items.length) paint(`<h2>Weekly <em>finds</em></h2><p class="ss-meta">No new finds right now. A new search runs every Monday morning, and only things scoring 80% or more on your profile make it here.</p>`);
     else if (seen()) list(); else { play(); return; }
     if (!d.open) d.showModal();
   }
@@ -237,10 +250,11 @@
         <div class="fx-verdict">${e(S() ? S().verdict(it.score.s) : "")}${last && n > 1 ? " · best this week" : ""}</div>
         <div class="fx-name">${e(it.name)}</div>
         <div class="fx-sub">${sub(it)}</div>
-        <div class="fx-b">${okLink(it.link) ? `<a href="${e(okLink(it.link))}" target="_blank" rel="noopener">Shop</a>` : ""}<button type="button" data-open="${e(it.id)}">See why</button></div>
+        <div class="fx-b">${okLink(it.link) ? `<a href="${e(okLink(it.link))}" target="_blank" rel="noopener">Shop</a>` : ""}<button type="button" data-open="${e(it.id)}">See why</button><button type="button" data-have="${e(it.id)}">I have this</button></div>
         <p class="fx-hint">${last ? "Tap to see all your finds" : "Tap to search for more"}</p>`;
       sl.appendChild(fl); root.style.setProperty("--fx-ink", "#F3EEE3");
       fl.querySelector("[data-open]").onclick = (e2) => { e2.stopPropagation(); close(); openInScorer(e2.currentTarget); };
+      fl.querySelector("[data-have]").onclick = (e2) => { e2.stopPropagation(); markHave(it.id); e2.currentTarget.textContent = "Got it, hidden from your finds"; e2.currentTarget.disabled = true; };
       requestAnimationFrame(() => requestAnimationFrame(() => fl.classList.add("open"))); hapt("heavy");
       const num = fl.querySelector(".fx-score"), target = Number(it.score.s);
       setTimeout(() => { const t0 = performance.now(), dur = calm ? 1 : 1200;
