@@ -1,6 +1,7 @@
 // Weekly finds: a button next to My colors that opens its own page. Every Monday a new drop lands in suggestions.json:
 // items picked out for one person (by username or first name) and already scored on their profile, 80% or more only.
 // The first visit plays it as a search: searching, found one, search for more, best one last. Then it's a list.
+// Each find is re-scored on the phone's own profile first, and only shows if it still scores 80% or more there.
 (() => {
   const el = (id) => document.getElementById(id);
   const e = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -133,7 +134,7 @@
     const key = Array.isArray(it.key) ? it.key.map((w) => String(w).toLowerCase()) : [];
     return gs.some((g) => (it.link && g.link && norm(g.link) === norm(it.link)) || (key.length && key.every((w) => String(g.name || "").toLowerCase().includes(w))));
   }
-  function markHave(id) { const h = haveIds(); if (!h.includes(id)) h.push(id); try { localStorage.setItem(HAVE, JSON.stringify(h)); } catch {} items = items.filter((x) => x.id !== id); addButton(); }
+  function markHave(id) { const h = haveIds(); if (!h.includes(id)) h.push(id); try { localStorage.setItem(HAVE, JSON.stringify(h)); } catch {} items = items.filter((x) => x.id !== id); pending = pending.filter((x) => x.id !== id); addButton(); }
 
   let mine = false;
   async function load() {
@@ -142,9 +143,39 @@
     try { data = await (await fetch("suggestions.json", { cache: "no-cache" })).json(); } catch { return; }
     const all = (data && data.for) || {}, k = whoAmI().find((x) => Array.isArray(all[x]));
     mine = !!k;
-    items = (k ? all[k] : []).filter(shown).filter((it) => !have(it)).sort((a, b) => b.score.s - a.score.s);
+    pending = (k ? all[k] : []).filter(shown).filter((it) => !have(it));
     drop = String((data && data.drop) || "");
-    addButton();
+    sig = profileSig(); cache = loadCache();
+    settle(); addButton(); verify();
+  }
+
+  // ---------- the phone check: every find is re-scored on this phone's own profile before it can show ----------
+  // finds are picked with a copy of the profile, so the phone confirms each one and shows its own score; under 80 here, it never shows
+  const VKEY = "friendstyle.finds.verified.v1";
+  let pending = [], cache = {}, sig = "", checking = false;
+  function profileSig() {
+    let t = ""; try { t = JSON.stringify(window.FRIEND && window.FRIEND.profile) || ""; } catch {}
+    let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return String(h);
+  }
+  function loadCache() { try { const o = JSON.parse(localStorage.getItem(VKEY) || "{}"); return o.sig === sig ? o.scores || {} : {}; } catch { return {}; } }
+  function saveCache() { try { localStorage.setItem(VKEY, JSON.stringify({ sig, scores: cache })); } catch {} }
+  function settle() {   // only finds checked on this phone at 80% or more, with this phone's numbers
+    items = pending.filter((it) => cache[it.id] && isFinite(cache[it.id].s) && cache[it.id].s >= FLOOR)
+      .map((it) => ({ ...it, score: { ...cache[it.id] } })).filter((it) => !have(it)).sort((a, b) => b.score.s - a.score.s);
+  }
+  async function verify() {
+    if (checking) return; checking = true;
+    try {
+      const todo = pending.filter((it) => !cache[it.id]); if (!todo.length) return;
+      while (!S() || !S().ready()) await new Promise((r) => setTimeout(r, 1500));
+      await new Promise((r) => setTimeout(r, 4000));   // after the app's own start-up work
+      for (const it of todo) {
+        while (S().busy()) await new Promise((r) => setTimeout(r, 2000));   // the piece finder keeps one photo at a time
+        let r = null; try { r = await scoreOne(okImg(it.img), it.piece); } catch {}
+        if (r && !r.error && isFinite(r.s)) { cache[it.id] = { s: r.s, f: r.f, v: r.v, why: r.why || (it.score && it.score.why) || "" }; saveCache(); }
+      }
+      settle(); addButton();
+    } finally { checking = false; }
   }
 
   function addButton() {
