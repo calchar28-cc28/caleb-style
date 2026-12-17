@@ -279,7 +279,7 @@ details.more .sl{display:grid;gap:12px;padding-top:10px}
 
 <style>
 #picks h2,#outfits h2{font-size:44px}
-#viewToggle{display:inline-grid;grid-auto-flow:column;gap:2px;padding:3px;margin:0 0 12px;border-radius:999px;background:rgba(255,255,255,.55);box-shadow:inset 0 0 0 1px var(--line)}
+#viewToggle{display:inline-grid;grid-auto-flow:column;gap:2px;padding:3px;margin:14px 0 12px;border-radius:999px;background:rgba(255,255,255,.55);box-shadow:inset 0 0 0 1px var(--line)}
 #viewToggle[hidden],#piecesView[hidden],#outfits[hidden]{display:none}
 #viewToggle button{min-height:36px;padding:0 20px;margin:0;border-radius:999px;font-size:16px;font-weight:500;background:transparent;color:var(--plum);box-shadow:none}
 #viewToggle button[aria-selected=true]{background:var(--plum);color:var(--cream)}
@@ -994,7 +994,10 @@ function setView(v, hasOutfits) {
 document.addEventListener("click", (e) => {
   const b = e.target.closest && e.target.closest("#viewToggle button"); if (!b) return;
   picksView = b.dataset.v; try { localStorage.setItem("friendstyle.picksView", picksView); } catch {}
-  setView(picksView); $("picks").scrollIntoView({ behavior: "smooth", block: "start" });
+  const before = $("viewToggle").getBoundingClientRect().top, keep = window.__skyKeep && window.__skyKeep();
+  setView(picksView);
+  const after = $("viewToggle").getBoundingClientRect().top; if (Math.abs(after - before) > 1) scrollBy(0, after - before);   // the switch stays right where you tapped it
+  if (keep) keep();   // and the colors behind stay exactly the same
 });
 
 function render() {
@@ -1504,11 +1507,15 @@ document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) e.prev
   const insetTop = () => { if (inset === null) { const d = document.createElement("div"); d.style.cssText = "position:absolute;visibility:hidden;padding-top:env(safe-area-inset-top,0px)"; document.body.appendChild(d); inset = parseFloat(getComputedStyle(d).paddingTop) || 0; d.remove(); } return inset; };
   // While typing, the keyboard pushes the page around; the background holds still instead of sliding to its dark end.
   const typing = () => { const a = document.activeElement; return !!a && (a.tagName === "TEXTAREA" || (a.tagName === "INPUT" && !/^(checkbox|radio|button|submit|file|range|color)$/i.test(a.type))); };
+  // hold: after Pieces/Outfits switches the page length, the background keeps the exact spot it was at instead of jumping
+  let skyHold = 0, seenW = innerWidth, lastP = 0;
+  window.__skyKeep = () => { const p0 = lastP; return () => { skyHold = p0 > 0.001 ? Math.max(1, scrollY / p0) : 0; update(); }; };
   const update = () => {
     queued = false;
     if (typing()) return;
-    const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
-    const p = document.body.classList.contains("setting-up") ? 0 : Math.min(1, Math.max(0, scrollY / max)), travel = Math.max(0, strip.offsetHeight - innerHeight);
+    if (innerWidth !== seenW) { seenW = innerWidth; skyHold = 0; }   // a new width (rotation) starts over
+    const max = Math.max(1, skyHold || document.documentElement.scrollHeight - innerHeight);
+    const p = document.body.classList.contains("setting-up") ? 0 : Math.min(1, Math.max(0, scrollY / max)), travel = Math.max(0, strip.offsetHeight - innerHeight); lastP = p;
     strip.style.transform = `translate3d(0,${(-p * travel).toFixed(1)}px,0)`;
     // tint the strip behind the clock to the color at the top of the screen (not while the welcome screen is up)
     const rows = window.__skyRows, intro = document.getElementById("intro");
