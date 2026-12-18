@@ -93,6 +93,23 @@ ${P} .pk.top .p{width:70px;height:70px;font-size:24px}
 ${P} .pk .x{display:block;margin:2px auto 0;font-size:12px}
 ${P} .sec{font-style:italic;font-weight:400}
 
+/* the outfit builder: the same painted rows as My picks, the overall score painted on a stripe, Top pick written in pen */
+${P} #obSheet .pk{grid-template-columns:72px minmax(0,1fr) auto;padding:14px 0;border-radius:0;box-shadow:none;background:url(paint/rule.png) center top/100% 6px no-repeat}
+${P} #obSheet .pk[aria-expanded=true]{background:url(paint/rule.png) center top/100% 6px no-repeat;box-shadow:none}
+${P} #obSheet .pk .p{display:grid;font-size:21px}
+${P} #obSheet .pk .t{font-family:var(--serif);${SOFT};font-size:18px;font-weight:500}
+${P} #obSheet .pk .sw{text-align:center}
+${P} #obSheet .obBig{display:inline-block;font-family:var(--pen);font-size:54px;font-weight:600;color:var(--pi2,var(--cream));padding:.08em .8em .12em .3em;${PAINT("long2", "var(--pc2,var(--dusk))")}}
+${P} #obSheet .obV{font-family:var(--pen);font-style:normal;font-size:26px;font-weight:600}
+${P} #obSheet .obV.gold,${P} #verdict.gold{display:inline-flex;align-items:center;gap:6px;box-shadow:none;border-radius:0;color:#3A2608;font-family:var(--pen);font-size:27px;font-weight:600;letter-spacing:0;line-height:1;padding:12px 34px 12px 18px;animation:none;${PAINT("short2", "#D4A23C")}}
+${P} #obSheet .obV.gold::before,${P} #verdict.gold::before{content:"★";font-family:var(--sans);font-size:18px;color:#3A2608;opacity:.85}
+${P} #obSheet .obNav button,${P} #obSheet .obFirst,${P} #obCard .obBtn{border-radius:0;box-shadow:none;background:none;color:var(--plum)}
+${P} #obSheet .obNav button:not(:disabled){color:var(--cream);${PAINT("daub3", "var(--pc1,var(--plum))")}}
+${P} #obCard .obBtn{color:var(--pi1,var(--cream));padding:6px 26px 6px 16px;${PAINT("short2", "var(--pc1,var(--plum))")}}
+${P} #obSheet .obStrip button{border-radius:0;background:none;box-shadow:none}
+${P} #obSheet .obStrip button img{border-radius:0}
+${P} #obSheet .obStrip button[aria-pressed=true]{color:var(--pi1,var(--cream));${PAINT("short4", "var(--pc1,var(--plum))")}}
+
 /* a score: the number painted in a stroke of your accent, bars as paint dragged across, the reasons marked with little dabs */
 ${P} .sheet{border-radius:28px 28px 0 0;background:var(--cream)}
 ${P} #big:not(.shine){display:inline-block;font-family:var(--pen);font-variation-settings:normal;font-weight:600;color:var(--ri,var(--cream));padding:.1em .8em .16em .3em;${PAINT("long2", "var(--rc,var(--dusk))")}}
@@ -237,28 +254,61 @@ ${P} .fp:nth-of-type(2n) .av{${PAINT("daub4", "var(--dusk)")}}
         const k = document.createElement("canvas"), r = Math.min(1, 160 / Math.max(img.naturalWidth, img.naturalHeight)); k.width = Math.round(img.naturalWidth * r); k.height = Math.round(img.naturalHeight * r);
         k.getContext("2d").drawImage(img, 0, 0, k.width, k.height); data = k.toDataURL("image/jpeg", 0.85);
       }
-      const c = I && I.thumbColors ? await I.thumbColors(data, shoe) : null, lab = c && (c.accent || c.main);
-      if (lab) { const L = Math.min(lab[0], 72);   // a white or very pale item is painted a shade deeper, so the paint still shows on the paper
+      const lab = await mainColor(data);
+      if (lab && I && I.labHex) { const L = Math.min(lab[0], 72);   // a white or very pale item is painted a shade deeper, so the paint still shows on the paper
         out = I.labHex([L, lab[1], lab[2]]); }
-      else out = await smallColor(data);   // mostly white items (white sneakers with purple stripes): go by the little bits of color they do have
+      else out = "#A8A39A";
     } catch {}
     itemColor.set(src, out); return out;
   }
-  // the color in a mostly white item: its biggest run of colorful pixels; if it has none, a soft warm grey
-  async function smallColor(data) {
+  // The item's color, read from its photo: set aside the background (the photo's outer edge, and anything close to it) and
+  // near-whites, sort what's left into a few color groups, and take the biggest group, favoring real color over greys.
+  // So dark jeans on a grey studio floor read navy, a cream-and-green rugby reads green, a white Samba with purple stripes reads purple.
+  const toLab = (r, g, b) => {
+    const f = (c) => { c /= 255; return c > 0.04045 ? ((c + 0.055) / 1.055) ** 2.4 : c / 12.92; }, R = f(r), G = f(g), B = f(b);
+    const x = (R * 0.4124 + G * 0.3576 + B * 0.1805) / 0.95047, y = R * 0.2126 + G * 0.7152 + B * 0.0722, z = (R * 0.0193 + G * 0.1192 + B * 0.9505) / 1.08883;
+    const t = (v) => (v > 0.008856 ? Math.cbrt(v) : 7.787 * v + 16 / 116);
+    return [116 * t(y) - 16, 500 * (t(x) - t(y)), 200 * (t(y) - t(z))];
+  };
+  async function mainColor(data) {
     const im = new Image(); im.src = data; await im.decode();
-    const N = 64, k = document.createElement("canvas"); k.width = k.height = N; const x = k.getContext("2d", { willReadFrequently: true }); x.drawImage(im, 0, 0, N, N);
-    const d = x.getImageData(0, 0, N, N).data, bins = {};
-    for (let o = 0; o < d.length; o += 4) {
-      const r = d[o], g = d[o + 1], b = d[o + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
-      if (mx - mn < 40 || mx > 245 && mn > 215) continue;
-      const hue = mx === mn ? 0 : mx === r ? ((g - b) / (mx - mn) + 6) % 6 : mx === g ? (b - r) / (mx - mn) + 2 : (r - g) / (mx - mn) + 4, bin = Math.floor(hue * 2);
-      (bins[bin] = bins[bin] || []).push([r, g, b]);
+    const N = 64, k = document.createElement("canvas"); k.width = k.height = N; const x = k.getContext("2d", { willReadFrequently: true });
+    x.fillStyle = "#fff"; x.fillRect(0, 0, N, N);
+    const r = Math.min(N / im.naturalWidth, N / im.naturalHeight), w = im.naturalWidth * r, h = im.naturalHeight * r; x.drawImage(im, (N - w) / 2, (N - h) / 2, w, h);
+    const d = x.getImageData(0, 0, N, N).data, at = (i, j) => { const o = (j * N + i) * 4; return [d[o], d[o + 1], d[o + 2]]; };
+    // the background: the colors around the outer edge (each kind, so a white wall and a grey floor both count)
+    const edge = []; for (let i = 0; i < N; i += 2) for (const j of [0, 1, N - 2, N - 1]) { edge.push(toLab(...at(i, j)), toLab(...at(j, i))); }
+    const px = [];
+    for (let j = 3; j < N - 3; j++) for (let i = 3; i < N - 3; i++) {
+      const l = toLab(...at(i, j)), C = Math.hypot(l[1], l[2]);
+      if (l[0] > 90 && C < 8) continue;                                   // near white
+      let near = 0; for (const e of edge) if (Math.hypot(l[0] - e[0], l[1] - e[1], l[2] - e[2]) < 9) { near++; if (near > 2) break; }
+      if (near > 2) continue;                                             // looks like the background
+      const cx = (i - N / 2) / (N / 2), cy = (j - N / 2) / (N / 2);
+      px.push({ l, w: 1.3 - 0.6 * Math.min(1, Math.hypot(cx, cy)) });   // the middle of the photo counts a little more
     }
-    const best = Object.values(bins).sort((a, b) => b.length - a.length)[0];
-    if (!best || best.length < 12) return "#A8A39A";
-    const avg = [0, 1, 2].map((i) => Math.round(best.reduce((t, p) => t + p[i], 0) / best.length));
-    return "#" + avg.map((v) => v.toString(16).padStart(2, "0")).join("");
+    if (px.length < 25) return null;
+    // a few rounds of grouping (k-means, 6 groups, started from spread-out lightnesses so dark items and skin or hair land apart)
+    const byL = px.slice().sort((a, b) => a.l[0] - b.l[0]);
+    let cs = [0.03, 0.2, 0.4, 0.6, 0.8, 0.97].map((q) => byL[Math.floor(q * (byL.length - 1))].l.slice());
+    for (let it = 0; it < 8; it++) {
+      const acc = cs.map(() => [0, 0, 0, 0]);
+      for (const p of px) { let b = 0, bd = 1e9; cs.forEach((c, ci) => { const dd = (p.l[0] - c[0]) ** 2 + (p.l[1] - c[1]) ** 2 + (p.l[2] - c[2]) ** 2; if (dd < bd) { bd = dd; b = ci; } }); const a = acc[b]; a[0] += p.l[0] * p.w; a[1] += p.l[1] * p.w; a[2] += p.l[2] * p.w; a[3] += p.w; p.c = b; }
+      cs = acc.map((a, ci) => (a[3] ? [a[0] / a[3], a[1] / a[3], a[2] / a[3]] : cs[ci]));
+    }
+    const size = cs.map((_, ci) => px.filter((p) => p.c === ci).reduce((t, p) => t + p.w, 0)), total = size.reduce((a, b) => a + b, 0);
+    let best = null, bs = -1;
+    cs.forEach((c, ci) => {
+      const share = size[ci] / total; if (share < 0.06) return;
+      const C = Math.hypot(c[1], c[2]), score = share * (1 + C / 10) * (c[0] > 85 ? 0.4 : 1) * (c[0] > 70 && C < 10 ? 0.35 : 1);   // real color counts for a lot (purple stripes beat a gum sole); pale greys are usually the backdrop, not the item
+      if (score > bs) { bs = score; best = c; }
+    });
+    // a flat grey in the middle tones is usually backdrop or shadow; if there's a solid dark group (dark denim, black leather), that's the item
+    if (best && Math.hypot(best[1], best[2]) < 8 && best[0] > 42) {
+      const dark = cs.map((c, ci) => ({ c, share: size[ci] / total })).filter((q) => q.c[0] < 35 && q.share >= 0.15).sort((a, b) => b.share - a.share)[0];
+      if (dark) best = dark.c;
+    }
+    return best;
   }
   async function tint(el, img) {
     if (!el || !img) return;
@@ -296,5 +346,5 @@ ${P} .fp:nth-of-type(2n) .av{${PAINT("daub4", "var(--dusk)")}}
   addEventListener("pickschanged", () => setTimeout(tintAll, 0));
   const watchTint = () => new MutationObserver(tintSoon).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["src", "hidden", "open"] });
   if (document.body) watchTint(); else document.addEventListener("DOMContentLoaded", watchTint);
-  window.FriendPaint = { colors, sky, tintAll };
+  window.FriendPaint = { colors, sky, tintAll, mainColor };
 })();
