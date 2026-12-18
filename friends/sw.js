@@ -1,6 +1,6 @@
 // Friend Style offline cache: keeps the app, scorer and face finder on the phone so it opens without internet.
-const CACHE = "friend-style-v136";
-const FILES = ["./", "index.html", "themes.js?v=3", "prior.js?v=1", "palette.js?v=5", "colors.js?v=13", "story.js?v=7", "insights.js?v=7", "setup.js?v=26", "supabase.js?v=1", "cloud.js?v=5", "friendlist.js?v=24", "outfitmaker.js?v=4", "worker.js?v=15", "pieces.js?v=9", "looks.js?v=19", "editorial.js?v=6", "paint.js?v=11", "lbf.js?v=1", "haar.js?v=1", "haar.json?v=1", "icon-180.png", "icon-192.png",
+const CACHE = "friend-style-v137";
+const FILES = ["./", "index.html", "themes.js?v=3", "prior.js?v=1", "palette.js?v=5", "colors.js?v=13", "story.js?v=7", "insights.js?v=8", "setup.js?v=26", "supabase.js?v=1", "cloud.js?v=5", "friendlist.js?v=24", "outfitmaker.js?v=4", "worker.js?v=15", "pieces.js?v=9", "looks.js?v=19", "editorial.js?v=6", "paint.js?v=12", "lbf.js?v=1", "haar.js?v=1", "haar.json?v=1", "icon-180.png", "icon-192.png",
   "../scorer.js?v=9", "../opencv-noeval.js", "../fonts/instrument-serif-latin-400-normal.woff2", "../fonts/instrument-serif-latin-400-italic.woff2",
   "../fonts/alegreya-sans-latin-400-normal.woff2", "../fonts/alegreya-sans-latin-500-normal.woff2", "../fonts/alegreya-sans-latin-700-normal.woff2"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting())); });

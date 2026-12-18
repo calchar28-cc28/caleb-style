@@ -193,7 +193,7 @@
 #colorsSheet .cs-nudge{margin:0;font-size:16px;line-height:1.35;color:var(--ink)}`;
   document.head.appendChild(css);
 
-  window.FriendInsights = { observe, paint, family };
+  window.FriendInsights = { observe, paint, family, thumbColors, labHex };   // paint.js reads each item's color for the paint around it
 })();
 // the picks list may have drawn before this file loaded
 setTimeout(() => { try { if (typeof window.render === "function") window.render(); } catch {} }, 0);

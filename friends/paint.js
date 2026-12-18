@@ -66,10 +66,9 @@ ${P} .chip{border-radius:0;background:transparent;box-shadow:none;color:var(--pl
 ${P} .chip[aria-pressed=true],${P} #pieceChips .chip[aria-pressed=true]{color:var(--cream);${PAINT("short3", "var(--plum)")}}
 
 /* the scoring card */
-${P} #stage{border-radius:0;background:none;box-shadow:none;isolation:isolate}
-${P} #stage::before{content:"";position:absolute;inset:0;z-index:-1;background:#fff;-webkit-mask:url(paint/frame-big-fill.png) center/100% 100% no-repeat;mask:url(paint/frame-big-fill.png) center/100% 100% no-repeat}
+${P} #stage{border-radius:0;background:#fff;box-shadow:none;-webkit-mask:url(paint/frame-big-fill.png) center/100% 100% no-repeat;mask:url(paint/frame-big-fill.png) center/100% 100% no-repeat}   /* everything in the box, photo included, stops at the outside of its painted line */
 /* a soft painted line around the photo box, in your accent */
-${P} #stage::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;opacity:.75;${PAINT("frame-big", "var(--dusk)")}}
+${P} #stage::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;opacity:.8;${PAINT("frame-big", "var(--rc,var(--dusk))")}}
 ${P} .sheet .hd img{border-radius:0}
 ${P} #stage img,${P} #box,${P} #pickBig{border-radius:0}
 ${P} #pickBig{font-style:italic;font-weight:400}
@@ -95,8 +94,8 @@ ${P} .sec{font-style:italic;font-weight:400}
 
 /* a score: the number painted in a stroke of your accent, bars as paint dragged across, the reasons marked with little dabs */
 ${P} .sheet{border-radius:28px 28px 0 0;background:var(--cream)}
-${P} #big:not(.shine){display:inline-block;color:var(--cream);padding:.1em .8em .16em .3em;${PAINT("long2", "var(--dusk)")}}
-${P} .sheet .hd .p{display:grid;place-items:center;width:96px;height:96px;font-size:26px;color:var(--cream);${PAINT("daub4", "var(--dusk)")}}
+${P} #big:not(.shine){display:inline-block;color:var(--ri,var(--cream));padding:.1em .8em .16em .3em;${PAINT("long2", "var(--rc,var(--dusk))")}}
+${P} .sheet .hd .p{display:grid;place-items:center;width:96px;height:96px;font-size:26px;color:var(--ri,var(--cream));${PAINT("daub4", "var(--rc,var(--dusk))")}}
 ${P} #verdict:not(.gold){font-style:italic;font-weight:400}
 ${P} #scoreBar{height:16px;border-radius:0;background:none}
 ${P} #scoreBar b,${P} .bar i b{border-radius:0;box-shadow:none;${PAINT("long5", "var(--dusk)")}}
@@ -203,5 +202,62 @@ ${P} .fp:nth-of-type(2n) .av{${PAINT("daub4", "var(--dusk)")}}
     was = now;
   }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-look"] });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", sky); else sky();
-  window.FriendPaint = { colors, sky };
+  // ---------- the paint takes each item's own color ----------
+  // The stroke behind a pick's photo, its outline and its score dab, the outline of the photo box, and the painted score, all in
+  // the color of the item itself (read from its photo the same way Your colors reads it), with an ink that reads on top.
+  const itemColor = new Map();
+  const lumOf = (hx) => { const n = parseInt(hx.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  async function colorOf(img, shoe) {
+    const src = img && (img.currentSrc || img.src); if (!src) return null;
+    if (itemColor.has(src)) return itemColor.get(src);
+    const I = window.FriendInsights; let out = null;
+    try {
+      let data = src;
+      if (!/^data:image\//.test(src)) {   // a photo just picked (not saved yet): copy it small so it can be read the same way
+        if (!img.complete || !img.naturalWidth) await img.decode();
+        const k = document.createElement("canvas"), r = Math.min(1, 160 / Math.max(img.naturalWidth, img.naturalHeight)); k.width = Math.round(img.naturalWidth * r); k.height = Math.round(img.naturalHeight * r);
+        k.getContext("2d").drawImage(img, 0, 0, k.width, k.height); data = k.toDataURL("image/jpeg", 0.85);
+      }
+      const c = I && I.thumbColors ? await I.thumbColors(data, shoe) : null, lab = c && (c.accent || c.main);
+      if (lab) { const L = Math.min(lab[0], 72);   // a white or very pale item is painted a shade deeper, so the paint still shows on the paper
+        out = I.labHex([L, lab[1], lab[2]]); }
+      else out = await smallColor(data);   // mostly white items (white sneakers with purple stripes): go by the little bits of color they do have
+    } catch {}
+    itemColor.set(src, out); return out;
+  }
+  // the color in a mostly white item: its biggest run of colorful pixels; if it has none, a soft warm grey
+  async function smallColor(data) {
+    const im = new Image(); im.src = data; await im.decode();
+    const N = 64, k = document.createElement("canvas"); k.width = k.height = N; const x = k.getContext("2d", { willReadFrequently: true }); x.drawImage(im, 0, 0, N, N);
+    const d = x.getImageData(0, 0, N, N).data, bins = {};
+    for (let o = 0; o < d.length; o += 4) {
+      const r = d[o], g = d[o + 1], b = d[o + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      if (mx - mn < 40 || mx > 245 && mn > 215) continue;
+      const hue = mx === mn ? 0 : mx === r ? ((g - b) / (mx - mn) + 6) % 6 : mx === g ? (b - r) / (mx - mn) + 2 : (r - g) / (mx - mn) + 4, bin = Math.floor(hue * 2);
+      (bins[bin] = bins[bin] || []).push([r, g, b]);
+    }
+    const best = Object.values(bins).sort((a, b) => b.length - a.length)[0];
+    if (!best || best.length < 12) return "#A8A39A";
+    const avg = [0, 1, 2].map((i) => Math.round(best.reduce((t, p) => t + p[i], 0) / best.length));
+    return "#" + avg.map((v) => v.toString(16).padStart(2, "0")).join("");
+  }
+  async function tint(el, img) {
+    if (!el || !img) return;
+    const col = await colorOf(img, false);
+    if (!col) return;
+    el.style.setProperty("--rc", col); el.style.setProperty("--ri", lumOf(col) > 0.3 ? "var(--plum)" : "var(--cream)");
+  }
+  let tq = false;
+  function tintAll() {
+    tq = false; if (window.LOOK !== "paint") return;
+    document.querySelectorAll(".pk").forEach((row) => tint(row, row.querySelector("img")));
+    document.querySelectorAll(".sheet .hd").forEach((hd) => tint(hd.closest(".sheet"), hd.querySelector("img")));
+    const photo = document.getElementById("photo");
+    if (photo && !photo.hidden && photo.src) { tint(document.getElementById("stage"), photo); tint(document.getElementById("result"), photo); }
+  }
+  const tintSoon = () => { if (!tq) { tq = true; requestAnimationFrame(tintAll); } };
+  addEventListener("pickschanged", () => setTimeout(tintAll, 0));
+  const watchTint = () => new MutationObserver(tintSoon).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["src", "hidden", "open"] });
+  if (document.body) watchTint(); else document.addEventListener("DOMContentLoaded", watchTint);
+  window.FriendPaint = { colors, sky, tintAll };
 })();
