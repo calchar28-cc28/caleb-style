@@ -16,7 +16,7 @@
 <script src="prior.js?v=1"></script>
 <script src="supabase.js?v=1"></script>
 <script src="cloud.js?v=5"></script>
-<script src="pieces.js?v=6"></script>
+<script src="pieces.js?v=8"></script>
 <script>(() => { const t = window.THEME.t; document.documentElement.style.background = t.intro; const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t.intro; })();</script>
 <link rel="preload" href="../fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
@@ -413,7 +413,7 @@ let ready = false, nextId = 1; const waiting = new Map();
 let worker = null;
 try {
   if (!window.FRIEND.profile) throw new Error("setup first");
-  worker = new Worker("worker.js?v=13");
+  worker = new Worker("worker.js?v=14");
   worker.onmessage = (e) => {
     const m = e.data;
     if (m.kind === "ready") { worker.postMessage({ kind: "profile", profile: window.FRIEND.profile }); ready = true; $("scoreBtn").disabled = !photoLoaded; if (photoLoaded) autoCrop(); else say(""); setTimeout(() => rejudgeSaved(), 1500); }

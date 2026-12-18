@@ -1,5 +1,5 @@
 // Friend Style scorer worker: the same OpenCV scorer as Caleb's app, but the profile comes from the friend's own setup (sent from the page).
-importScripts("../opencv-noeval.js", "../scorer.js?v=9", "lbf.js?v=1", "haar.js?v=1", "pieces.js?v=7");
+importScripts("../opencv-noeval.js", "../scorer.js?v=9", "lbf.js?v=1", "haar.js?v=1", "pieces.js?v=8");
 let PROFILE = null;
 const cvReady = new Promise((res) => { const t = () => (self.cv && self.cv.Mat ? res() : setTimeout(t, 40)); t(); });
 cvReady.then(() => postMessage({ kind: "ready" })).catch((e) => postMessage({ kind: "fail", error: String(e) }));

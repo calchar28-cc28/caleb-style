@@ -207,14 +207,57 @@
       // the first band is the top, unless it's already legs with no face above it (a photo of just the pants);
       // a later band is bottoms when it has legs, or it's a clear color change to something narrower than the top (no sleeves)
       let firstLegs = -1;
-      if (!F && info[0].legs > .45) firstLegs = 0;
+      // Same-color top and pants (a matching sweatsuit) read as one band. Find where the legs split apart (the crotch), then the
+      // top's hem just above it: the row where the fabric's lightness jumps most (the hem's fold and shadow), since the color doesn't change.
+      const rowAt = (y) => { let lo = 0, hi = sm.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (sm[m].y < y) lo = m + 1; else hi = m; } return lo; };
+      const crotchIn = (s) => {
+        const k = Math.max(4, Math.round(.05 * (s.b - s.a)));
+        for (let i = s.a; i + k <= s.b; i++) {
+          if (sm[i].y < yTop + .25 * span || rows[i].runs < 2) continue;
+          let n = 0; for (let j = i; j < i + k; j++) n += rows[j].runs >= 2; if (n >= .7 * k) return i;
+        }
+        return -1;
+      };
+      const hemAbove = (c) => {
+        const lo = Math.max(yTop + 2, sm[c].y - Math.round(.24 * span)), hi = sm[c].y - Math.round(.02 * span), e = [];
+        for (let y = lo; y < hi; y++) {
+          let t = 0, n = 0;
+          for (let x = 0; x < W; x++) { const a = (y - 2) * W + x, b = (y + 2) * W + x; if (cloth[a] && cloth[b]) { t += Math.abs(ld0[a * 3] - ld0[b * 3]); n++; } }
+          e.push({ y, v: n > 4 ? t / n : 0 });
+        }
+        if (e.length < 5) return null;
+        const sv = e.map((r, i) => ({ y: r.y, v: (e[Math.max(0, i - 1)].v + r.v + e[Math.min(e.length - 1, i + 1)].v) / 3 }));
+        const best = sv.reduce((a, b) => (b.v > a.v ? b : a)), med = sv.map((r) => r.v).sort((a, b) => a - b)[sv.length >> 1];
+        return best.v > 1.6 * med + 1 ? best.y : null;   // a clear hem line; otherwise no guess
+      };
+      const splitAt = (k, y) => {   // cut band k in two at row y: the top above, legs below
+        const s = info[k], at = rowAt(y);
+        if (at <= s.a + 3 || at >= s.b - 3) return false;
+        info.splice(k, 1, { ...s, b: at, y1: sm[at].y, legs: 0 }, { ...s, a: at, y0: sm[at].y, legs: 1 });
+        return true;
+      };
+      if (!F && info[0].legs > .45) {
+        // legs at the top with no face: just a pair of pants, unless there's a body above the legs (head, shoulders, a long torso)
+        const c = crotchIn(info[0]);
+        // (a skin area up top can be hands at the waistband, so it doesn't count; on pants alone the legs split within the top third)
+        const torso = c >= 0 && (shoulders >= 0 || sm[c].y > info[0].y0 + .45 * span);
+        if (torso) {
+          const hy = hemAbove(c), y = hy != null ? hy : sm[c].y - Math.round(.1 * span);
+          if (y - info[0].y0 > .2 * span && splitAt(0, y)) firstLegs = 1;   // the top has to be a real piece, not a waistband
+        }
+        if (firstLegs < 0) firstLegs = 0;
+      }
       else for (let i = 1; i < info.length; i++) {
         const s = info[i]; if (s.label) break;
         const lowEnough = s.y0 + (s.y1 - s.y0) / 2 > yTop + .35 * span && (s.y1 - s.y0) > .08 * span;   // a collar or a hand at the top isn't legs
         const longToFeet = s.y1 > yTop + .85 * span && (s.y1 - s.y0) > .3 * span && dLab(s.color, info[i - 1].color) > 12;   // wide-leg pants with no gap between the legs
         if ((s.legs > .3 && lowEnough) || longToFeet || (s.wide < .92 * info[0].wide && s.y0 > yTop + .25 * span && dLab(s.color, info[i - 1].color) > 15)) { firstLegs = i; break; }
       }
-      if (firstLegs < 0 && F) {   // matching top and pants: split where the legs begin, about 3.2 face-heights below the chin
+      if (firstLegs < 0 && F) {   // matching top and pants: split at the top's hem above the legs, else about 3 face-heights below the chin
+        const k0 = info.findIndex((s) => !s.label && s.y0 < chin + F[3] * 3.0 && s.y1 > chin + F[3] * 4.0), c = k0 >= 0 ? crotchIn(info[k0]) : -1, hy = c >= 0 ? hemAbove(c) : null;
+        if (hy != null && Math.abs(hy - (chin + F[3] * 3.0)) < 1.3 * F[3] && splitAt(k0, hy)) firstLegs = k0 + 1;
+      }
+      if (firstLegs < 0 && F) {
         const waist = chin + F[3] * 3.0;
         const k = info.findIndex((s) => !s.label && s.y0 < waist && s.y1 > waist + F[3]);
         if (k >= 0 && info[k].y1 - waist > F[3]) {
