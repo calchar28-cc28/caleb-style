@@ -96,15 +96,12 @@ ${P} .sec{font-style:italic;font-weight:400}
 /* a score: the number painted in a stroke of your accent, bars as paint dragged across, the reasons marked with little dabs */
 ${P} .sheet{border-radius:28px 28px 0 0;background:var(--cream)}
 ${P} #big:not(.shine){display:inline-block;font-family:var(--pen);font-variation-settings:normal;font-weight:600;color:var(--ri,var(--cream));padding:.1em .8em .16em .3em;${PAINT("long2", "var(--rc,var(--dusk))")}}
-/* a saved pick's header reads like a gallery label: photo, the score in its dab, and beside it the name, the store and the score line in pen */
-${P} .sheet .hd>div:has(.pt-label){display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;row-gap:2px;align-items:center}
-${P} .sheet .hd>div:has(.pt-label) .p{grid-row:1/3}
-${P} .sheet .hd>div:has(.pt-label) .s{grid-column:2;font-size:12.5px}
-${P} .pt-label{grid-column:2;min-width:0;display:grid;gap:3px}
-${P} .pt-label .nm{font-family:var(--serif);${SOFT};font-size:18px;font-weight:500;line-height:1.15;color:var(--plum);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-${P} .pt-label .st{font-size:12.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em}
-${P} .pt-label .ln{font-family:var(--pen);font-size:21px;font-weight:600;line-height:1.05;color:var(--rc,var(--dusk));filter:saturate(1.1) brightness(.9)}
-${P} .sheet .hd .p{display:grid;place-items:center;width:86px;height:86px;font-family:var(--pen);font-variation-settings:normal;font-size:32px;font-weight:600;line-height:1;color:var(--ri,var(--cream));${PAINT("daub4", "var(--rc,var(--dusk))")}}
+/* a saved pick's header: beside the photo, the score written in pen on a stripe of the item's color that fills the space, the score line under it */
+${P} .sheet .hd>div:has(.pt-label){display:grid;grid-template-columns:minmax(0,1fr);row-gap:4px;align-content:center}
+${P} .sheet .hd>div:has(.pt-label) .s{font-size:12.5px}
+${P} .pt-label .nm,${P} .pt-label .st{display:none}
+${P} .pt-label .ln{font-family:var(--pen);font-size:20px;font-weight:600;line-height:1.05;color:var(--rc,var(--dusk));filter:saturate(1.1) brightness(.9)}
+${P} .sheet .hd .p{display:flex;align-items:center;width:100%;height:72px;box-sizing:border-box;padding:2px 0 0 7%;font-family:var(--pen);font-variation-settings:normal;font-size:36px;font-weight:600;line-height:1;color:var(--ri,var(--cream));${PAINT("long2", "var(--rc,var(--dusk))")}}
 ${P} #verdict:not(.gold){font-style:italic;font-weight:400}
 ${P} #scoreBar{height:16px;border-radius:0;background:none}
 ${P} #scoreBar b,${P} .bar i b{border-radius:0;box-shadow:none;${PAINT("long5", "var(--dusk)")}}
