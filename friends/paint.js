@@ -17,6 +17,7 @@
 @font-face{font-family:"DM Sans";src:url(../fonts/looks/dm-sans-latin-500-normal.woff2) format("woff2");font-weight:500;font-style:normal;font-display:swap}
 @font-face{font-family:"DM Sans";src:url(../fonts/looks/dm-sans-latin-700-normal.woff2) format("woff2");font-weight:700;font-style:normal;font-display:swap}
 @property --pr{syntax:'<length>';inherits:false;initial-value:0px}
+:root:not([data-look=paint]) .pt-label{display:none}
 ${P}{--serif:"Fraunces",Georgia,serif;--sans:"DM Sans",system-ui,sans-serif;--pen:Caveat,cursive}
 ${P} h1,${P} h2,${P} h3,${P} #big,${P} #verdict,${P} .sec,${P} #pickBig,${P} .pk .t,${P} .pk .p,${P} .sheet .hd .p{${SOFT}}
 
@@ -95,7 +96,15 @@ ${P} .sec{font-style:italic;font-weight:400}
 /* a score: the number painted in a stroke of your accent, bars as paint dragged across, the reasons marked with little dabs */
 ${P} .sheet{border-radius:28px 28px 0 0;background:var(--cream)}
 ${P} #big:not(.shine){display:inline-block;font-family:var(--pen);font-variation-settings:normal;font-weight:600;color:var(--ri,var(--cream));padding:.1em .8em .16em .3em;${PAINT("long2", "var(--rc,var(--dusk))")}}
-${P} .sheet .hd .p{display:grid;place-items:center;width:96px;height:96px;font-family:var(--pen);font-variation-settings:normal;font-size:32px;font-weight:600;line-height:1;color:var(--ri,var(--cream));${PAINT("daub4", "var(--rc,var(--dusk))")}}
+/* a saved pick's header reads like a gallery label: photo, the score in its dab, and beside it the name, the store and the score line in pen */
+${P} .sheet .hd>div:has(.pt-label){display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;row-gap:2px;align-items:center}
+${P} .sheet .hd>div:has(.pt-label) .p{grid-row:1/3}
+${P} .sheet .hd>div:has(.pt-label) .s{grid-column:2;font-size:12.5px}
+${P} .pt-label{grid-column:2;min-width:0;display:grid;gap:3px}
+${P} .pt-label .nm{font-family:var(--serif);${SOFT};font-size:18px;font-weight:500;line-height:1.15;color:var(--plum);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+${P} .pt-label .st{font-size:12.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em}
+${P} .pt-label .ln{font-family:var(--pen);font-size:21px;font-weight:600;line-height:1.05;color:var(--rc,var(--dusk));filter:saturate(1.1) brightness(.9)}
+${P} .sheet .hd .p{display:grid;place-items:center;width:86px;height:86px;font-family:var(--pen);font-variation-settings:normal;font-size:32px;font-weight:600;line-height:1;color:var(--ri,var(--cream));${PAINT("daub4", "var(--rc,var(--dusk))")}}
 ${P} #verdict:not(.gold){font-style:italic;font-weight:400}
 ${P} #scoreBar{height:16px;border-radius:0;background:none}
 ${P} #scoreBar b,${P} .bar i b{border-radius:0;box-shadow:none;${PAINT("long5", "var(--dusk)")}}
@@ -265,8 +274,26 @@ ${P} .fp:nth-of-type(2n) .av{${PAINT("daub4", "var(--dusk)")}}
     tq = false; if (window.LOOK !== "paint") return;
     document.querySelectorAll(".pk").forEach((row) => tint(row, row.querySelector("img")));
     document.querySelectorAll(".sheet .hd").forEach((hd) => tint(hd.closest(".sheet"), hd.querySelector("img")));
+    document.querySelectorAll("#sheet .hd").forEach(label);
     const photo = document.getElementById("photo");
     if (photo && !photo.hidden && photo.src) { tint(document.getElementById("stage"), photo); tint(document.getElementById("result"), photo); }
+  }
+  // the label beside a saved pick's score: its name and store (kept in step as you edit them) and the score line for its score
+  const LINES = ["This one brings your palette out.", "This one makes your palette shine."];
+  function label(hd) {
+    const col = hd.querySelector(".p") && hd.querySelector(".p").parentElement; if (!col) return;
+    let lb = col.querySelector(".pt-label");
+    const f = hd.closest("form"), nm = f && f.querySelector("#eName"), st = f && f.querySelector("#eStore"), score = parseFloat(hd.querySelector(".p").textContent);
+    if (!lb) {
+      lb = document.createElement("div"); lb.className = "pt-label"; lb.innerHTML = `<div class="nm"></div><div class="st"></div><div class="ln"></div>`;
+      col.querySelector(".p").after(lb);
+      if (nm) nm.addEventListener("input", () => label(hd)); if (st) st.addEventListener("input", () => label(hd));
+    }
+    const name = nm ? nm.value.trim() : "", store = st ? st.value.trim() : "";
+    lb.querySelector(".nm").textContent = name; lb.querySelector(".st").textContent = store; lb.querySelector(".st").hidden = !store;
+    // the score lines from the core message: a miss lands on the piece, never the person
+    let h = 0; for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    lb.querySelector(".ln").textContent = !isFinite(score) ? "" : score >= 80 ? LINES[h % 2] : score >= 60 ? "Could work with the right pieces." : "Others score higher.";
   }
   const tintSoon = () => { if (!tq) { tq = true; requestAnimationFrame(tintAll); } };
   addEventListener("pickschanged", () => setTimeout(tintAll, 0));
