@@ -247,6 +247,7 @@ ${P} .fp:nth-of-type(2n) .av{${PAINT("daub4", "var(--dusk)")}}
     const src = img && (img.currentSrc || img.src); if (!src) return null;
     if (itemColor.has(src)) return itemColor.get(src);
     const I = window.FriendInsights; let out = null;
+    if (!I || !I.thumbColors || !I.labHex) { setTimeout(tintSoon, 400); return null; }   // the color reader isn't loaded yet: try again shortly, and don't remember a guess
     try {
       let data = src;
       if (!/^data:image\//.test(src)) {   // a photo just picked (not saved yet): copy it small so it can be read the same way
@@ -254,9 +255,11 @@ ${P} .fp:nth-of-type(2n) .av{${PAINT("daub4", "var(--dusk)")}}
         const k = document.createElement("canvas"), r = Math.min(1, 160 / Math.max(img.naturalWidth, img.naturalHeight)); k.width = Math.round(img.naturalWidth * r); k.height = Math.round(img.naturalHeight * r);
         k.getContext("2d").drawImage(img, 0, 0, k.width, k.height); data = k.toDataURL("image/jpeg", 0.85);
       }
-      const lab = await mainColor(data);
-      if (lab && I && I.labHex) { const L = Math.min(lab[0], 72);   // a white or very pale item is painted a shade deeper, so the paint still shows on the paper
-        out = I.labHex([L, lab[1], lab[2]]); }
+      let lab = await mainColor(data);
+      if (!lab) { const c = await I.thumbColors(data, shoe); lab = c && (c.accent || c.main); }   // a plain white item: the same read Your colors uses
+      if (lab) { const L = Math.max(26, Math.min(lab[0], 72));   // a white or very pale item is painted a shade deeper, and a very dark one a shade lighter, so the paint shows its color on the paper
+        const k = lab[0] < L ? Math.min(2, L / Math.max(lab[0], 1)) : 1;   // lifting a dark color keeps its hue (photos flatten dark colors toward grey)
+        out = I.labHex([L, lab[1] * k, lab[2] * k]); }
       else out = "#A8A39A";
     } catch {}
     itemColor.set(src, out); return out;
@@ -285,7 +288,7 @@ ${P} .fp:nth-of-type(2n) .av{${PAINT("daub4", "var(--dusk)")}}
       let near = 0; for (const e of edge) if (Math.hypot(l[0] - e[0], l[1] - e[1], l[2] - e[2]) < 9) { near++; if (near > 2) break; }
       if (near > 2) continue;                                             // looks like the background
       const cx = (i - N / 2) / (N / 2), cy = (j - N / 2) / (N / 2);
-      px.push({ l, w: 1.3 - 0.6 * Math.min(1, Math.hypot(cx, cy)) });   // the middle of the photo counts a little more
+      px.push({ l, y: j, w: 1.3 - 0.6 * Math.min(1, Math.hypot(cx, cy)) });   // the middle of the photo counts a little more
     }
     if (px.length < 25) return null;
     // a few rounds of grouping (k-means, 6 groups, started from spread-out lightnesses so dark items and skin or hair land apart)
@@ -297,16 +300,28 @@ ${P} .fp:nth-of-type(2n) .av{${PAINT("daub4", "var(--dusk)")}}
       cs = acc.map((a, ci) => (a[3] ? [a[0] / a[3], a[1] / a[3], a[2] / a[3]] : cs[ci]));
     }
     const size = cs.map((_, ci) => px.filter((p) => p.c === ci).reduce((t, p) => t + p.w, 0)), total = size.reduce((a, b) => a + b, 0);
+    // where each group sits from the top to the bottom of the item: a thin band along the very bottom is a sole or a hem
+    const ys = px.map((p) => p.y).sort((a, b) => a - b), y0 = ys[Math.floor(ys.length * 0.03)], y1 = ys[Math.floor(ys.length * 0.97)];
+    const midY = cs.map((_, ci) => { const m = px.filter((p) => p.c === ci); return m.length ? (m.reduce((t, p) => t + p.y, 0) / m.length - y0) / Math.max(1, y1 - y0) : 0.5; });
     let best = null, bs = -1;
     cs.forEach((c, ci) => {
-      const share = size[ci] / total; if (share < 0.06) return;
-      const C = Math.hypot(c[1], c[2]), score = share * (1 + C / 10) * (c[0] > 85 ? 0.4 : 1) * (c[0] > 70 && C < 10 ? 0.35 : 1);   // real color counts for a lot (purple stripes beat a gum sole); pale greys are usually the backdrop, not the item
+      const share = size[ci] / total; if (share < 0.05) return;
+      const C = Math.hypot(c[1], c[2]);
+      let score = share * (1 + C / 10);                       // real color counts for a lot, so purple stripes beat a white upper
+      if (c[0] > 85) score *= 0.4;                           // near white
+      if (c[0] > 70 && C < 10) score *= 0.35;                // pale grey: usually the backdrop
+      if (c[0] > 55 && C < 25) score *= 0.5;                 // cream, beige, light tan: the quiet base, so green stripes on a cream rugby win
+      if (midY[ci] > 0.72 && share < 0.4) score *= 0.3;      // the band along the bottom: a gum sole, not the shoe's color
       if (score > bs) { bs = score; best = c; }
     });
-    // a flat grey in the middle tones is usually backdrop or shadow; if there's a solid dark group (dark denim, black leather), that's the item
-    if (best && Math.hypot(best[1], best[2]) < 8 && best[0] > 42) {
-      const dark = cs.map((c, ci) => ({ c, share: size[ci] / total })).filter((q) => q.c[0] < 35 && q.share >= 0.15).sort((a, b) => b.share - a.share)[0];
-      if (dark) best = dark.c;
+    // When the winner is quiet (a flat mid grey, or cream and beige) and the item has a solid dark color too (dark denim, forest
+    // green stripes, black leather), the dark one is the item's color. Dark shades of one color can split into a few groups, so
+    // they're counted together; a dark that's nearly colorless only counts when the winner is a flat grey (shadow vs. black item).
+    const quietGrey = best && Math.hypot(best[1], best[2]) < 8 && best[0] > 42, quietLight = best && best[0] > 55 && Math.hypot(best[1], best[2]) < 25;
+    if (quietGrey || quietLight) {
+      const dk = cs.map((c, ci) => ({ c, w: size[ci] / total })).filter((q) => q.c[0] < 40 && (quietGrey || Math.hypot(q.c[1], q.c[2]) >= 4));
+      const w = dk.reduce((t, q) => t + q.w, 0);
+      if (w >= 0.18) best = [0, 1, 2].map((i) => dk.reduce((t, q) => t + q.c[i] * q.w, 0) / w);
     }
     return best;
   }
