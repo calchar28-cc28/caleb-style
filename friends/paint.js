@@ -27,6 +27,9 @@ ${P} #strip{height:var(--paint-h,400vh)!important}
 ${P} main{gap:30px}
 ${P} .card{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:0;padding:6px 0}
 ${P} .card::after{display:none}
+/* a little structure: a thin, quiet brush line between sections */
+${P} main>.card{position:relative;padding-top:26px}
+${P} main>.card~.card::before{content:"";position:absolute;left:-6px;right:-6px;top:0;height:7px;opacity:.28;pointer-events:none;${PAINT("long5", "var(--plum)")}}
 ${P} #top h1{font-size:50px;font-weight:500;letter-spacing:-.01em}
 ${P} .card h2{font-size:48px;font-weight:500;line-height:1.05}
 /* the italic word in each title gets a thin brush stroke underneath, in your accent color */
@@ -59,8 +62,7 @@ ${P} .chip{border-radius:0;background:transparent;box-shadow:none;color:var(--pl
 ${P} .chip[aria-pressed=true],${P} #pieceChips .chip[aria-pressed=true]{color:var(--cream);${PAINT("short3", "var(--plum)")}}
 
 /* the scoring card */
-/* the photo spot: a soft glow of white paper with no edges, and the photo printed into it */
-${P} #stage{border-radius:0;background:radial-gradient(ellipse 72% 62% at 50% 50%,rgba(255,255,255,.78),rgba(255,255,255,.45) 45%,rgba(255,255,255,0) 75%);box-shadow:none}
+${P} #stage{border-radius:0;background:#fff;box-shadow:0 1px 0 rgba(0,0,0,.04)}
 ${P} .sheet .hd img{border-radius:0}
 ${P} #stage img,${P} #box,${P} #pickBig{border-radius:0}
 ${P} #pickBig{font-style:italic;font-weight:400}
