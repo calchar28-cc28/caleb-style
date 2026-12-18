@@ -1,4 +1,4 @@
-// Friend Style looks: seven ways the app can look, all in the friend's own colors and gradient. Only shape and type change.
+// Friend Style looks: eight ways the app can look, all in the friend's own colors and gradient. Only shape and type change.
 // Classic is the house look (exactly the app as it was). The app suggests one from the face reading, and people can switch anytime.
 (function () {
   "use strict";
@@ -12,12 +12,14 @@
       tile: { font: "'Libre Caslon Text', serif", size: 28, r: "6px", extra: "border: 1px solid rgba(31,42,68,.3);" } },
     editorial: { name: "Editorial", fonts: null,   // the house type (Instrument Serif, Alegreya Sans) plus Caveat for handwriting; all of its styling lives in editorial.js
       tile: { font: "'Instrument Serif', serif; font-style: italic", size: 34, r: "0", extra: "border: 1px solid rgba(31,42,68,.35);" } },
+    paint: { name: "Paint", fonts: null,   // Fraunces and DM Sans with real paint strokes and dabs; all of its styling lives in paint.js
+      tile: { font: "'Fraunces', serif; font-style: italic; font-variation-settings: 'SOFT' 100, 'WONK' 1", size: 32, r: "0", extra: "border: 1px solid rgba(31,42,68,.3);" } },
     romantic: { name: "Romantic", fonts: "family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Mulish:wght@300;400;600&family=Pinyon+Script",
       tile: { font: "'Pinyon Script', cursive", size: 36, r: "40px", extra: "" } },
     dreamy: { name: "Dreamy", fonts: "family=Quicksand:wght@300;400;500;600;700",
       tile: { font: "Quicksand, sans-serif; font-weight: 300", size: 32, r: "30px", extra: "background: rgba(255,255,255,.7); border: 1px solid rgba(93,134,191,.35);" } },
   };
-  const ORDER = ["classic", "sharp", "tailored", "film", "editorial", "romantic", "dreamy"];
+  const ORDER = ["classic", "sharp", "tailored", "film", "editorial", "paint", "romantic", "dreamy"];
   const sparkle = (fill) => `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cpath d='M10 0 L12 8 L20 10 L12 12 L10 20 L8 12 L0 10 L8 8 Z' fill='${fill}'/%3E%3C/svg%3E")`;
   const divider = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='10' viewBox='0 0 72 10'%3E%3Cpath d='M0 5 H30 M42 5 H72' stroke='%231F4E8C' stroke-width='.8'/%3E%3Cpath d='M36 0 L37.4 3.6 L41 5 L37.4 6.4 L36 10 L34.6 6.4 L31 5 L34.6 3.6 Z' fill='%235D86BF'/%3E%3C/svg%3E")`;
 
@@ -290,7 +292,7 @@ ${SIZES}`;
   // to crisp looks, soft jaws and arched brows to curved ones, strong contrast to bold looks, gentle coloring to airy ones).
   const PROTO = {
     classic: [0.5, 0.45, 0.5, 0.6], sharp: [0.72, 0.6, 0.45, 0.8], tailored: [0.6, 0.45, 0.4, 0.55], film: [0.55, 0.45, 0.6, 0.35],
-    editorial: [0.55, 0.3, 0.7, 0.8], romantic: [0.3, 0.2, 0.55, 0.6], dreamy: [0.3, 0.3, 0.4, 0.3],
+    editorial: [0.55, 0.3, 0.7, 0.8], paint: [0.4, 0.3, 0.65, 0.65], romantic: [0.3, 0.2, 0.55, 0.6], dreamy: [0.3, 0.3, 0.4, 0.3],
   };
   function recommend(levels) {
     if (!levels) return "classic";

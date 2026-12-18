@@ -64,3 +64,39 @@ def swatch(name, W, H, seed):
 for i, seed in enumerate([7, 31, 58, 104, 233], 1):
     swatch(f"long{i}", 468, 180, seed)     # a long stroke (2.6 wide to 1 tall)
     swatch(f"short{i}", 324, 180, seed + 1)  # a short chip (1.8 to 1)
+
+def daub(name, D, seed):
+    """A round blob of paint, as if pressed down with a loaded brush and twisted: a wobbly edge, a thicker rim, swirled ridges."""
+    S = 2; d = D * S
+    rng = np.random.default_rng(seed)
+    y, x = np.mgrid[0:d, 0:d].astype(np.float32)
+    cx = cy = d / 2
+    r = np.hypot(x - cx, y - cy); th = np.arctan2(y - cy, x - cx)
+    ring = lambda n, k: np.interp(th, np.linspace(-np.pi, np.pi, n + 1), np.r_[k, k[0]])
+    edge_n = rng.random(9) * 2 - 1; fine_n = rng.random(40) * 2 - 1
+    R = d * 0.42 * (1 + 0.07 * ring(8, edge_n[:8]) + 0.02 * ring(39, fine_n[:39]))
+    shape = r < R
+    # ridges that follow the twist of the brush, a raised rim, a lump where it was pressed
+    # brush lines running one way across the dab (each blob at its own angle), with a gentle curve
+    ang = rng.random() * np.pi
+    big = smooth(rng, d * 2, d * 2, int(d / 9), 6) * 0.6 + smooth(rng, d * 2, d * 2, int(d / 22), 4) * 0.4
+    big = np.asarray(Image.fromarray((big * 255).astype(np.uint8)).rotate(np.degrees(ang), resample=Image.BICUBIC), dtype=np.float32) / 255
+    groove = big[d // 2: d // 2 + d, d // 2: d // 2 + d]
+    rim = np.exp(-np.clip(R - r, 0, None) / (0.05 * d))
+    lump = np.exp(-((x - cx + 0.08 * d) ** 2 + (y - cy + 0.06 * d) ** 2) / (2 * (0.18 * d) ** 2))
+    height = (groove * 0.8 + rim * 0.6 + lump * 0.7) * shape
+    height = np.asarray(Image.fromarray((np.clip(height / height.max(), 0, 1) * 255).astype(np.uint8)).filter(__import__("PIL.ImageFilter", fromlist=["x"]).GaussianBlur(3.0)), dtype=np.float32) / 255
+    gy, gx = np.gradient(height * 14.0)
+    n = np.dstack([-gx, -gy, np.ones_like(gx)]); n /= np.linalg.norm(n, axis=2, keepdims=True)
+    L = np.array([-0.45, -0.65, 0.62]); L /= np.linalg.norm(L)
+    Hv = L + np.array([0, 0, 1.0]); Hv /= np.linalg.norm(Hv)
+    lum = (n @ L - L[2]) * 1.3 + np.clip(n @ Hv, 0, 1) ** 28 * 0.55 + (smooth(rng, d, d, 4, 4) - 0.5) * 0.18
+    shade = np.zeros((d, d, 4), np.float32); white = lum > 0
+    shade[..., :3] = np.where(white[..., None], 255, 0)
+    shade[..., 3] = np.where(white, np.clip(lum, 0, 1) * 0.9, np.clip(-lum, 0, 1) * 0.8) * 255 * shape
+    m = Image.fromarray((shape * 255).astype(np.uint8)).resize((D, D), Image.LANCZOS)
+    mask = Image.new("RGBA", (D, D), (255, 255, 255, 0)); mask.putalpha(m); mask.save(f"paint/{name}-shape.png")
+    Image.fromarray(shade.astype(np.uint8), "RGBA").resize((D, D), Image.LANCZOS).save(f"paint/{name}-shade.png")
+
+for i, seed in enumerate([5, 19, 42, 77, 150], 1):
+    daub(f"daub{i}", 200, seed)    # round blobs for scores and avatars (Paint look)

@@ -1,0 +1,136 @@
+// Paint: the app as a painter's table. Warm flat paper, a soft round serif (Fraunces) with DM Sans, and real paint everywhere a
+// color shows up: buttons and tabs are brush strokes, scores sit in dabs of paint, each pick's photo rests on a stroke of one of
+// your core colors, score bars are paint dragged across, and the palette reveal lands as a splat from your finger.
+// The paint is made by tools/paint-swatches.py (paint/long1-5, short1-5, daub1-5): a shape and a shading layer, tinted with your colors.
+// Everything here only applies while the Paint look is on (:root[data-look=paint]); every other look stays exactly as it is.
+(function () {
+  "use strict";
+  const P = ":root[data-look=paint]";
+  const M = (k) => `-webkit-mask:url(paint/${k}-shape.png) center/100% 100% no-repeat;mask:url(paint/${k}-shape.png) center/100% 100% no-repeat`;
+  const PAINT = (k, color) => `background:url(paint/${k}-shade.png) center/100% 100% no-repeat,${color};${M(k)}`;
+  const SOFT = "font-variation-settings:'SOFT' 100,'WONK' 1";
+  const rows = [1, 2, 3, 4].map((k) => `${P} .pk:nth-of-type(4n+${k}){--rc:var(--pc${k});--ri:var(--pi${k});--rv:${k};--rk:long${k};--rd:daub${k}}`).join("\n");
+  const CSS = `
+@font-face{font-family:"Fraunces";src:url(../fonts/looks/fraunces-latin-full-normal.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:"Fraunces";src:url(../fonts/looks/fraunces-latin-full-italic.woff2) format("woff2");font-weight:100 900;font-style:italic;font-display:swap}
+@font-face{font-family:"DM Sans";src:url(../fonts/looks/dm-sans-latin-400-normal.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"DM Sans";src:url(../fonts/looks/dm-sans-latin-500-normal.woff2) format("woff2");font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:"DM Sans";src:url(../fonts/looks/dm-sans-latin-700-normal.woff2) format("woff2");font-weight:700;font-style:normal;font-display:swap}
+@property --pr{syntax:'<length>';inherits:false;initial-value:0px}
+${P}{--serif:"Fraunces",Georgia,serif;--sans:"DM Sans",system-ui,sans-serif}
+${P} h1,${P} h2,${P} h3,${P} #big,${P} #verdict,${P} .sec,${P} #pickBig,${P} .pk .t,${P} .pk .p,${P} .sheet .hd .p{${SOFT}}
+
+/* the page: flat warm paper, no gradient (hidden, not removed, so it keeps its size for the other looks) */
+${P} #sky{background:var(--cream)}
+${P} #strip{visibility:hidden}
+${P} main{gap:30px}
+${P} .card{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:0;padding:6px 0}
+${P} .card::after{display:none}
+${P} #top h1{font-size:50px;font-weight:500;letter-spacing:-.01em}
+${P} .card h2{font-size:48px;font-weight:500;line-height:1.05}
+/* the italic word in each title sits on a stroke of your accent color */
+${P} h1 em,${P} h2 em{position:relative;isolation:isolate;display:inline-block;font-style:italic;font-weight:400}
+${P} h1 em::before,${P} h2 em::before{content:"";position:absolute;left:-.14em;right:-.2em;top:.48em;bottom:-.02em;z-index:-1;opacity:.8;${PAINT("long2", "var(--dusk)")}}
+${P} #picksTitle em::before{${PAINT("long3", "var(--dusk)")}}
+${P} #top h1 em::before{${PAINT("long1", "var(--dusk)")}}
+
+/* buttons: brush strokes; the main one in your ink, the quieter ones in a light wash of your accent */
+${P} .solid{border-radius:0;box-shadow:none;color:var(--cream);font-weight:700;min-height:56px;${PAINT("long1", "var(--plum)")}}
+${P} .solid:disabled{opacity:.55}
+/* room for the dry-brush end on the right, so words never run into the bristles */
+${P} .solid,${P} .soft{padding-left:20px!important;padding-right:34px!important;white-space:nowrap}
+${P} #backup button{flex:1;min-width:0}
+/* two strokes side by side: a little smaller type so the words stay clear of the bristles */
+${P} .btns button,${P} .foot button,${P} #backup button,${P} #tools .soft{font-size:14.5px!important;padding-left:12px!important;padding-right:26px!important}
+${P} .soft{border-radius:0;box-shadow:none;color:var(--plum);font-weight:500;min-height:52px;${PAINT("long3", "color-mix(in srgb,var(--coral) 32%,var(--cream))")}}
+${P} .btns .soft:nth-child(2n),${P} #tools .soft:nth-of-type(3){${PAINT("long5", "color-mix(in srgb,var(--coral) 32%,var(--cream))")}}
+${P} #myColors,${P} #myFriends{border-radius:0;box-shadow:none;background:none}
+${P} #myLook{border-radius:0;box-shadow:none;color:var(--cream);${PAINT("daub2", "var(--dusk)")}}
+${P} #myLook .aa{font-family:var(--serif);font-style:italic}
+${P} #setup input,${P} #save input,${P} .sheet input,${P} #restoreBox textarea{border-radius:0;background:transparent;box-shadow:inset 0 -2px 0 var(--plum)}
+${P} .sel select{border-radius:0;${PAINT("short2", "var(--plum)")}}
+
+/* tabs and filters: plain words; the one you're on gets a short stroke of paint */
+${P} .mode,${P} #viewToggle{background:none;box-shadow:none;border-radius:0;padding:0;gap:6px}
+${P} .mode button,${P} #viewToggle button{border-radius:0;background:transparent;color:var(--plum);font-weight:500;min-height:44px;padding:0 30px 0 20px}
+${P} .mode button[aria-pressed=true],${P} #viewToggle button[aria-selected=true]{color:var(--cream);${PAINT("short1", "var(--plum)")}}
+${P} .chip{border-radius:0;background:transparent;box-shadow:none;color:var(--plum)}
+${P} .chip[aria-pressed=true],${P} #pieceChips .chip[aria-pressed=true]{color:var(--cream);${PAINT("short3", "var(--plum)")}}
+
+/* the scoring card */
+${P} #stage{border-radius:0;background:#fff;box-shadow:0 1px 0 rgba(0,0,0,.04)}
+${P} #stage img,${P} #box,${P} #pickBig{border-radius:0}
+${P} #pickBig{font-style:italic;font-weight:400}
+
+/* My picks: each photo rests on a stroke of one of your core colors; the score sits in a dab of the same paint */
+${rows}
+${P} .pk,${P} .pk.top{position:relative;isolation:isolate;grid-template-columns:72px minmax(0,1fr) auto;gap:14px;background:none;box-shadow:none;border-radius:0;padding:10px 0}
+${P} .pk::before{content:"";position:absolute;left:-4px;top:50%;width:76px;height:66px;margin-top:-30px;z-index:-1;transform:rotate(-5deg);background:url(paint/long1-shade.png) center/100% 100% no-repeat,var(--rc,var(--dusk));-webkit-mask:url(paint/long1-shape.png) center/100% 100% no-repeat;mask:url(paint/long1-shape.png) center/100% 100% no-repeat}
+${P} .pk:nth-of-type(2n)::before{transform:rotate(4deg);left:-2px}
+${P} .pk:nth-of-type(3n)::before{transform:rotate(-2deg);background:url(paint/long4-shade.png) center/100% 100% no-repeat,var(--rc,var(--dusk));-webkit-mask-image:url(paint/long4-shape.png);mask-image:url(paint/long4-shape.png)}
+${P} .pk img{width:60px;height:60px;border-radius:0;box-shadow:none;background:#fff;object-fit:contain}
+${P} .pk .t,${P} .pk.top .t{font-family:var(--serif);font-size:19px;font-weight:500;line-height:1.2;color:var(--plum)}
+${P} .pk .t a{color:inherit;text-decoration:none}
+${P} .pk .s{font-size:13px}
+${P} .pk .p,${P} .pk.top .p{display:grid;place-items:center;width:62px;height:62px;margin-left:auto;font-size:16px;font-weight:600;color:var(--ri,var(--cream));background:url(paint/daub1-shade.png) center/100% 100% no-repeat,var(--rc,var(--dusk));-webkit-mask:url(paint/daub1-shape.png) center/100% 100% no-repeat;mask:url(paint/daub1-shape.png) center/100% 100% no-repeat}
+${P} .pk:nth-of-type(2n) .p{background:url(paint/daub3-shade.png) center/100% 100% no-repeat,var(--rc,var(--dusk));-webkit-mask-image:url(paint/daub3-shape.png);mask-image:url(paint/daub3-shape.png)}
+${P} .pk:nth-of-type(3n) .p{background:url(paint/daub5-shade.png) center/100% 100% no-repeat,var(--rc,var(--dusk));-webkit-mask-image:url(paint/daub5-shape.png);mask-image:url(paint/daub5-shape.png)}
+${P} .pk.top .p{width:70px;height:70px;font-size:17px}
+${P} .pk .x{display:block;margin:2px auto 0;font-size:12px}
+${P} .sec{font-style:italic;font-weight:400}
+
+/* a score: the number painted in a stroke of your accent, bars as paint dragged across, the reasons marked with little dabs */
+${P} .sheet{border-radius:28px 28px 0 0;background:var(--cream)}
+${P} #big:not(.shine){display:inline-block;color:var(--cream);padding:.1em .8em .16em .3em;${PAINT("long2", "var(--dusk)")}}
+${P} .sheet .hd img{border-radius:0}
+${P} .sheet .hd .p{display:grid;place-items:center;width:96px;height:96px;font-size:26px;color:var(--cream);${PAINT("daub4", "var(--dusk)")}}
+${P} #verdict:not(.gold){font-style:italic;font-weight:400}
+${P} #scoreBar{height:16px;border-radius:0;background:none}
+${P} #scoreBar b,${P} .bar i b{border-radius:0;box-shadow:none;${PAINT("long5", "var(--dusk)")}}
+${P} .bar i{height:12px;border-radius:0;background:none}
+${P} .why.good li::before,${P} .why.bad li::before{content:"";width:13px;height:13px;align-self:center;${PAINT("daub1", "var(--good)")}}
+${P} .why.bad li::before{${PAINT("daub2", "var(--bad)")}}
+${P} #rank,${P} .ph,${P} .tapbox,${P} .cr-tile{border-radius:0}
+${P} .ph img,${P} .phs img,${P} .favs img{border-radius:0}
+
+/* Your colors: strokes and dabs of real paint */
+${P} #colorsSheet .cs-top span{aspect-ratio:2.6/1;border-radius:0;box-shadow:none}
+${[1, 2, 3].map((k) => `${P} #colorsSheet .cs-top>div:nth-child(${k}) span{${M("long" + k)};background-image:url(paint/long${k}-shade.png);background-size:100% 100%}`).join("\n")}
+${P} #colorsSheet .cs-top strong{font-family:var(--serif);font-style:italic;font-weight:500;font-size:18px}
+${P} #colorsSheet .cs-pal span{width:46px;height:46px;border-radius:0;box-shadow:none}
+${[1, 2, 3, 4, 5].map((k) => `${P} #colorsSheet .cs-pal>div:nth-child(5n+${k}) span{${M("daub" + k)};background-image:url(paint/daub${k}-shade.png);background-size:100% 100%}`).join("\n")}
+
+/* the palette reveal: each color lands as a splat that spreads out from your finger */
+${P} #story .st-flood{clip-path:none;--pr:0px;-webkit-mask:url(paint/daub3-shape.png) no-repeat;mask:url(paint/daub3-shape.png) no-repeat;-webkit-mask-size:var(--pr) var(--pr);mask-size:var(--pr) var(--pr);-webkit-mask-position:calc(var(--x) - var(--pr) / 2) calc(var(--y) - var(--pr) / 2);mask-position:calc(var(--x) - var(--pr) / 2) calc(var(--y) - var(--pr) / 2);transition:--pr 1.1s cubic-bezier(.3,.6,.2,1)}
+${P} #story .st-flood.open{--pr:420vmax}
+${P} #story .st-flood::before{background:url(paint/long2-shade.png) center/180% 140% no-repeat;opacity:.55}
+${P} #story .st-flood .st-rank em{font-style:italic}
+${P} #story .st-four div{border-radius:0;box-shadow:none;aspect-ratio:2.6/1;align-items:center;padding:0 14% 0 9%;font-family:var(--serif);font-style:italic;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+${[1, 2, 3, 4].map((k) => `${P} #story .st-four>div:nth-child(${k}){${M("long" + k)};background-image:url(paint/long${k}-shade.png);background-size:100% 100%}`).join("\n")}
+${[1, 2, 3, 4, 5].map((k) => `${P} #story .st-six>div:nth-child(5n+${k}) span,${P} #story .st-dots>div:nth-child(5n+${k}) span{border-radius:0;box-shadow:none;${M("daub" + k)};background-image:url(paint/daub${k}-shade.png);background-size:100% 100%}`).join("\n")}
+${P} #story .st-btns button{border-radius:0!important}
+${P} #story .st-btns button:first-child{${M("long1")}}
+${P} #story .st-btns button:last-child{${M("long3")}}
+
+/* friends: each avatar is a dab of paint */
+${P} .fp{background:transparent;box-shadow:none;border-radius:0}
+${P} .fp .av{border-radius:0;box-shadow:none;${PAINT("daub2", "var(--dusk)")}}
+${P} .fp:nth-of-type(2n) .av{${PAINT("daub4", "var(--dusk)")}}
+
+@media (prefers-reduced-motion:reduce){${P} #story .st-flood{transition:none}}`;
+
+  const style = document.createElement("style"); style.id = "paintCss"; style.textContent = CSS; document.head.appendChild(style);
+
+  // your four core colors, for the strokes behind each pick, with an ink that reads on each one
+  function colors() {
+    const T = window.THEME, core = (T && T.core) || [], r = document.documentElement.style;
+    const lum = (hx) => { const n = parseInt(hx.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+    for (let k = 1; k <= 4; k++) {
+      const c = core[k - 1], hex = c && /^#[0-9a-f]{6}$/i.test(c[1]) ? c[1] : null;
+      if (!hex) continue;
+      r.setProperty(`--pc${k}`, hex); r.setProperty(`--pi${k}`, lum(hex) > 0.35 ? "var(--plum)" : "var(--cream)");
+    }
+  }
+  colors();
+  window.FriendPaint = { colors };
+})();
