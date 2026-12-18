@@ -1,4 +1,4 @@
-// Weekly finds: a button next to My colors that opens its own page. Every Monday a new drop lands in suggestions.json:
+// Weekly finds: a button in the top right corner, just above-right of your name, that opens its own page. Every Monday a new drop lands in suggestions.json:
 // items picked out for one person (by username or first name) and already scored on their profile, 80% or more only.
 // The first visit plays it as a search: searching, found one, search for more, best one last. Then it's a list.
 // Each find is re-scored on the phone's own profile first, and only shows if it still scores 80% or more there.
@@ -14,7 +14,8 @@
 
   const css = document.createElement("style");
   css.textContent = `
-#mySuggest{justify-self:start;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 14px 6px 10px;font-weight:500;font-size:16px;color:var(--plum);background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px var(--line)}
+#top{position:relative}
+#mySuggest{position:absolute;top:-46px;right:4px;margin:0;white-space:nowrap;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 14px 6px 10px;font-weight:500;font-size:16px;color:var(--plum);background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px var(--line)}
 #mySuggest b{height:22px;padding:0 8px;border-radius:999px;display:grid;place-items:center;background:var(--plum);color:var(--cream);font-size:12px;font-weight:700;letter-spacing:.04em}
 #mySuggest::after{content:"›";opacity:.5}
 #suggestSheet[open]{display:flex;flex-direction:column}
