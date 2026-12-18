@@ -1,8 +1,7 @@
 // The learning voice: what your own picks say, said quietly and only once there's real evidence.
-// Under 15 saved items it stays silent. From 15, a short note sits right under the "My picks" title, about all your pieces:
-// on All, the color running through them and their warm or cool lean, with your top three colors as dots ("Mostly deep blues,
-// leaning cool"); on Bottoms, the cut that keeps winning ("Mostly straight-leg fits"). Tapping it opens your top 3 colors and how
-// much of your palette shows up in your picks. If nothing clearly stands out, the note says less or nothing.
+// Under 15 saved items it stays silent. From 15, a "Colors" button sits top right of My picks with your top three colors as dots.
+// Tapping it opens the words ("Mostly deep blues, leaning cool"), your top 3 colors across all your pieces, your pant cut if one
+// keeps winning, and how much of your palette shows up in your picks, with a nudge toward the three you've picked least.
 // Colors come from each item's thumbnail (its real color: whites, greys and shadows don't count; shoes skip the sole).
 (function () {
   "use strict";
@@ -137,27 +136,18 @@
     return { n: items.length, list, families: famList, neutrals, topN: top.length, top3, palette, read: items.filter((g) => cache[g.id] && cache[g.id].accent).length };
   }
 
-  // ---------- the quiet note under the My picks title, which opens your colors ----------
+  // ---------- the Colors button, top right of My picks, which opens your colors ----------
   let seq = 0;
   async function paint(groups, ctx) {
-    const mine = ++seq, title = document.getElementById("picksTitle") || document.querySelector("#picks h2");
-    if (!title || !ctx) return;
-    let btn = document.getElementById("picksSay");
-    if (!btn) { btn = document.createElement("button"); btn.type = "button"; btn.id = "picksSay"; btn.className = "say"; title.after(btn); }   // right under "My picks", above Pieces / Outfits
+    const mine = ++seq, card = document.getElementById("picks");
+    if (!card || !ctx) return;
+    let btn = document.getElementById("picksColors");
+    if (!btn) { btn = document.createElement("button"); btn.type = "button"; btn.id = "picksColors"; btn.setAttribute("aria-label", "Your top colors"); card.appendChild(btn); }
     const o = await observe(groups); if (mine !== seq) return;
-    const get = (k) => o.list.find((x) => x.kind === k);
-    let text = "";
-    if (ctx.filter === "Bottoms") { const c = get("cut"); if (c) text = "Mostly " + c.text; }
-    else if (ctx.filter === "All") {
-      const c = get("color"), l = get("lean");
-      if (c) text = "Mostly " + c.text + (l ? ", leaning " + l.text : "");
-      else if (l) text = "Leaning " + l.text;
-      else if (o.top3 && o.top3.length) text = "Your top colors";
-    }
-    btn.hidden = !text; if (!text) return;
-    // your top three colors as little overlapping dots after the words, like the My colors button
-    const dots = ctx.filter !== "All" ? "" : (o.top3 || []).map((q) => `<i style="background:${esc(q.hex)}"></i>`).join("");
-    btn.innerHTML = `<span>${esc(text)}</span>${dots ? `<em class="dots" aria-hidden="true">${dots}</em>` : ""}<b aria-hidden="true">›</b>`;
+    const on = !!(o.top3 && o.top3.length);
+    btn.hidden = !on; card.classList.toggle("hasColors", on); if (!on) return;
+    // top right of My picks, like Build and Add friends on the other cards: your top three colors as little overlapping dots
+    btn.innerHTML = `<span class="dots" aria-hidden="true">${o.top3.map((q) => `<i style="background:${esc(q.hex)}"></i>`).join("")}</span><span>Colors</span><b aria-hidden="true">›</b>`;
     btn.onclick = () => open(o);
   }
 
@@ -172,7 +162,7 @@
     const list = (a) => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
     f.innerHTML = `<div tabindex="-1" autofocus style="outline:none"></div>
       <h3>Your top <em>colors</em></h3>
-      <p class="note cs-sub">From the ${o.read} of your ${o.n} pieces with a clear color.${lean ? " Leaning " + esc(lean.text) + "." : ""}</p>
+      <p class="note cs-sub">${(() => { const c = o.list.find((x) => x.kind === "color"); const bits = [c ? "Mostly " + c.text : "", lean ? (c ? "leaning " : "Leaning ") + lean.text : ""].filter(Boolean).join(", "); return esc(bits ? bits + ". " : ""); })()}From the ${o.read} of your ${o.n} pieces with a clear color.</p>
       <div class="cs-top">${(o.top3 || []).map((q, i) => `<div><span style="background:${esc(q.hex)}"></span><strong>${i + 1} · ${esc(q.name.charAt(0).toUpperCase() + q.name.slice(1))}</strong><small>${q.n} piece${q.n === 1 ? "" : "s"}</small></div>`).join("")}</div>
       ${cut ? `<p class="note">Pants: mostly ${esc(cut.text)}.</p>` : ""}
       ${pal.length ? `<h3 style="margin-top:6px">Your <em>palette</em> in your picks</h3>
@@ -184,12 +174,11 @@
   }
 
   const css = document.createElement("style");
-  css.textContent = `#picksSay[hidden]{display:none}
-#picksSay{display:flex;align-items:center;gap:8px;margin:6px 0 4px 2px;padding:0;min-height:0;background:none;box-shadow:none;font:inherit;font-size:15px;color:var(--muted);text-align:left;cursor:pointer}
-#picksSay .dots{display:inline-flex;font-style:normal;margin-left:2px}
-#picksSay .dots i{width:18px;height:18px;border-radius:50%;flex:none;box-shadow:0 0 0 2px var(--cream)}
-#picksSay .dots i+i{margin-left:-5px}
-#picksSay b{font-weight:400;font-size:19px;line-height:1;margin-left:2px}
+  css.textContent = `#picks.hasColors{position:relative}#picks.hasColors>h2{padding-right:128px}
+#picksColors{position:absolute;top:24px;right:20px;display:flex;align-items:center;gap:6px;min-height:40px;margin:0;padding:6px 12px 6px 10px;border-radius:999px;font-weight:500;font-size:16px;color:var(--plum);background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px var(--line);white-space:nowrap}
+#picksColors[hidden]{display:none}
+#picksColors .dots{display:inline-flex}#picksColors .dots i{width:20px;height:20px;border-radius:50%;box-shadow:0 0 0 2px var(--cream)}#picksColors .dots i+i{margin-left:-6px}
+#picksColors b{font-weight:400;font-size:18px;line-height:1}
 #colorsSheet form{gap:10px}
 #colorsSheet h3{font-size:24px}
 #colorsSheet .cs-sub{margin:-6px 0 0;font-size:15px}
