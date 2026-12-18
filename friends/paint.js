@@ -33,9 +33,9 @@ ${P} .card{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop
 ${P} .card::after{display:none}
 ${P} #top h1{font-size:50px;font-weight:500;letter-spacing:-.01em}
 ${P} .card h2{font-size:48px;font-weight:500;line-height:1.05}
-/* the italic word in each title sits on a stroke of your accent color */
+/* the italic word in each title gets a thin brush stroke underneath, in your accent color */
 ${P} h1 em,${P} h2 em{position:relative;isolation:isolate;display:inline-block;font-style:italic;font-weight:400}
-${P} h1 em::before,${P} h2 em::before{content:"";position:absolute;left:-.14em;right:-.2em;top:.48em;bottom:-.02em;z-index:-1;opacity:.8;${PAINT("long2", "var(--dusk)")}}
+${P} h1 em::before,${P} h2 em::before{content:"";position:absolute;left:.02em;right:.02em;bottom:-.1em;height:.16em;z-index:-1;opacity:.9;${PAINT("long2", "var(--dusk)")}}
 ${P} #picksTitle em::before{${PAINT("long3", "var(--dusk)")}}
 ${P} #top h1 em::before{${PAINT("long1", "var(--dusk)")}}
 
@@ -67,12 +67,10 @@ ${P} #stage{border-radius:0;background:#fff;box-shadow:0 1px 0 rgba(0,0,0,.04)}
 ${P} #stage img,${P} #box,${P} #pickBig{border-radius:0}
 ${P} #pickBig{font-style:italic;font-weight:400}
 
-/* My picks: each photo rests on a stroke of one of your core colors; the score sits in a dab of the same paint */
+/* My picks: a soft blur of one of your core colors soaks into the paper behind each photo; the score sits in a dab of the same color */
 ${rows}
 ${P} .pk,${P} .pk.top{position:relative;isolation:isolate;grid-template-columns:72px minmax(0,1fr) auto;gap:14px;background:none;box-shadow:none;border-radius:0;padding:10px 0}
-${P} .pk::before{content:"";position:absolute;left:-4px;top:50%;width:76px;height:66px;margin-top:-30px;z-index:-1;transform:rotate(-5deg);background:url(paint/long1-shade.png) center/100% 100% no-repeat,var(--rc,var(--dusk));-webkit-mask:url(paint/long1-shape.png) center/100% 100% no-repeat;mask:url(paint/long1-shape.png) center/100% 100% no-repeat}
-${P} .pk:nth-of-type(2n)::before{transform:rotate(4deg);left:-2px}
-${P} .pk:nth-of-type(3n)::before{transform:rotate(-2deg);background:url(paint/long4-shade.png) center/100% 100% no-repeat,var(--rc,var(--dusk));-webkit-mask-image:url(paint/long4-shape.png);mask-image:url(paint/long4-shape.png)}
+${P} .pk::before{content:"";position:absolute;left:-6px;top:50%;width:72px;height:72px;margin-top:-36px;z-index:-1;border-radius:50%;background:var(--rc,var(--dusk));filter:blur(12px);opacity:.38}
 ${P} .pk img{width:60px;height:60px;border-radius:0;box-shadow:none;background:#fff;object-fit:contain}
 ${P} .pk .t,${P} .pk.top .t{font-family:var(--serif);font-size:19px;font-weight:500;line-height:1.2;color:var(--plum)}
 ${P} .pk .t a{color:inherit;text-decoration:none}
