@@ -1,5 +1,5 @@
 // The learning voice: what your own picks say, said quietly and only once there's real evidence.
-// Under 15 saved items it stays silent. From 15, a short note sits under "N saved" in My picks, about all your pieces:
+// Under 15 saved items it stays silent. From 15, a short note sits right under the "My picks" title, about all your pieces:
 // on All, the color running through them and their warm or cool lean, with your top three colors as dots ("Mostly deep blues,
 // leaning cool"); on Bottoms, the cut that keeps winning ("Mostly straight-leg fits"). Tapping it opens your top 3 colors and how
 // much of your palette shows up in your picks. If nothing clearly stands out, the note says less or nothing.
@@ -137,13 +137,13 @@
     return { n: items.length, list, families: famList, neutrals, topN: top.length, top3, palette, read: items.filter((g) => cache[g.id] && cache[g.id].accent).length };
   }
 
-  // ---------- the quiet note under "N saved", which opens your colors ----------
+  // ---------- the quiet note under the My picks title, which opens your colors ----------
   let seq = 0;
   async function paint(groups, ctx) {
-    const mine = ++seq, meta = document.querySelector("#piecesView .metaWrap") || document.getElementById("pickMeta");
-    if (!meta || !ctx) return;
+    const mine = ++seq, title = document.getElementById("picksTitle") || document.querySelector("#picks h2");
+    if (!title || !ctx) return;
     let btn = document.getElementById("picksSay");
-    if (!btn) { btn = document.createElement("button"); btn.type = "button"; btn.id = "picksSay"; btn.className = "say"; meta.after(btn); }
+    if (!btn) { btn = document.createElement("button"); btn.type = "button"; btn.id = "picksSay"; btn.className = "say"; title.after(btn); }   // right under "My picks", above Pieces / Outfits
     const o = await observe(groups); if (mine !== seq) return;
     const get = (k) => o.list.find((x) => x.kind === k);
     let text = "";
@@ -185,7 +185,7 @@
 
   const css = document.createElement("style");
   css.textContent = `#picksSay[hidden]{display:none}
-#picksSay{display:flex;align-items:center;gap:8px;margin:-2px 0 12px 2px;padding:0;min-height:0;background:none;box-shadow:none;font:inherit;font-size:15px;color:var(--muted);text-align:left;cursor:pointer}
+#picksSay{display:flex;align-items:center;gap:8px;margin:6px 0 4px 2px;padding:0;min-height:0;background:none;box-shadow:none;font:inherit;font-size:15px;color:var(--muted);text-align:left;cursor:pointer}
 #picksSay .dots{display:inline-flex;font-style:normal;margin-left:2px}
 #picksSay .dots i{width:18px;height:18px;border-radius:50%;flex:none;box-shadow:0 0 0 2px var(--cream)}
 #picksSay .dots i+i{margin-left:-5px}
