@@ -66,7 +66,7 @@ ${P} .chip{border-radius:0;background:transparent;box-shadow:none;color:var(--pl
 ${P} .chip[aria-pressed=true],${P} #pieceChips .chip[aria-pressed=true]{color:var(--cream);${PAINT("short3", "var(--plum)")}}
 
 /* the scoring card */
-${P} #stage{border-radius:0;background:#fff;box-shadow:none;-webkit-mask:url(paint/frame-big-fill.png) center/100% 100% no-repeat;mask:url(paint/frame-big-fill.png) center/100% 100% no-repeat}   /* everything in the box, photo included, stops at the outside of its painted line */
+${P} #stage{border-radius:0;background:#fff;box-shadow:none;-webkit-mask:url(paint/frame-big-fill.png?v=2) center/100% 100% no-repeat;mask:url(paint/frame-big-fill.png?v=2) center/100% 100% no-repeat}   /* everything in the box, photo included, stops at the outside of its painted line */
 /* a soft painted line around the photo box, in your accent */
 ${P} #stage::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;opacity:.8;${PAINT("frame-big", "var(--rc,var(--dusk))")}}
 ${P} .sheet .hd img{border-radius:0}
@@ -79,7 +79,7 @@ ${P} .pk,${P} .pk.top{position:relative;isolation:isolate;grid-template-columns:
 ${P} .pk::before{content:"";position:absolute;left:-5px;top:50%;width:78px;height:68px;margin-top:-31px;z-index:-1;transform:rotate(-5deg);background:url(paint/long1-shade.png) center/100% 100% no-repeat,var(--rc,var(--dusk));-webkit-mask:url(paint/long1-shape.png) center/100% 100% no-repeat;mask:url(paint/long1-shape.png) center/100% 100% no-repeat}
 ${P} .pk:nth-of-type(2n)::before{transform:rotate(4deg);left:-3px}
 ${P} .pk:nth-of-type(3n)::before{transform:rotate(-2deg);background:url(paint/long4-shade.png) center/100% 100% no-repeat,var(--rc,var(--dusk));-webkit-mask-image:url(paint/long4-shape.png);mask-image:url(paint/long4-shape.png)}
-${P} .pk img{width:60px;height:60px;border-radius:0;box-shadow:none;background:#fff;object-fit:contain;-webkit-mask:url(paint/frame-small-fill.png) center/100% 100% no-repeat;mask:url(paint/frame-small-fill.png) center/100% 100% no-repeat}
+${P} .pk img{width:60px;height:60px;border-radius:0;box-shadow:none;background:#fff;object-fit:contain;-webkit-mask:url(paint/frame-small-fill.png?v=2) center/100% 100% no-repeat;mask:url(paint/frame-small-fill.png?v=2) center/100% 100% no-repeat}
 /* and a soft painted line around each photo, in the same color as the stroke behind it */
 ${P} .pk::after{content:"";position:absolute;left:0;top:50%;width:60px;height:60px;margin-top:-30px;pointer-events:none;opacity:.8;background:url(paint/frame-small-shade.png) center/100% 100% no-repeat,var(--rc,var(--dusk));-webkit-mask:url(paint/frame-small-shape.png) center/100% 100% no-repeat;mask:url(paint/frame-small-shape.png) center/100% 100% no-repeat}
 ${P} .pk .t,${P} .pk.top .t{font-family:var(--serif);font-size:19px;font-weight:500;line-height:1.2;color:var(--plum)}
@@ -176,6 +176,14 @@ ${P} .fp:nth-of-type(2n) .av{${PAINT("daub4", "var(--dusk)")}}
       x.globalCompositeOperation = "multiply"; x.globalAlpha = 0.68; x.drawImage(o, 0, 0);
     });
     x.globalCompositeOperation = "source-over"; x.globalAlpha = 1;
+    // the top melts into one even color, the same one iOS paints behind the clock, so the page and the clock strip read as one piece
+    try {
+      const k = W / Math.max(1, strip.offsetWidth), band = Math.round(150 * k), top = x.getImageData(0, 0, W, band).data;
+      let r = 0, g = 0, b = 0, n = 0; for (let i = 0; i < top.length; i += 4) { r += top[i]; g += top[i + 1]; b += top[i + 2]; n++; }
+      const rgb = [r, g, b].map((v) => Math.round(v / n)).join(","), grad = x.createLinearGradient(0, 0, 0, Math.round(190 * k));
+      grad.addColorStop(0, `rgba(${rgb},1)`); grad.addColorStop(0.42, `rgba(${rgb},1)`); grad.addColorStop(1, `rgba(${rgb},0)`);
+      x.fillStyle = grad; x.fillRect(0, 0, W, Math.round(190 * k));
+    } catch {}
     // the color down each side, row by row, for the strip behind the clock
     try {
       const px = x.getImageData(0, 0, W, H).data, rows = [], edge = Math.max(2, Math.round(W * .06));

@@ -132,7 +132,8 @@ def frame(name, W, H, thick, seed):
     m_ = Image.fromarray((alpha * 255).astype(np.uint8)).filter(__import__("PIL.ImageFilter", fromlist=["x"]).GaussianBlur(0.8)).resize((W, H), Image.LANCZOS)
     mask = Image.new("RGBA", (W, H), (255, 255, 255, 0)); mask.putalpha(m_); mask.save(f"paint/{name}-shape.png")
     Image.fromarray(sh.astype(np.uint8), "RGBA").resize((W, H), Image.LANCZOS).save(f"paint/{name}-shade.png")
-    f_ = Image.fromarray(((d > 0) * 255).astype(np.uint8)).filter(__import__("PIL.ImageFilter", fromlist=["x"]).GaussianBlur(0.6)).resize((W, H), Image.LANCZOS)
+    # the white stops well inside the line's outer edge, under the paint, so no sliver of white ever shows outside it
+    f_ = Image.fromarray(((d > width * 0.45) * 255).astype(np.uint8)).filter(__import__("PIL.ImageFilter", fromlist=["x"]).GaussianBlur(0.6)).resize((W, H), Image.LANCZOS)
     fill = Image.new("RGBA", (W, H), (255, 255, 255, 0)); fill.putalpha(f_); fill.save(f"paint/{name}-fill.png")
 
 frame("frame-small", 180, 180, 8, 3)    # around a pick's photo (drawn at 60px, so sharp on a 3x phone screen)
