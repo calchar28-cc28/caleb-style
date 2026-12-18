@@ -11,10 +11,10 @@
   const NS = "xmlns='http://www.w3.org/2000/svg'";
 
   // ---------- shapes and textures (no color of their own) ----------
-  const PAPER = url(`<svg ${NS} width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .12  0 0 0 0 .1  0 0 0 0 .08  2.4 0 0 0 -1.05'/></filter><rect width='100%' height='100%' filter='url(#n)' opacity='.28'/></svg>`);
   const RISO = [-2.49, -2.83, -3.16, -3.5, -3.84].map((k, i) => url(`<svg ${NS} width='60' height='60'><filter id='f' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' seed='${3 + i}'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  7 0 0 0 ${k}'/></filter><rect width='60' height='60' filter='url(#f)'/></svg>`));
-  const BRUSH = url(`<svg ${NS} viewBox='0 0 160 64' preserveAspectRatio='none'><path d='M6 10 C 40 4, 100 6, 150 8 L 156 16 L 149 24 L 157 33 L 150 42 L 156 50 L 149 55 C 100 59, 40 60, 8 56 C 3 40, 4 24, 6 10 Z'/></svg>`);
-  const STREAK = url(`<svg ${NS} width='240' height='90' preserveAspectRatio='none'><filter id='s'><feTurbulence type='fractalNoise' baseFrequency='.012 .32' numOctaves='3' seed='6'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 -1.4 0 0 .55'/></filter><filter id='d'><feTurbulence type='fractalNoise' baseFrequency='.015 .4' numOctaves='3' seed='2'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.3 0 0 0 -.6'/></filter><rect width='100%' height='100%' filter='url(#d)'/><rect width='100%' height='100%' filter='url(#s)'/></svg>`);
+  // real paint: a shape and a shading layer (brush ridges, highlights, shadows) made by tools/paint-swatches.py, tinted with the color underneath
+  const PAINT = (k) => `-webkit-mask:url(paint/${k}-shape.png) center/100% 100% no-repeat;mask:url(paint/${k}-shape.png) center/100% 100% no-repeat`;
+  const SHADE = (k) => `content:"";position:absolute;inset:0;z-index:-1;background:url(paint/${k}-shade.png) center/100% 100% no-repeat;pointer-events:none`;
   const DUST = url(`<svg ${NS} width='200' height='200'><filter id='a'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  2.4 0 0 0 -1.1'/></filter><filter id='b'><feTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' seed='11' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 2.4 0 0 -1.15'/></filter><rect width='100%' height='100%' filter='url(#a)' opacity='.35'/><rect width='100%' height='100%' filter='url(#b)' opacity='.22'/></svg>`);
 
   // ---------- drawn in the person's accent color ----------
@@ -37,7 +37,7 @@ ${E}{--hand:Caveat,cursive;background:var(--cream)!important}   /* beats the sta
 
 /* the page: flat paper in your cream with a little grain, no gradient behind it */
 ${E} #sky{display:none}
-${E} #grain{opacity:1;mix-blend-mode:multiply;background:${PAPER} repeat}
+${E} #grain{display:none}
 ${E} main{gap:0;padding-left:24px;padding-right:24px}
 ${E} .card{background:none;border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:26px 0 30px;border-top:1px solid var(--line)}
 ${E} .card::after{display:none}
@@ -100,7 +100,7 @@ ${E} .pk.top .t+.s{margin-top:5px}
 ${E} #backup{margin-top:18px}
 
 /* a score: big serif number with a loose circle drawn around it, a quiet italic line, what works and what holds it back side by side */
-${E} .sheet{border-radius:0;background:var(--cream) ${PAPER} repeat}
+${E} .sheet{border-radius:0;background:var(--cream)}
 ${E} .sheet .foot{background:linear-gradient(transparent,var(--cream) 26%)}
 ${E} .sheet .btns button,${E} .sheet .foot button{letter-spacing:.14em;font-size:11.5px;padding:0 8px}
 ${E} #big:not(.shine){background:var(--ed-circle) center/100% 100% no-repeat;padding:.1em .25em .2em}
@@ -120,13 +120,14 @@ ${E} #rank,${E} .ph,${E} .tapbox,${E} .cr-tile{border-radius:0}
 ${E} .ph img,${E} .phs img,${E} .favs img{border-radius:0}
 
 /* Your colors: paint strokes, names written by hand, the barely-picked ones circled */
-${E} #colorsSheet .cs-top span{position:relative;overflow:hidden;aspect-ratio:1/.42;border-radius:0;box-shadow:none;-webkit-mask:${BRUSH} center/100% 100% no-repeat;mask:${BRUSH} center/100% 100% no-repeat}
-${E} #colorsSheet .cs-top span::after,${E} #colorsSheet .cs-pal span::after,${E} #story .st-four div::before,${E} #story .st-six span::after,${E} #story .st-dots span::after{content:"";position:absolute;inset:0;background:${STREAK} center/100% 100%;pointer-events:none}
+${E} #colorsSheet .cs-top span{position:relative;overflow:hidden;aspect-ratio:2.6/1;border-radius:0;box-shadow:none;${PAINT("long")}}
+${E} #colorsSheet .cs-top span::after,${E} #story .st-four div::before{${SHADE("long")}}
+${E} #colorsSheet .cs-pal span::after,${E} #story .st-six span::after,${E} #story .st-dots span::after{${SHADE("short")}}
 ${E} #colorsSheet .cs-top strong{font-family:var(--hand);font-size:22px;font-weight:600;line-height:1}
 ${E} #colorsSheet .cs-top small{${CAPS};font-size:10.5px;letter-spacing:.16em}
 ${E} #colorsSheet .cs-pal{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px}
 ${E} #colorsSheet .cs-pal div{position:relative;display:grid;grid-template-columns:76px minmax(0,1fr);grid-template-rows:auto auto;column-gap:10px;row-gap:3px;justify-items:start;align-items:end;text-align:left}
-${E} #colorsSheet .cs-pal span{grid-row:1/3;align-self:center;position:relative;overflow:hidden;width:76px;height:40px;border-radius:0;box-shadow:none;-webkit-mask:${BRUSH} center/100% 100% no-repeat;mask:${BRUSH} center/100% 100% no-repeat}
+${E} #colorsSheet .cs-pal span{grid-row:1/3;align-self:center;position:relative;overflow:hidden;width:76px;height:42px;border-radius:0;box-shadow:none;${PAINT("short")}}
 ${E} #colorsSheet .cs-pal small{font-family:var(--hand);font-size:21px;font-weight:600;line-height:1;color:var(--ink)}
 ${E} #colorsSheet .cs-pal b{align-self:start;${CAPS};font-size:10.5px;letter-spacing:.16em;color:var(--muted)}
 ${E} #colorsSheet .cs-pal b::after{content:" picks"}
@@ -145,9 +146,10 @@ ${E} #story .st-flood.open .st-rank{animation:edRank .8s ease .45s both}
 ${E} #story .st-flood .st-rank em{display:none}
 ${E} #story .st-flood h2{font-size:74px;line-height:1}
 ${E} #story .st-flood .st-line{font-family:var(--serif);font-style:italic;font-size:21px}
-${E} #story .st-four{grid-template-columns:1fr;gap:6px}
-${E} #story .st-four div{position:relative;overflow:hidden;aspect-ratio:auto;height:78px;border-radius:0;box-shadow:none;align-items:center;font-family:var(--hand);font-size:30px;font-weight:600;padding:0 22px;-webkit-mask:${BRUSH} center/100% 100% no-repeat;mask:${BRUSH} center/100% 100% no-repeat}
-${E} #story .st-six span,${E} #story .st-dots span{position:relative;overflow:hidden;border-radius:0;box-shadow:none;-webkit-mask:${BRUSH} center/100% 100% no-repeat;mask:${BRUSH} center/100% 100% no-repeat;width:100%;height:auto;aspect-ratio:2/1}
+${E} #story .st-four{grid-template-columns:1fr 1fr;gap:8px 10px}
+${E} #story .st-four div{position:relative;overflow:hidden;aspect-ratio:2.6/1;height:auto;border-radius:0;box-shadow:none;align-items:center;font-family:var(--hand);font-size:24px;font-weight:600;padding:0 14% 0 9%;${PAINT("long")}}
+${E} #story .st-four div>*,${E} #story .st-four div{text-shadow:0 1px 2px rgba(0,0,0,.25)}
+${E} #story .st-six span,${E} #story .st-dots span{position:relative;overflow:hidden;border-radius:0;box-shadow:none;${PAINT("short")};width:100%;height:auto;aspect-ratio:1.8/1}
 ${E} #story .st-six div,${E} #story .st-dots div{font-family:var(--hand);font-size:17px;font-weight:600}
 ${E} #story .st-dots div{font-size:21px}
 ${E} #story .st-btns button{border-radius:0!important;${CAPS};font-size:12px}
