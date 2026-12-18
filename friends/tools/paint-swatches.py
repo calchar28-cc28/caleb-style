@@ -135,5 +135,22 @@ def frame(name, W, H, thick, seed):
     f_ = Image.fromarray(((d > 0) * 255).astype(np.uint8)).filter(__import__("PIL.ImageFilter", fromlist=["x"]).GaussianBlur(0.6)).resize((W, H), Image.LANCZOS)
     fill = Image.new("RGBA", (W, H), (255, 255, 255, 0)); fill.putalpha(f_); fill.save(f"paint/{name}-fill.png")
 
-frame("frame-small", 132, 132, 6, 3)    # around a pick's photo (drawn at 66px)
-frame("frame-big", 400, 360, 7, 9)     # around the photo box on the home screen
+frame("frame-small", 180, 180, 8, 3)    # around a pick's photo (drawn at 60px, so sharp on a 3x phone screen)
+frame("frame-big", 1020, 1020, 14, 9)   # around the photo box on the home screen (about 340px, sharp on a 3x screen)
+
+
+def rule(name, W, H, seed):
+    """A thin dry-brush line, already inked (a soft dark ink at low strength), for dividing rows on any palette."""
+    S = 2; w, h = W * S, H * S
+    rng = np.random.default_rng(seed)
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    mid = h / 2 + (smooth(rng, 1, w, 1, 6)[0] - .5) * h * 0.25
+    half = h * 0.28 * (0.7 + 0.6 * smooth(rng, 1, w, 1, 9)[0])
+    streak = smooth(rng, h, w, int(h / 1.5), 30)
+    fade = np.clip(np.minimum(x / (w * 0.06), (w - x) / (w * 0.14)), 0, 1)       # loads at the left, drags out dry at the right
+    a = (np.abs(y - mid[None, :]) < half[None, :]) * (0.55 + 0.45 * streak) * fade * (streak > (1 - fade) * 0.8)
+    a = np.asarray(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).filter(__import__("PIL.ImageFilter", fromlist=["x"]).GaussianBlur(0.6)), dtype=np.float32) / 255
+    img = np.zeros((h, w, 4), np.uint8); img[..., 0], img[..., 1], img[..., 2] = 26, 34, 52; img[..., 3] = (a * 0.3 * 255).astype(np.uint8)
+    Image.fromarray(img, "RGBA").resize((W, H), Image.LANCZOS).save(f"paint/{name}.png")
+
+rule("rule", 1050, 12, 4)   # between picks in My picks (Paint look)

@@ -17,7 +17,7 @@
 @font-face{font-family:"DM Sans";src:url(../fonts/looks/dm-sans-latin-500-normal.woff2) format("woff2");font-weight:500;font-style:normal;font-display:swap}
 @font-face{font-family:"DM Sans";src:url(../fonts/looks/dm-sans-latin-700-normal.woff2) format("woff2");font-weight:700;font-style:normal;font-display:swap}
 @property --pr{syntax:'<length>';inherits:false;initial-value:0px}
-${P}{--serif:"Fraunces",Georgia,serif;--sans:"DM Sans",system-ui,sans-serif}
+${P}{--serif:"Fraunces",Georgia,serif;--sans:"DM Sans",system-ui,sans-serif;--pen:Caveat,cursive}
 ${P} h1,${P} h2,${P} h3,${P} #big,${P} #verdict,${P} .sec,${P} #pickBig,${P} .pk .t,${P} .pk .p,${P} .sheet .hd .p{${SOFT}}
 
 /* the page: warm paper with watercolor in your core colors */
@@ -75,7 +75,7 @@ ${P} #pickBig{font-style:italic;font-weight:400}
 
 /* My picks: each photo rests on a stroke of one of your core colors; the score sits in a dab of the same paint */
 ${rows}
-${P} .pk,${P} .pk.top{position:relative;isolation:isolate;grid-template-columns:72px minmax(0,1fr) auto;gap:14px;background:none;box-shadow:none;border-radius:0;padding:10px 0}
+${P} .pk,${P} .pk.top{position:relative;isolation:isolate;grid-template-columns:72px minmax(0,1fr) auto;gap:14px;box-shadow:none;border-radius:0;padding:18px 0;background:url(paint/rule.png) center top/100% 6px no-repeat}   /* a thin dry-brush line between picks */
 ${P} .pk::before{content:"";position:absolute;left:-5px;top:50%;width:78px;height:68px;margin-top:-31px;z-index:-1;transform:rotate(-5deg);background:url(paint/long1-shade.png) center/100% 100% no-repeat,var(--rc,var(--dusk));-webkit-mask:url(paint/long1-shape.png) center/100% 100% no-repeat;mask:url(paint/long1-shape.png) center/100% 100% no-repeat}
 ${P} .pk:nth-of-type(2n)::before{transform:rotate(4deg);left:-3px}
 ${P} .pk:nth-of-type(3n)::before{transform:rotate(-2deg);background:url(paint/long4-shade.png) center/100% 100% no-repeat,var(--rc,var(--dusk));-webkit-mask-image:url(paint/long4-shape.png);mask-image:url(paint/long4-shape.png)}
@@ -85,17 +85,17 @@ ${P} .pk::after{content:"";position:absolute;left:0;top:50%;width:60px;height:60
 ${P} .pk .t,${P} .pk.top .t{font-family:var(--serif);font-size:19px;font-weight:500;line-height:1.2;color:var(--plum)}
 ${P} .pk .t a{color:inherit;text-decoration:none}
 ${P} .pk .s{font-size:13px}
-${P} .pk .p,${P} .pk.top .p{display:grid;place-items:center;width:62px;height:62px;margin-left:auto;font-size:16px;font-weight:600;color:var(--ri,var(--cream));background:url(paint/daub1-shade.png) center/100% 100% no-repeat,var(--rc,var(--dusk));-webkit-mask:url(paint/daub1-shape.png) center/100% 100% no-repeat;mask:url(paint/daub1-shape.png) center/100% 100% no-repeat}
+${P} .pk .p,${P} .pk.top .p{display:grid;place-items:center;width:62px;height:62px;margin-left:auto;font-family:var(--pen);font-variation-settings:normal;font-size:22px;font-weight:600;letter-spacing:-.01em;line-height:1;padding-top:2px;box-sizing:border-box;color:var(--ri,var(--cream));background:url(paint/daub1-shade.png) center/100% 100% no-repeat,var(--rc,var(--dusk));-webkit-mask:url(paint/daub1-shape.png) center/100% 100% no-repeat;mask:url(paint/daub1-shape.png) center/100% 100% no-repeat}
 ${P} .pk:nth-of-type(2n) .p{background:url(paint/daub3-shade.png) center/100% 100% no-repeat,var(--rc,var(--dusk));-webkit-mask-image:url(paint/daub3-shape.png);mask-image:url(paint/daub3-shape.png)}
 ${P} .pk:nth-of-type(3n) .p{background:url(paint/daub5-shade.png) center/100% 100% no-repeat,var(--rc,var(--dusk));-webkit-mask-image:url(paint/daub5-shape.png);mask-image:url(paint/daub5-shape.png)}
-${P} .pk.top .p{width:70px;height:70px;font-size:17px}
+${P} .pk.top .p{width:70px;height:70px;font-size:24px}
 ${P} .pk .x{display:block;margin:2px auto 0;font-size:12px}
 ${P} .sec{font-style:italic;font-weight:400}
 
 /* a score: the number painted in a stroke of your accent, bars as paint dragged across, the reasons marked with little dabs */
 ${P} .sheet{border-radius:28px 28px 0 0;background:var(--cream)}
-${P} #big:not(.shine){display:inline-block;color:var(--ri,var(--cream));padding:.1em .8em .16em .3em;${PAINT("long2", "var(--rc,var(--dusk))")}}
-${P} .sheet .hd .p{display:grid;place-items:center;width:96px;height:96px;font-size:26px;color:var(--ri,var(--cream));${PAINT("daub4", "var(--rc,var(--dusk))")}}
+${P} #big:not(.shine){display:inline-block;font-family:var(--pen);font-variation-settings:normal;font-weight:600;color:var(--ri,var(--cream));padding:.1em .8em .16em .3em;${PAINT("long2", "var(--rc,var(--dusk))")}}
+${P} .sheet .hd .p{display:grid;place-items:center;width:96px;height:96px;font-family:var(--pen);font-variation-settings:normal;font-size:32px;font-weight:600;line-height:1;color:var(--ri,var(--cream));${PAINT("daub4", "var(--rc,var(--dusk))")}}
 ${P} #verdict:not(.gold){font-style:italic;font-weight:400}
 ${P} #scoreBar{height:16px;border-radius:0;background:none}
 ${P} #scoreBar b,${P} .bar i b{border-radius:0;box-shadow:none;${PAINT("long5", "var(--dusk)")}}
@@ -117,7 +117,7 @@ ${P} #story .st-flood{clip-path:none;--pr:0px;-webkit-mask:url(paint/daub3-shape
 ${P} #story .st-flood.open{--pr:420vmax}
 ${P} #story .st-flood::before{background:url(paint/long2-shade.png) center/180% 140% no-repeat;opacity:.55}
 ${P} #story .st-flood .st-rank em{font-style:italic}
-${P} #story .st-four div{border-radius:0;box-shadow:none;aspect-ratio:2.6/1;align-items:center;padding:0 14% 0 9%;font-family:var(--serif);font-style:italic;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+${P} #story .st-four div{border-radius:0;box-shadow:none;aspect-ratio:2.6/1;align-items:center;padding:0 14% 0 9%;font-family:var(--pen);font-size:26px;font-weight:600;text-shadow:0 1px 2px rgba(0,0,0,.25)}
 ${[1, 2, 3, 4].map((k) => `${P} #story .st-four>div:nth-child(${k}){${M("long" + k)};background-image:url(paint/long${k}-shade.png);background-size:100% 100%}`).join("\n")}
 ${[1, 2, 3, 4, 5].map((k) => `${P} #story .st-six>div:nth-child(5n+${k}) span,${P} #story .st-dots>div:nth-child(5n+${k}) span{border-radius:0;box-shadow:none;${M("daub" + k)};background-image:url(paint/daub${k}-shade.png);background-size:100% 100%}`).join("\n")}
 ${P} #story .st-btns button{border-radius:0!important}
@@ -165,7 +165,12 @@ ${P} .fp:nth-of-type(2n) .av{${PAINT("daub4", "var(--dusk)")}}
     const m = document.createElement("canvas"); m.width = W; m.height = H; const mx = m.getContext("2d");
     layers.forEach((im, i) => {
       const col = order[i] || core[i % Math.max(1, core.length)] || T.t.dusk; if (!col) return;
-      mx.clearRect(0, 0, W, H); for (let y0 = 0; y0 < H; y0 += tile) mx.drawImage(im, 0, y0, W, tile);
+      mx.clearRect(0, 0, W, H);
+      // every other copy is flipped upside down, so where two copies meet the paint is the same on both sides: no seam
+      for (let y0 = 0, n = 0; y0 < H; y0 += tile, n++) {
+        if (n % 2) { mx.save(); mx.translate(0, y0 + tile); mx.scale(1, -1); mx.drawImage(im, 0, 0, W, tile); mx.restore(); }
+        else mx.drawImage(im, 0, y0, W, tile);
+      }
       ox.globalCompositeOperation = "source-over"; ox.clearRect(0, 0, W, H); ox.fillStyle = col; ox.fillRect(0, 0, W, H);
       ox.globalCompositeOperation = "destination-in"; ox.drawImage(m, 0, 0);
       x.globalCompositeOperation = "multiply"; x.globalAlpha = 0.68; x.drawImage(o, 0, 0);
