@@ -286,7 +286,7 @@
         s: o.s, f: r1(o.f), v: r1(o.v), top: null, thumb, why: w, saved: Date.now(),
         cv: CV, kind: "outfit", pieces: o.gs.map((g, i) => ({ label: SLOTS[i].label, s: g.s, name: g.name })), tg: o.tg ? Math.round(o.tg.score) : null, whole: null, built: o.gs.map((g) => g.id),
       });
-      btn.textContent = "Saved ✓"; window.StylePicks.toast("Saved to My outfits");
+      btn.textContent = "Saved ✓"; window.StylePicks.toast("Saved to My picks");
     } catch (err) { btn.disabled = false; btn.textContent = "Save outfit"; window.StylePicks.toast("Couldn't save: " + (err.message || err)); }
   }
 

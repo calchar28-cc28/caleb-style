@@ -870,8 +870,8 @@ $("scoreBtn").onclick = async () => {
       L.hd = await new Promise((res) => hc.toBlob(res, "image/jpeg", .86));
     })().catch(() => {}));
     setTimeout(L.copies, calm.matches ? 0 : 2800);
-    $("saved").textContent = ""; $("saveBtn").disabled = false; $("saveBtn").textContent = FOR ? "Save for " + FOR.name : OUT ? "Save to My outfits" : "Save to My picks";
-    say(OUT ? "Done. Saved outfits show under My outfits." : PC && PC.cur >= 0 && PC.pieces.length > 1 ? "Done. Tap another piece to score it too." : "Done. Adjust the box and score again to compare.");
+    $("saved").textContent = ""; $("saveBtn").disabled = false; $("saveBtn").textContent = FOR ? "Save for " + FOR.name : "Save to My picks";
+    say(OUT ? "Done. Saved outfits show under Outfits in My picks." : PC && PC.cur >= 0 && PC.pieces.length > 1 ? "Done. Tap another piece to score it too." : "Done. Adjust the box and score again to compare.");
     feedbackUI(L, r, OUT, FOR, PC && PC.cur >= 0 && PC.pieces.length > 1);
     // the line under the score. For 80 and up on your own item, its main color decides if it brings out your eyes, skin or hair
     let lab = OUT ? null : r.color || null;
@@ -962,7 +962,7 @@ let REF = null;
 const topOf = (s, fallback) => { if (!REF) return fallback; let n = 0; for (const v of REF) if (v >= s) n++; return Math.max(1, Math.round((100 * n) / REF.length)); };
 const key = (n) => String(n || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 // Photos saved under the same name count as one item: the score is their average, so a second photo steadies it.
-function groups(kind) {   // "item" (default): My picks. "outfit": My outfits.
+function groups(kind) {   // "item" (default): My picks. "outfit": the Outfits side of My picks.
   const m = new Map(), wantOutfit = kind === "outfit";
   for (const p of picks) {
     if ((p.kind === "outfit") !== wantOutfit) continue;
@@ -989,7 +989,7 @@ function setView(v, hasOutfits) {
   $("viewToggle").hidden = !hasOutfits;
   $("viewToggle").querySelectorAll("button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.v === show)));
   $("piecesView").hidden = show !== "pieces"; $("outfits").hidden = show !== "outfits";
-  $("picksTitle").innerHTML = show === "outfits" ? "My <em>outfits</em>" : "My <em>picks</em>";
+  $("picksTitle").innerHTML = "My <em>picks</em>";   // same heading for pieces and outfits
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest && e.target.closest("#viewToggle button"); if (!b) return;
@@ -1030,7 +1030,7 @@ function render() {
     + shown.slice(nTop).map((g, j) => row(g, j + nTop)).join("");
   try { if (window.FriendInsights) window.FriendInsights.paint(all, { filter, sortBy }); } catch {}   // a quiet note on what your top picks show
   sharpen($("picks"));
-  // My outfits: each piece's score under the name
+  // Outfits in My picks: each piece's score under the name
   const og = groups("outfit"); setView(og.length ? picksView : "pieces", og.length);
   $("outfitMeta").textContent = og.length === 1 ? "1 saved outfit." : `${og.length} saved, best match first.`;
   $("olist").innerHTML = og.map((g, i) => {
@@ -1150,7 +1150,7 @@ $("save").addEventListener("submit", async (e) => {
     const all = groups(OUT ? "outfit" : "item"), at = all.findIndex((g) => g.ps.some((x) => x.id === p.id));
     const where = at >= 0 ? ` at #${at + 1} of ${all.length}` + (at === 0 && all.length > 1 ? ", your new #1" : "") : "";
     const rj = rejudged ? ` · scored ${p.s.toFixed(1)}% ${p.b ? "as bottoms" : "as " + p.cat.toLowerCase()}` : "";
-    doneSaving((same ? "Added as another photo of " + same.name : (OUT ? "Saved to My outfits" : "Saved to My picks") + where) + rj);
+    doneSaving((same ? "Added as another photo of " + same.name : "Saved to My picks" + where) + rj);
     $("name").value = ""; $("store").value = ""; $("link").value = ""; saveCatTouched = false; saveCat = null; catChips($("saveCats"), null, (c) => { saveCat = c; saveCatTouched = true; });
   } catch (err) { $("saveBtn").disabled = false; $("saved").textContent = "Couldn't save: " + (err.message || err); }
 });
@@ -1399,7 +1399,7 @@ document.getElementById("introL").textContent = window.FRIEND_INITIAL || "S";
 <script src="insights.js?v=7"></script>
 <script src="setup.js?v=25"></script>
 <script src="friendlist.js?v=24"></script>
-<script src="outfitmaker.js?v=3"></script>
+<script src="outfitmaker.js?v=4"></script>
 <!-- Weekly finds is off for now; put suggest.js back here (and in sw.js) to bring it back -->
 <script>if (!window.FriendSetup.recover() && !window.FRIEND.profile) window.FriendSetup.start();</script>
 <script>
