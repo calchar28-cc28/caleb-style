@@ -39,7 +39,6 @@ ${E}{--hand:Caveat,cursive}
 
 /* the page: flat paper in your cream with a little grain, no gradient behind it */
 ${E} #sky{background:var(--cream)}
-${E} #strip{visibility:hidden}   /* hidden, not removed, so the gradient keeps its size for the other looks */
 ${E} #grain{display:none}
 ${E} main{gap:0;padding-left:24px;padding-right:24px}
 ${E} .card{background:none;border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:26px 0 30px;border-top:1px solid var(--line)}
@@ -216,5 +215,19 @@ ${E} .fp:nth-of-type(even) .av{transform:rotate(2.5deg)}
   // switching looks refreshes the note
   new MutationObserver(() => note()).observe(document.documentElement, { attributes: true, attributeFilter: ["data-look"] });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { marks(); note(); watch(); }); else { marks(); note(); watch(); }
-  window.FriendEditorial = { marks, ink, note };
+  // plain paper in the page's scrolling background too, so the strip behind the iPhone clock is paper colored, not the gradient's
+  let flat = false;
+  function sky() {
+    if (window.LOOK !== "editorial") return;
+    const c = document.getElementById("bgc"), T = window.THEME; if (!c || !T) return;
+    c.width = 4; c.height = 4; const x = c.getContext("2d"); x.fillStyle = T.t.cream; x.fillRect(0, 0, 4, 4);
+    window.__skyRows = [T.t.cream]; flat = true;
+    if (window.__skyUpdate) window.__skyUpdate();
+  }
+  addEventListener("skypainted", sky);
+  let was = window.LOOK;
+  new MutationObserver(() => { const now = window.LOOK; if (now === "editorial") sky(); else if (was === "editorial" && flat) { flat = false; dispatchEvent(new Event("resize")); } was = now; })
+    .observe(document.documentElement, { attributes: true, attributeFilter: ["data-look"] });
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", sky); else sky();
+  window.FriendEditorial = { marks, ink, note, sky };
 })();

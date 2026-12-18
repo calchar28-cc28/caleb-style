@@ -20,14 +20,9 @@
 ${P}{--serif:"Fraunces",Georgia,serif;--sans:"DM Sans",system-ui,sans-serif}
 ${P} h1,${P} h2,${P} h3,${P} #big,${P} #verdict,${P} .sec,${P} #pickBig,${P} .pk .t,${P} .pk .p,${P} .sheet .hd .p{${SOFT}}
 
-/* the page: flat warm paper, no gradient (hidden, not removed, so it keeps its size for the other looks) */
+/* the page: warm paper with watercolor in your core colors */
 ${P} #sky{background:var(--cream)}
-${P} #strip{visibility:hidden}
-/* watercolor on the paper in your core colors, melting like a gradient: a wash behind the title, color pooled in from the sides, a pool along the bottom (paint/wash-*.png, made by tools/watercolor.py) */
-${P} #sky::before,${P} #sky::after,${P} #grain{content:"";position:absolute;inset:0;opacity:.62;mix-blend-mode:multiply;pointer-events:none}
-${P} #sky::before{background:var(--pc2,var(--dusk));-webkit-mask:url(paint/wash-top.png) center/100% 100% no-repeat;mask:url(paint/wash-top.png) center/100% 100% no-repeat}
-${P} #sky::after{background:var(--pc3,var(--coral));-webkit-mask:url(paint/wash-mid.png) center/100% 100% no-repeat;mask:url(paint/wash-mid.png) center/100% 100% no-repeat}
-${P} #grain{display:block;position:fixed;z-index:-1;background:var(--pc1,var(--plum));-webkit-mask:url(paint/wash-low.png) center/100% 100% no-repeat;mask:url(paint/wash-low.png) center/100% 100% no-repeat}
+/* the watercolor itself is painted into the page's scrolling background (see sky() below), so it slides with the page */
 ${P} main{gap:30px}
 ${P} .card{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:0;padding:6px 0}
 ${P} .card::after{display:none}
@@ -63,15 +58,19 @@ ${P} .chip{border-radius:0;background:transparent;box-shadow:none;color:var(--pl
 ${P} .chip[aria-pressed=true],${P} #pieceChips .chip[aria-pressed=true]{color:var(--cream);${PAINT("short3", "var(--plum)")}}
 
 /* the scoring card */
-${P} #stage{border-radius:0;background:#fff;box-shadow:0 1px 0 rgba(0,0,0,.04)}
+/* the photo spot: a soft glow of white paper with no edges, and the photo printed into it */
+${P} #stage{border-radius:0;background:radial-gradient(ellipse 72% 62% at 50% 50%,rgba(255,255,255,.78),rgba(255,255,255,.45) 45%,rgba(255,255,255,0) 75%);box-shadow:none}
+${P} #stage #photo{mix-blend-mode:multiply}
+${P} .sheet .hd img{mix-blend-mode:multiply;background:transparent;-webkit-mask-image:linear-gradient(to right,transparent,#000 12%,#000 88%,transparent),linear-gradient(to bottom,transparent,#000 12%,#000 88%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(to right,transparent,#000 12%,#000 88%,transparent),linear-gradient(to bottom,transparent,#000 12%,#000 88%,transparent);mask-composite:intersect}
 ${P} #stage img,${P} #box,${P} #pickBig{border-radius:0}
 ${P} #pickBig{font-style:italic;font-weight:400}
 
 /* My picks: a soft blur of one of your core colors soaks into the paper behind each photo; the score sits in a dab of the same color */
 ${rows}
-${P} .pk,${P} .pk.top{position:relative;isolation:isolate;grid-template-columns:72px minmax(0,1fr) auto;gap:14px;background:none;box-shadow:none;border-radius:0;padding:10px 0}
+${P} .pk,${P} .pk.top{position:relative;grid-template-columns:72px minmax(0,1fr) auto;gap:14px;background:none;box-shadow:none;border-radius:0;padding:10px 0}
 ${P} .pk::before{content:"";position:absolute;left:-6px;top:50%;width:72px;height:72px;margin-top:-36px;z-index:-1;border-radius:50%;background:var(--rc,var(--dusk));filter:blur(12px);opacity:.38}
-${P} .pk img{width:60px;height:60px;border-radius:0;box-shadow:none;background:#fff;object-fit:contain}
+/* photos melt into the paper: white product backgrounds drop out (multiply) and the edges feather away */
+${P} .pk img{width:62px;height:62px;border-radius:0;box-shadow:none;background:transparent;object-fit:contain;mix-blend-mode:multiply;-webkit-mask-image:linear-gradient(to right,transparent,#000 12%,#000 88%,transparent),linear-gradient(to bottom,transparent,#000 12%,#000 88%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(to right,transparent,#000 12%,#000 88%,transparent),linear-gradient(to bottom,transparent,#000 12%,#000 88%,transparent);mask-composite:intersect}
 ${P} .pk .t,${P} .pk.top .t{font-family:var(--serif);font-size:19px;font-weight:500;line-height:1.2;color:var(--plum)}
 ${P} .pk .t a{color:inherit;text-decoration:none}
 ${P} .pk .s{font-size:13px}
@@ -85,7 +84,6 @@ ${P} .sec{font-style:italic;font-weight:400}
 /* a score: the number painted in a stroke of your accent, bars as paint dragged across, the reasons marked with little dabs */
 ${P} .sheet{border-radius:28px 28px 0 0;background:var(--cream)}
 ${P} #big:not(.shine){display:inline-block;color:var(--cream);padding:.1em .8em .16em .3em;${PAINT("long2", "var(--dusk)")}}
-${P} .sheet .hd img{border-radius:0}
 ${P} .sheet .hd .p{display:grid;place-items:center;width:96px;height:96px;font-size:26px;color:var(--cream);${PAINT("daub4", "var(--dusk)")}}
 ${P} #verdict:not(.gold){font-style:italic;font-weight:400}
 ${P} #scoreBar{height:16px;border-radius:0;background:none}
@@ -135,5 +133,49 @@ ${P} .fp:nth-of-type(2n) .av{${PAINT("daub4", "var(--dusk)")}}
     }
   }
   colors();
-  window.FriendPaint = { colors };
+
+  // ---------- the watercolor background ----------
+  // Painted into the same canvas the other looks draw their gradient in (#bgc, inside the strip that slides with the scroll),
+  // so it scrolls with the page, and the strip behind the iPhone clock picks up its colors from the same rows.
+  const layers = [1, 2, 3, 4].map((k) => { const im = new Image(); im.src = `paint/wash-sheet${k}.png`; return im; });
+  const ready = () => layers.every((im) => im.complete && im.naturalWidth);
+  let painted = false;
+  function sky() {
+    if (window.LOOK !== "paint") return;
+    const c = document.getElementById("bgc"), T = window.THEME; if (!c || !T) return;
+    if (!ready()) { layers.forEach((im) => im.complete || im.addEventListener("load", sky, { once: true })); return; }
+    const strip = c.parentElement, W = 360, H = Math.max(1, Math.round(W * strip.offsetHeight / Math.max(1, strip.offsetWidth)));
+    c.width = W; c.height = H;
+    const x = c.getContext("2d"); x.globalCompositeOperation = "source-over"; x.globalAlpha = 1; x.fillStyle = T.t.cream; x.fillRect(0, 0, W, H);
+    const core = (T.core || []).map((q) => q && q[1]).filter((h) => /^#[0-9a-f]{6}$/i.test(h || ""));
+    const order = [core[1], core[2], core[0], core[3]];   // top wash in your second core color, then the others taking turns down the page
+    const o = document.createElement("canvas"); o.width = W; o.height = H; const ox = o.getContext("2d");
+    layers.forEach((im, i) => {
+      const col = order[i] || core[i % Math.max(1, core.length)] || T.t.dusk; if (!col) return;
+      ox.globalCompositeOperation = "source-over"; ox.clearRect(0, 0, W, H); ox.fillStyle = col; ox.fillRect(0, 0, W, H);
+      ox.globalCompositeOperation = "destination-in"; ox.drawImage(im, 0, 0, W, H);
+      x.globalCompositeOperation = "multiply"; x.globalAlpha = 0.68; x.drawImage(o, 0, 0);
+    });
+    x.globalCompositeOperation = "source-over"; x.globalAlpha = 1;
+    // the color down each side, row by row, for the strip behind the clock
+    try {
+      const px = x.getImageData(0, 0, W, H).data, rows = [], edge = Math.max(2, Math.round(W * .06));
+      for (let yy = 0; yy < H; yy++) { let r = 0, g = 0, b = 0, n = 0; for (let xx = 0; xx < edge; xx++) for (const cx of [xx, W - 1 - xx]) { const i = (yy * W + cx) * 4; r += px[i]; g += px[i + 1]; b += px[i + 2]; n++; }
+        rows.push("#" + [r, g, b].map((v) => Math.round(v / n).toString(16).padStart(2, "0")).join("")); }
+      window.__skyRows = rows;
+    } catch {}
+    painted = true;
+    if (window.__skyUpdate) window.__skyUpdate();
+  }
+  // the gradient redraws itself now and then (on resize); whenever it does, paint over it right away in the same frame
+  addEventListener("skypainted", sky);
+  let was = window.LOOK;
+  new MutationObserver(() => {
+    const now = window.LOOK;
+    if (now === "paint") sky();
+    else if (was === "paint" && painted) { painted = false; dispatchEvent(new Event("resize")); }   // back to the gradient for every other look
+    was = now;
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-look"] });
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", sky); else sky();
+  window.FriendPaint = { colors, sky };
 })();
