@@ -42,16 +42,16 @@ ${P} h1 em::before,${P} h2 em::before{content:"";position:absolute;left:.02em;ri
 ${P} #picksTitle em::before{${PAINT("long3", "var(--dusk)")}}
 ${P} #top h1 em::before{${PAINT("long1", "var(--dusk)")}}
 
-/* buttons: brush strokes; the main one in your ink, the quieter ones in a light wash of your accent */
-${P} .solid{border-radius:0;box-shadow:none;color:var(--cream);font-weight:700;min-height:56px;${PAINT("long1", "var(--plum)")}}
-${P} .solid:disabled{opacity:.55}
+/* buttons: brush strokes in your core colors: the main one in your second (for Caleb, sapphire), the others in your third and fourth (forest, espresso) */
+${P} .solid{border-radius:0;box-shadow:none;color:var(--pi2,var(--cream));font-weight:700;min-height:56px;${PAINT("long1", "var(--pc2,var(--dusk))")}}
+${P} .solid:disabled{opacity:.62}   /* lighter until there's a photo, still in its color */
 /* room for the dry-brush end on the right, so words never run into the bristles */
 ${P} .solid,${P} .soft{padding-left:20px!important;padding-right:34px!important;white-space:nowrap}
 ${P} #backup button{flex:1;min-width:0}
 /* two strokes side by side: a little smaller type so the words stay clear of the bristles */
 ${P} .btns button,${P} .foot button,${P} #backup button,${P} #tools .soft{font-size:14.5px!important;padding-left:12px!important;padding-right:26px!important}
-${P} .soft{border-radius:0;box-shadow:none;color:var(--plum);font-weight:500;min-height:52px;${PAINT("long3", "color-mix(in srgb,var(--coral) 32%,var(--cream))")}}
-${P} .btns .soft:nth-child(2n),${P} #tools .soft:nth-of-type(3){${PAINT("long5", "color-mix(in srgb,var(--coral) 32%,var(--cream))")}}
+${P} .soft{border-radius:0;box-shadow:none;color:var(--pi3,var(--cream));font-weight:500;min-height:52px;${PAINT("long3", "var(--pc3,var(--coral))")}}
+${P} .btns .soft:nth-child(2n),${P} #tools .soft:nth-of-type(3),${P} #backup .soft:nth-child(2n){color:var(--pi4,var(--cream));${PAINT("long5", "var(--pc4,var(--plum))")}}
 ${P} #myColors,${P} #myFriends{border-radius:0;box-shadow:none;background:none}
 ${P} #myLook{border-radius:0;box-shadow:none;color:var(--cream);${PAINT("daub2", "var(--dusk)")}}
 ${P} #myLook .aa{font-family:var(--serif);font-style:italic}
@@ -61,9 +61,9 @@ ${P} .sel select{border-radius:0;${PAINT("short2", "var(--plum)")}}
 /* tabs and filters: plain words; the one you're on gets a short stroke of paint */
 ${P} .mode,${P} #viewToggle{background:none;box-shadow:none;border-radius:0;padding:0;gap:6px}
 ${P} .mode button,${P} #viewToggle button{border-radius:0;background:transparent;color:var(--plum);font-weight:500;min-height:44px;padding:0 30px 0 20px}
-${P} .mode button[aria-pressed=true],${P} #viewToggle button[aria-selected=true]{color:var(--cream);${PAINT("short1", "var(--plum)")}}
+${P} .mode button[aria-pressed=true],${P} #viewToggle button[aria-selected=true]{color:var(--pi1,var(--cream));${PAINT("short1", "var(--pc1,var(--plum))")}}
 ${P} .chip{border-radius:0;background:transparent;box-shadow:none;color:var(--plum)}
-${P} .chip[aria-pressed=true],${P} #pieceChips .chip[aria-pressed=true]{color:var(--cream);${PAINT("short3", "var(--plum)")}}
+${P} .chip[aria-pressed=true],${P} #pieceChips .chip[aria-pressed=true]{color:var(--pi1,var(--cream));${PAINT("short3", "var(--pc1,var(--plum))")}}
 
 /* the scoring card */
 ${P} #stage{border-radius:0;background:#fff;box-shadow:none;-webkit-mask:url(paint/frame-big-fill.png?v=2) center/100% 100% no-repeat;mask:url(paint/frame-big-fill.png?v=2) center/100% 100% no-repeat}   /* everything in the box, photo included, stops at the outside of its painted line */
