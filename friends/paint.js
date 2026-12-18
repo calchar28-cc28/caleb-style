@@ -22,8 +22,10 @@ ${P} h1,${P} h2,${P} h3,${P} #big,${P} #verdict,${P} .sec,${P} #pickBig,${P} .pk
 
 /* the page: warm paper with watercolor in your core colors */
 ${P} #sky{background:var(--cream)}
-/* the watercolor itself is painted into the page's scrolling background (see sky() below); the sheet is as tall as the page, so it moves exactly with your scroll */
-${P} #strip{height:var(--paint-h,400vh)!important}
+/* the watercolor itself is painted into the page's scrolling background (see sky() below); the sheet is as tall as the page and part of it, so it moves exactly with your scroll, even the bounce at the top */
+${P} body{position:relative;min-height:100vh}
+${P} #sky{position:absolute;top:0;bottom:0;height:auto}   /* exactly as tall as the page's content, so it never adds scrolling of its own */
+${P} #strip{height:100%!important;transform:none!important}
 ${P} .card{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:0;padding:6px 0}
 ${P} .card::after{display:none}
 /* a little structure: a thin, quiet brush line between sections */
@@ -64,9 +66,10 @@ ${P} .chip{border-radius:0;background:transparent;box-shadow:none;color:var(--pl
 ${P} .chip[aria-pressed=true],${P} #pieceChips .chip[aria-pressed=true]{color:var(--cream);${PAINT("short3", "var(--plum)")}}
 
 /* the scoring card */
-${P} #stage{border-radius:0;background:#fff;box-shadow:none}
+${P} #stage{border-radius:0;background:none;box-shadow:none;isolation:isolate}
+${P} #stage::before{content:"";position:absolute;inset:0;z-index:-1;background:#fff;-webkit-mask:url(paint/frame-big-fill.png) center/100% 100% no-repeat;mask:url(paint/frame-big-fill.png) center/100% 100% no-repeat}
 /* a soft painted line around the photo box, in your accent */
-${P} #stage::after{content:"";position:absolute;inset:-3px;z-index:3;pointer-events:none;opacity:.75;${PAINT("frame-big", "var(--dusk)")}}
+${P} #stage::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;opacity:.75;${PAINT("frame-big", "var(--dusk)")}}
 ${P} .sheet .hd img{border-radius:0}
 ${P} #stage img,${P} #box,${P} #pickBig{border-radius:0}
 ${P} #pickBig{font-style:italic;font-weight:400}
@@ -77,9 +80,9 @@ ${P} .pk,${P} .pk.top{position:relative;isolation:isolate;grid-template-columns:
 ${P} .pk::before{content:"";position:absolute;left:-5px;top:50%;width:78px;height:68px;margin-top:-31px;z-index:-1;transform:rotate(-5deg);background:url(paint/long1-shade.png) center/100% 100% no-repeat,var(--rc,var(--dusk));-webkit-mask:url(paint/long1-shape.png) center/100% 100% no-repeat;mask:url(paint/long1-shape.png) center/100% 100% no-repeat}
 ${P} .pk:nth-of-type(2n)::before{transform:rotate(4deg);left:-3px}
 ${P} .pk:nth-of-type(3n)::before{transform:rotate(-2deg);background:url(paint/long4-shade.png) center/100% 100% no-repeat,var(--rc,var(--dusk));-webkit-mask-image:url(paint/long4-shape.png);mask-image:url(paint/long4-shape.png)}
-${P} .pk img{width:60px;height:60px;border-radius:0;box-shadow:none;background:#fff;object-fit:contain}
+${P} .pk img{width:60px;height:60px;border-radius:0;box-shadow:none;background:#fff;object-fit:contain;-webkit-mask:url(paint/frame-small-fill.png) center/100% 100% no-repeat;mask:url(paint/frame-small-fill.png) center/100% 100% no-repeat}
 /* and a soft painted line around each photo, in the same color as the stroke behind it */
-${P} .pk::after{content:"";position:absolute;left:-3px;top:50%;width:66px;height:66px;margin-top:-33px;pointer-events:none;opacity:.8;background:url(paint/frame-small-shade.png) center/100% 100% no-repeat,var(--rc,var(--dusk));-webkit-mask:url(paint/frame-small-shape.png) center/100% 100% no-repeat;mask:url(paint/frame-small-shape.png) center/100% 100% no-repeat}
+${P} .pk::after{content:"";position:absolute;left:0;top:50%;width:60px;height:60px;margin-top:-30px;pointer-events:none;opacity:.8;background:url(paint/frame-small-shade.png) center/100% 100% no-repeat,var(--rc,var(--dusk));-webkit-mask:url(paint/frame-small-shape.png) center/100% 100% no-repeat;mask:url(paint/frame-small-shape.png) center/100% 100% no-repeat}
 ${P} .pk .t,${P} .pk.top .t{font-family:var(--serif);font-size:19px;font-weight:500;line-height:1.2;color:var(--plum)}
 ${P} .pk .t a{color:inherit;text-decoration:none}
 ${P} .pk .s{font-size:13px}

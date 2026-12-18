@@ -102,12 +102,13 @@ for i, seed in enumerate([5, 19, 42, 77, 150], 1):
     daub(f"daub{i}", 200, seed)    # round blobs for scores and avatars (Paint look)
 
 def frame(name, W, H, thick, seed):
-    """A soft painted outline around a box: one brushed line running all the way round, a little uneven, with brush ridges."""
+    """A soft painted outline around a box: one brushed line running all the way round, a little uneven, with soft brush ridges.
+    Also saves <name>-fill: the whole area inside the line's outer edge, so the white box can be cut to it and never shows outside the paint."""
     S = 2; w, h = W * S, H * S; t = thick * S
     rng = np.random.default_rng(seed)
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
     wob = lambda n, a: a * (smooth(rng, 1, max(w, h), 1, n)[0] - .5)
-    m = t * 0.9
+    m = t * 0.35
     # distance in from each side, with each edge wandering a little
     dl = x - (m + wob(6, t * 0.45)[:h][:, None] if h <= max(w, h) else 0)
     dr = (w - m + wob(6, t * 0.45)[:h][:, None]) - x
@@ -118,19 +119,21 @@ def frame(name, W, H, thick, seed):
     shape = (d > 0) & (d < width)
     # brush grooves run along the line; light from the top left
     along = np.where(np.minimum(dl, dr) < np.minimum(dt, db), y, x)
-    groove = np.sin(d / max(1, t) * 9 + smooth(rng, h, w, 8, 8) * 3) * 0.5 + 0.5
-    height = (groove * 0.6 + smooth(rng, h, w, int(h / 12), int(w / 12)) * 0.4) * shape
-    height = np.asarray(Image.fromarray((np.clip(height / max(height.max(), 1e-6), 0, 1) * 255).astype(np.uint8)).filter(__import__("PIL.ImageFilter", fromlist=["x"]).GaussianBlur(1.5)), dtype=np.float32) / 255
-    gy, gx = np.gradient(height * 10.0)
+    groove = np.sin(d / max(1, t) * 6 + smooth(rng, h, w, 6, 6) * 2) * 0.5 + 0.5
+    height = (groove * 0.75 + smooth(rng, h, w, 6, 6) * 0.25) * shape
+    height = np.asarray(Image.fromarray((np.clip(height / max(height.max(), 1e-6), 0, 1) * 255).astype(np.uint8)).filter(__import__("PIL.ImageFilter", fromlist=["x"]).GaussianBlur(3.0)), dtype=np.float32) / 255
+    gy, gx = np.gradient(height * 7.0)
     n = np.dstack([-gx, -gy, np.ones_like(gx)]); n /= np.linalg.norm(n, axis=2, keepdims=True)
     L = np.array([-0.45, -0.65, 0.62]); L /= np.linalg.norm(L)
     lum = (n @ L - L[2]) * 1.2
-    alpha = shape * (0.75 + 0.25 * smooth(rng, h, w, 10, 10))   # a little thinner here and there, like real paint
+    alpha = shape * (0.88 + 0.12 * smooth(rng, h, w, 6, 6))   # a little thinner here and there, like real paint
     sh = np.zeros((h, w, 4), np.float32); white = lum > 0
     sh[..., :3] = np.where(white[..., None], 255, 0); sh[..., 3] = np.where(white, np.clip(lum, 0, 1) * .8, np.clip(-lum, 0, 1) * .7) * 255 * shape
     m_ = Image.fromarray((alpha * 255).astype(np.uint8)).filter(__import__("PIL.ImageFilter", fromlist=["x"]).GaussianBlur(0.8)).resize((W, H), Image.LANCZOS)
     mask = Image.new("RGBA", (W, H), (255, 255, 255, 0)); mask.putalpha(m_); mask.save(f"paint/{name}-shape.png")
     Image.fromarray(sh.astype(np.uint8), "RGBA").resize((W, H), Image.LANCZOS).save(f"paint/{name}-shade.png")
+    f_ = Image.fromarray(((d > 0) * 255).astype(np.uint8)).filter(__import__("PIL.ImageFilter", fromlist=["x"]).GaussianBlur(0.6)).resize((W, H), Image.LANCZOS)
+    fill = Image.new("RGBA", (W, H), (255, 255, 255, 0)); fill.putalpha(f_); fill.save(f"paint/{name}-fill.png")
 
-frame("frame-small", 132, 132, 5, 3)    # around a pick's photo (drawn at 66px)
-frame("frame-big", 400, 360, 6, 9)     # around the photo box on the home screen
+frame("frame-small", 132, 132, 6, 3)    # around a pick's photo (drawn at 66px)
+frame("frame-big", 400, 360, 7, 9)     # around the photo box on the home screen
