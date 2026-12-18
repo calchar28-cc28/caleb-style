@@ -1,4 +1,4 @@
-// Paint: the app as a painter's table. Warm flat paper, a soft round serif (Fraunces) with DM Sans, and real paint everywhere a
+// Paint: the app as a painter's table. Warm paper with soft watercolor washes in your core colors, a soft round serif (Fraunces) with DM Sans, and real paint everywhere a
 // color shows up: buttons and tabs are brush strokes, scores sit in dabs of paint, each pick's photo rests on a stroke of one of
 // your core colors, score bars are paint dragged across, and the palette reveal lands as a splat from your finger.
 // The paint is made by tools/paint-swatches.py (paint/long1-5, short1-5, daub1-5): a shape and a shading layer, tinted with your colors.
@@ -23,6 +23,11 @@ ${P} h1,${P} h2,${P} h3,${P} #big,${P} #verdict,${P} .sec,${P} #pickBig,${P} .pk
 /* the page: flat warm paper, no gradient (hidden, not removed, so it keeps its size for the other looks) */
 ${P} #sky{background:var(--cream)}
 ${P} #strip{visibility:hidden}
+/* watercolor on the paper in your core colors, melting like a gradient: a wash behind the title, color pooled in from the sides, a pool along the bottom (paint/wash-*.png, made by tools/watercolor.py) */
+${P} #sky::before,${P} #sky::after,${P} #grain{content:"";position:absolute;inset:0;opacity:.62;mix-blend-mode:multiply;pointer-events:none}
+${P} #sky::before{background:var(--pc2,var(--dusk));-webkit-mask:url(paint/wash-top.png) center/100% 100% no-repeat;mask:url(paint/wash-top.png) center/100% 100% no-repeat}
+${P} #sky::after{background:var(--pc3,var(--coral));-webkit-mask:url(paint/wash-mid.png) center/100% 100% no-repeat;mask:url(paint/wash-mid.png) center/100% 100% no-repeat}
+${P} #grain{display:block;position:fixed;z-index:-1;background:var(--pc1,var(--plum));-webkit-mask:url(paint/wash-low.png) center/100% 100% no-repeat;mask:url(paint/wash-low.png) center/100% 100% no-repeat}
 ${P} main{gap:30px}
 ${P} .card{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:0;padding:6px 0}
 ${P} .card::after{display:none}
