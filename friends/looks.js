@@ -10,8 +10,8 @@
       tile: { font: "'Cormorant Garamond', serif; font-weight: 600", size: 34, r: "12px", extra: "border: 1px solid rgba(31,42,68,.22);" } },
     film: { name: "Film", fonts: "family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Karla:wght@300;400;500;700&family=Courier+Prime:wght@400;700",
       tile: { font: "'Libre Caslon Text', serif", size: 28, r: "6px", extra: "border: 1px solid rgba(31,42,68,.3);" } },
-    editorial: { name: "Editorial", fonts: "family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&family=Jost:wght@300;400;500&family=Caveat:wght@500;600",
-      tile: { font: "'Playfair Display', serif; font-style: italic", size: 32, r: "0", extra: "border: 1px solid rgba(31,42,68,.35);" } },
+    editorial: { name: "Editorial", fonts: null,   // the house type (Instrument Serif, Alegreya Sans) plus Caveat for handwriting; all of its styling lives in editorial.js
+      tile: { font: "'Instrument Serif', serif; font-style: italic", size: 34, r: "0", extra: "border: 1px solid rgba(31,42,68,.35);" } },
     romantic: { name: "Romantic", fonts: "family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Mulish:wght@300;400;600&family=Pinyon+Script",
       tile: { font: "'Pinyon Script', cursive", size: 36, r: "40px", extra: "" } },
     dreamy: { name: "Dreamy", fonts: "family=Quicksand:wght@300;400;500;600;700",
@@ -44,16 +44,12 @@
     romantic: [["#top h1", 54], ["#setup h1", 50], ["#setup h2", 40], ["#setup h3", 24], ["#pickBig", 28], ["#big", 78], ["#verdict", 36],
       ["#why h3,.sheet h3", 25], ["#picks h2", 40], [".sec", 26], [".sec.rest", 21], [".pk.top .p", 34], [".pk .p", 30],
       [".sheet.compact .hd .p", 36], [".sheet.compact h3", 21], [".sheet .hd .p", 40], [".cr .cr-kind", 31, [".pk .t", 14.5], [".pk .s", 12]]],
-    editorial: [["#top h1", 50], ["#setup h1", 48], ["#setup h2", 38], ["#setup h3", 22], ["#pickBig", 28], ["#pickBig small", 14.5], ["#big", 72], ["#verdict", 34],
-      ["#why h3,.sheet h3", 23], ["#picks h2", 38], [".sec", 24], [".sec.rest", 20], [".pk.top .p", 31], [".pk .p", 28],
-      [".sheet.compact .hd .p", 34], [".sheet.compact h3", 20], [".sheet .hd .p", 38], [".cr .cr-kind", 30],
-      ["button", 13.5], [".btns button", 12.5], [".chip", 12], [".lab,.cr .lab,#setup .kick", 11.5], ["#myColors,#myLook,#myFriends", 12.5], [".pk .x", 11.5], [".sel select", 12.5], ["#backup button,#sSave,#sRestore", 11.5], ["#pasteLink,#adjustBtn", 11.5, [".pk .t", 14.5], [".pk .s", 12]]],
     film: [["#top h1", 44], ["#setup h1", 42], ["#setup h2", 34], ["#setup h3", 21], ["#pickBig", 24], ["#big", 62], ["#verdict", 24],
       ["#why h3,.sheet h3", 22], ["#picks h2", 34], [".sec", 23], [".sec.rest", 19], [".pk.top .p", 31], [".pk .p", 28],
       [".sheet.compact .hd .p", 32], [".sheet.compact h3", 18.5], [".sheet .hd .p", 36], [".cr .cr-kind", 28],
       ["#topline,#pickMeta", 12.5], ["#status", 12], [".lab,.cr .lab,#setup .kick", 11, [".pk .t", 14.5], [".pk .s", 12]]],
   };
-  const TEXT_SCALE = { editorial: 1.06 };
+  const TEXT_SCALE = {};
   const SIZES = Object.keys(HEADS).map(k => TEXT.map(([sel, px]) => [sel, Math.round(px * (TEXT_SCALE[k] || 1) * 2) / 2]).concat(HEADS[k])
     .map(([sel, px]) => sel.split(",").map(x => `:root[data-look=${k}] ` + x.trim()).join(",") + `{font-size:${px}px}`).join("\n")).join("\n");
 
@@ -118,38 +114,6 @@
 @@ .lab,@@ #setup .kick{letter-spacing:.06em;font-weight:700}
 @@ .cr-dot span{border-radius:2px}
 @@ .pk{padding:10px 14px 10px 10px}`),
-    S("editorial", `
-@@{--serif:"Playfair Display",Georgia,serif;--sans:Jost,system-ui,sans-serif;--hand:Caveat,cursive}
-@@ body{font-weight:400;line-height:1.5}
-@@ b,@@ strong,@@ .pk .t,@@ .bar span:last-child{font-weight:500}
-@@ #top{text-align:center;gap:12px}@@ #top p{margin:0 auto}@@ #topPills{justify-self:center}
-@@ #top h1{font-style:italic;padding-bottom:10px;border-bottom:3px double var(--plum);display:inline-block}
-@@ #picks h2,@@ #setup h1{font-style:italic}
-@@ #verdict{font-family:var(--hand);font-style:normal;font-weight:600;color:var(--dusk);transform:rotate(-4deg);transform-origin:left bottom}
-@@ #big{font-style:italic}
-@@ .why.bad li{font-family:var(--hand);font-size:21px;font-weight:500;color:var(--bad)}
-@@ .lab,@@ #setup .kick{letter-spacing:.2em;font-weight:500}
-@@ button{border-radius:0;font-weight:500;letter-spacing:.14em;text-transform:uppercase;padding-left:12px;padding-right:12px;white-space:nowrap}
-@@ #sync{text-transform:none;letter-spacing:0;font-weight:400}
-@@ #pickBig{text-transform:none;letter-spacing:0;font-style:italic}@@ #pickBig small{font-family:var(--sans);font-style:normal}
-@@ .sel select{border-radius:0;letter-spacing:.1em;text-transform:uppercase;font-size:13px}
-@@ .chip{border-radius:0;letter-spacing:.1em;text-transform:uppercase;font-size:13px}
-@@ #sync,@@ #myColors,@@ #myLook,@@ #myFriends{border-radius:0}
-@@ .card{border-radius:2px;box-shadow:0 12px 30px rgba(18,26,44,.14),inset 0 0 0 1px rgba(31,42,68,.3)}
-@@ .card::after{display:none}
-@@ .sheet{border-radius:0}
-@@ .sheet form>h3:not(:first-child),@@ .sheet form>.sec:not(:first-child){margin-top:8px}
-@@ #picks h2{margin-bottom:6px}
-@@ .sheet h3,@@ #why h3{font-style:italic}
-@@ #stage{border-radius:0;background:#fff;padding:12px 12px 38px;box-shadow:0 12px 28px rgba(18,26,44,.22)}
-@@ #stage img,@@ #box,@@ #pickBig{border-radius:0}
-@@ .pk{border-radius:2px;padding:10px 14px 10px 10px}@@ .pk img{border-radius:0;box-shadow:0 0 0 4px #fff,0 0 0 4px #fff,0 6px 14px rgba(18,26,44,.18)}
-@@ .tapbox,@@ #rank,@@ .ph,@@ .cr-tile,@@ .sheet .hd img,@@ .ph img,@@ .phs img,@@ .favs img{border-radius:0}
-@@ #scoreBar{height:4px}@@ #scoreBar,@@ #scoreBar b,@@ .bar i,@@ .bar i b{border-radius:0}@@ .bar i{height:3px}
-@@ #setup input,@@ #save input,@@ .sheet input,@@ #restoreBox textarea{border-radius:0;box-shadow:inset 0 -1px 0 var(--plum);background:transparent}
-@@ #setup .seg,@@ #setup .seg button{border-radius:0}
-@@ .cr-dot span{border-radius:50%}
-@@ #backup button,@@ #sSave,@@ #sRestore{min-height:38px;background:transparent;box-shadow:inset 0 0 0 1px rgba(31,42,68,.3);font-weight:400;letter-spacing:.16em}`),
     S("romantic", `
 @@{--serif:"Cormorant Garamond",Georgia,serif;--sans:Mulish,system-ui,sans-serif;--script:"Pinyon Script",cursive}
 @@ body{font-weight:400;line-height:1.5}
@@ -241,16 +205,14 @@
 /* the Adjust box link sits under the status line, centered where the status is */
 :root[data-look=romantic] #adjustBtn{justify-self:center}
 /* pick rows in the wider typefaces: a slightly smaller photo so the name and details get Classic's room */
-:root[data-look=romantic] .pk,:root[data-look=editorial] .pk,:root[data-look=film] .pk{grid-template-columns:58px minmax(0,1fr) auto;gap:10px}
-:root[data-look=romantic] .pk img,:root[data-look=editorial] .pk img,:root[data-look=film] .pk img{width:58px;height:58px}
+:root[data-look=romantic] .pk,:root[data-look=film] .pk{grid-template-columns:58px minmax(0,1fr) auto;gap:10px}
+:root[data-look=romantic] .pk img,:root[data-look=film] .pk img{width:58px;height:58px}
 :root[data-look=romantic] .pk{padding-right:18px}
 /* every look: the sync line wraps inside its card when its message is long */
 :root[data-look] #sync{white-space:normal;max-width:100%;text-align:left}
 /* every look: two buttons side by side always fit on one line each */
 :root[data-look] .btns button{padding:0 10px;white-space:nowrap;font-size:16px}
 :root[data-look=sharp] .btns button,:root[data-look=film] .btns button{font-size:15px}
-:root[data-look=editorial] .btns button{font-size:12.5px;letter-spacing:.1em}
-:root[data-look=editorial] .chip{font-size:12px;letter-spacing:.06em;padding:0 10px}
 :root[data-look=dreamy] .chip{padding:0 13px}:root[data-look=romantic] .chip{padding:0 12px}
 /* the welcome mark stays the house Cs in every look */
 #intro .m1{font-family:"Instrument Serif",Georgia,serif}
@@ -267,11 +229,8 @@ ${SIZES}`;
 
   // The looks' fonts ship with the app (in ../fonts/looks, all SIL Open Font License), so they work offline and look the same on every phone.
   // Declaring them costs nothing: a phone downloads only the files the look in use actually draws with.
-  // Tailored and Editorial also use digits that dip below the line, so the score gets room underneath; Editorial's tilted label gets extra room so its raised end clears the number.
-  const ROOM = `:root[data-look=tailored] #big{padding-bottom:.12em}
-:root[data-look=editorial] #big{padding-bottom:.16em}
-:root[data-look=editorial] #verdict{margin-top:4px}
-:root[data-look=editorial] #verdict.gold{margin-top:16px;margin-bottom:4px}`;
+  // Tailored also uses digits that dip below the line, so the score gets room underneath.
+  const ROOM = `:root[data-look=tailored] #big{padding-bottom:.12em}`;
   const FACES = `@font-face{font-family:"Bodoni Moda";src:url(../fonts/looks/bodoni-moda-latin-400-normal.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:"Bodoni Moda";src:url(../fonts/looks/bodoni-moda-latin-500-normal.woff2) format("woff2");font-weight:500;font-style:normal;font-display:swap}
 @font-face{font-family:"Bodoni Moda";src:url(../fonts/looks/bodoni-moda-latin-400-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap}
