@@ -24,12 +24,14 @@ ${P} h1,${P} h2,${P} h3,${P} #big,${P} #verdict,${P} .sec,${P} #pickBig,${P} .pk
 ${P} #sky{background:var(--cream)}
 /* the watercolor itself is painted into the page's scrolling background (see sky() below); the sheet is as tall as the page, so it moves exactly with your scroll */
 ${P} #strip{height:var(--paint-h,400vh)!important}
-${P} main{gap:30px}
 ${P} .card{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:0;padding:6px 0}
 ${P} .card::after{display:none}
 /* a little structure: a thin, quiet brush line between sections */
-${P} main>.card{position:relative;padding-top:26px}
-${P} main>.card~.card::before{content:"";position:absolute;left:-6px;right:-6px;top:0;height:7px;opacity:.28;pointer-events:none;${PAINT("long5", "var(--plum)")}}
+${P} main{gap:0}
+${P} main>.card{position:relative;padding-top:26px!important;padding-bottom:26px!important}   /* the same room above and below every divider */
+${P} main>.card:first-of-type{padding-top:6px!important}
+${P} #stageCard{padding-bottom:17px!important}   /* its status line keeps a little empty room of its own at the bottom */
+${P} main>.card~.card::before{content:"";position:absolute;left:1px;width:calc(100% + 20px);top:-3px;height:7px;opacity:.28;pointer-events:none;${PAINT("long5", "var(--plum)")}}
 ${P} #top h1{font-size:50px;font-weight:500;letter-spacing:-.01em}
 ${P} .card h2{font-size:48px;font-weight:500;line-height:1.05}
 /* the italic word in each title gets a thin brush stroke underneath, in your accent color */
@@ -62,7 +64,9 @@ ${P} .chip{border-radius:0;background:transparent;box-shadow:none;color:var(--pl
 ${P} .chip[aria-pressed=true],${P} #pieceChips .chip[aria-pressed=true]{color:var(--cream);${PAINT("short3", "var(--plum)")}}
 
 /* the scoring card */
-${P} #stage{border-radius:0;background:#fff;box-shadow:0 1px 0 rgba(0,0,0,.04)}
+${P} #stage{border-radius:0;background:#fff;box-shadow:none}
+/* a soft painted line around the photo box, in your accent */
+${P} #stage::after{content:"";position:absolute;inset:-3px;z-index:3;pointer-events:none;opacity:.75;${PAINT("frame-big", "var(--dusk)")}}
 ${P} .sheet .hd img{border-radius:0}
 ${P} #stage img,${P} #box,${P} #pickBig{border-radius:0}
 ${P} #pickBig{font-style:italic;font-weight:400}
@@ -74,6 +78,8 @@ ${P} .pk::before{content:"";position:absolute;left:-5px;top:50%;width:78px;heigh
 ${P} .pk:nth-of-type(2n)::before{transform:rotate(4deg);left:-3px}
 ${P} .pk:nth-of-type(3n)::before{transform:rotate(-2deg);background:url(paint/long4-shade.png) center/100% 100% no-repeat,var(--rc,var(--dusk));-webkit-mask-image:url(paint/long4-shape.png);mask-image:url(paint/long4-shape.png)}
 ${P} .pk img{width:60px;height:60px;border-radius:0;box-shadow:none;background:#fff;object-fit:contain}
+/* and a soft painted line around each photo, in the same color as the stroke behind it */
+${P} .pk::after{content:"";position:absolute;left:-3px;top:50%;width:66px;height:66px;margin-top:-33px;pointer-events:none;opacity:.8;background:url(paint/frame-small-shade.png) center/100% 100% no-repeat,var(--rc,var(--dusk));-webkit-mask:url(paint/frame-small-shape.png) center/100% 100% no-repeat;mask:url(paint/frame-small-shape.png) center/100% 100% no-repeat}
 ${P} .pk .t,${P} .pk.top .t{font-family:var(--serif);font-size:19px;font-weight:500;line-height:1.2;color:var(--plum)}
 ${P} .pk .t a{color:inherit;text-decoration:none}
 ${P} .pk .s{font-size:13px}
