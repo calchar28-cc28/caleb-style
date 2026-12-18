@@ -22,7 +22,8 @@ ${P} h1,${P} h2,${P} h3,${P} #big,${P} #verdict,${P} .sec,${P} #pickBig,${P} .pk
 
 /* the page: warm paper with watercolor in your core colors */
 ${P} #sky{background:var(--cream)}
-/* the watercolor itself is painted into the page's scrolling background (see sky() below), so it slides with the page */
+/* the watercolor itself is painted into the page's scrolling background (see sky() below); the sheet is as tall as the page, so it moves exactly with your scroll */
+${P} #strip{height:var(--paint-h,400vh)!important}
 ${P} main{gap:30px}
 ${P} .card{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:0;padding:6px 0}
 ${P} .card::after{display:none}
@@ -60,17 +61,17 @@ ${P} .chip[aria-pressed=true],${P} #pieceChips .chip[aria-pressed=true]{color:va
 /* the scoring card */
 /* the photo spot: a soft glow of white paper with no edges, and the photo printed into it */
 ${P} #stage{border-radius:0;background:radial-gradient(ellipse 72% 62% at 50% 50%,rgba(255,255,255,.78),rgba(255,255,255,.45) 45%,rgba(255,255,255,0) 75%);box-shadow:none}
-${P} #stage #photo{mix-blend-mode:multiply}
-${P} .sheet .hd img{mix-blend-mode:multiply;background:transparent;-webkit-mask-image:linear-gradient(to right,transparent,#000 12%,#000 88%,transparent),linear-gradient(to bottom,transparent,#000 12%,#000 88%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(to right,transparent,#000 12%,#000 88%,transparent),linear-gradient(to bottom,transparent,#000 12%,#000 88%,transparent);mask-composite:intersect}
+${P} .sheet .hd img{border-radius:0}
 ${P} #stage img,${P} #box,${P} #pickBig{border-radius:0}
 ${P} #pickBig{font-style:italic;font-weight:400}
 
-/* My picks: a soft blur of one of your core colors soaks into the paper behind each photo; the score sits in a dab of the same color */
+/* My picks: each photo rests on a stroke of one of your core colors; the score sits in a dab of the same paint */
 ${rows}
-${P} .pk,${P} .pk.top{position:relative;grid-template-columns:72px minmax(0,1fr) auto;gap:14px;background:none;box-shadow:none;border-radius:0;padding:10px 0}
-${P} .pk::before{content:"";position:absolute;left:-6px;top:50%;width:72px;height:72px;margin-top:-36px;z-index:-1;border-radius:50%;background:var(--rc,var(--dusk));filter:blur(12px);opacity:.38}
-/* photos melt into the paper: white product backgrounds drop out (multiply) and the edges feather away */
-${P} .pk img{width:62px;height:62px;border-radius:0;box-shadow:none;background:transparent;object-fit:contain;mix-blend-mode:multiply;-webkit-mask-image:linear-gradient(to right,transparent,#000 12%,#000 88%,transparent),linear-gradient(to bottom,transparent,#000 12%,#000 88%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(to right,transparent,#000 12%,#000 88%,transparent),linear-gradient(to bottom,transparent,#000 12%,#000 88%,transparent);mask-composite:intersect}
+${P} .pk,${P} .pk.top{position:relative;isolation:isolate;grid-template-columns:72px minmax(0,1fr) auto;gap:14px;background:none;box-shadow:none;border-radius:0;padding:10px 0}
+${P} .pk::before{content:"";position:absolute;left:-5px;top:50%;width:78px;height:68px;margin-top:-31px;z-index:-1;transform:rotate(-5deg);background:url(paint/long1-shade.png) center/100% 100% no-repeat,var(--rc,var(--dusk));-webkit-mask:url(paint/long1-shape.png) center/100% 100% no-repeat;mask:url(paint/long1-shape.png) center/100% 100% no-repeat}
+${P} .pk:nth-of-type(2n)::before{transform:rotate(4deg);left:-3px}
+${P} .pk:nth-of-type(3n)::before{transform:rotate(-2deg);background:url(paint/long4-shade.png) center/100% 100% no-repeat,var(--rc,var(--dusk));-webkit-mask-image:url(paint/long4-shape.png);mask-image:url(paint/long4-shape.png)}
+${P} .pk img{width:60px;height:60px;border-radius:0;box-shadow:none;background:#fff;object-fit:contain}
 ${P} .pk .t,${P} .pk.top .t{font-family:var(--serif);font-size:19px;font-weight:500;line-height:1.2;color:var(--plum)}
 ${P} .pk .t a{color:inherit;text-decoration:none}
 ${P} .pk .s{font-size:13px}
@@ -150,10 +151,13 @@ ${P} .fp:nth-of-type(2n) .av{${PAINT("daub4", "var(--dusk)")}}
     const core = (T.core || []).map((q) => q && q[1]).filter((h) => /^#[0-9a-f]{6}$/i.test(h || ""));
     const order = [core[1], core[2], core[0], core[3]];   // top wash in your second core color, then the others taking turns down the page
     const o = document.createElement("canvas"); o.width = W; o.height = H; const ox = o.getContext("2d");
+    const tile = Math.round(W * 3460 / 400);   // one sheet is four phone screens; a longer page repeats it
+    const m = document.createElement("canvas"); m.width = W; m.height = H; const mx = m.getContext("2d");
     layers.forEach((im, i) => {
       const col = order[i] || core[i % Math.max(1, core.length)] || T.t.dusk; if (!col) return;
+      mx.clearRect(0, 0, W, H); for (let y0 = 0; y0 < H; y0 += tile) mx.drawImage(im, 0, y0, W, tile);
       ox.globalCompositeOperation = "source-over"; ox.clearRect(0, 0, W, H); ox.fillStyle = col; ox.fillRect(0, 0, W, H);
-      ox.globalCompositeOperation = "destination-in"; ox.drawImage(im, 0, 0, W, H);
+      ox.globalCompositeOperation = "destination-in"; ox.drawImage(m, 0, 0);
       x.globalCompositeOperation = "multiply"; x.globalAlpha = 0.68; x.drawImage(o, 0, 0);
     });
     x.globalCompositeOperation = "source-over"; x.globalAlpha = 1;
@@ -169,10 +173,21 @@ ${P} .fp:nth-of-type(2n) .av{${PAINT("daub4", "var(--dusk)")}}
   }
   // the gradient redraws itself now and then (on resize); whenever it does, paint over it right away in the same frame
   addEventListener("skypainted", sky);
+  // keep the sheet as tall as the page, and repaint when the page grows or shrinks (picks load, Pieces/Outfits switch)
+  let lastH = 0, fitT = 0;
+  const fit = () => {
+    if (window.LOOK !== "paint") { lastH = 0; document.documentElement.style.removeProperty("--paint-h"); return; }
+    const h = Math.max(document.documentElement.scrollHeight, innerHeight);
+    if (Math.abs(h - lastH) < 40) return;
+    lastH = h; document.documentElement.style.setProperty("--paint-h", h + "px");
+    clearTimeout(fitT); fitT = setTimeout(() => { sky(); if (window.__skyUpdate) window.__skyUpdate(); }, 120);
+  };
+  const watchBody = () => new ResizeObserver(fit).observe(document.body);   // this file loads in the <head>, before there's a body
+  if (document.body) watchBody(); else document.addEventListener("DOMContentLoaded", watchBody);
   let was = window.LOOK;
   new MutationObserver(() => {
     const now = window.LOOK;
-    if (now === "paint") sky();
+    fit(); if (now === "paint") sky();
     else if (was === "paint" && painted) { painted = false; dispatchEvent(new Event("resize")); }   // back to the gradient for every other look
     was = now;
   }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-look"] });
