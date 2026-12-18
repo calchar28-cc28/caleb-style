@@ -96,10 +96,10 @@ ${P} .sec{font-style:italic;font-weight:400}
 /* a score: the number painted in a stroke of your accent, bars as paint dragged across, the reasons marked with little dabs */
 ${P} .sheet{border-radius:28px 28px 0 0;background:var(--cream)}
 ${P} #big:not(.shine){display:inline-block;font-family:var(--pen);font-variation-settings:normal;font-weight:600;color:var(--ri,var(--cream));padding:.1em .8em .16em .3em;${PAINT("long2", "var(--rc,var(--dusk))")}}
-/* a saved pick's header: beside the photo, the score written in pen on a stripe of the item's color that fills the space, the score line under it */
+/* a saved pick's header: beside the photo, the score written in pen on a stripe of the item's color that fills the space */
 ${P} .sheet .hd>div:has(.pt-label){display:grid;grid-template-columns:minmax(0,1fr);row-gap:4px;align-content:center}
 ${P} .sheet .hd>div:has(.pt-label) .s{font-size:12.5px}
-${P} .pt-label .nm,${P} .pt-label .st{display:none}
+${P} .pt-label{display:none}
 ${P} .pt-label .ln{font-family:var(--pen);font-size:20px;font-weight:600;line-height:1.05;color:var(--rc,var(--dusk));filter:saturate(1.1) brightness(.9)}
 ${P} .sheet .hd .p{display:flex;align-items:center;width:100%;height:72px;box-sizing:border-box;padding:2px 0 0 7%;font-family:var(--pen);font-variation-settings:normal;font-size:36px;font-weight:600;line-height:1;color:var(--ri,var(--cream));${PAINT("long2", "var(--rc,var(--dusk))")}}
 ${P} #verdict:not(.gold){font-style:italic;font-weight:400}
