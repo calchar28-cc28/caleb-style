@@ -1,5 +1,5 @@
 // Editorial: the app as a magazine page. Flat soft paper with a little grain, the house type (Instrument Serif and Alegreya Sans)
-// with small spaced capitals for labels, numbered pick rows split by hairlines, square navy buttons, and a hand that writes
+// with small spaced capitals for labels, numbered pick rows (number, photo, name, score) split by hairlines, square navy buttons, and a hand that writes
 // in the margins: a note under My picks, an underline under the tab you're on, a loose circle around the score, paint-stroke
 // swatches, and an ink bleed for the palette reveal.
 // Everything here only applies while the Editorial look is on (:root[data-look=editorial]); every other look stays exactly as it is.
@@ -11,7 +11,6 @@
   const NS = "xmlns='http://www.w3.org/2000/svg'";
 
   // ---------- shapes and textures (no color of their own) ----------
-  const RISO = [-2.49, -2.83, -3.16, -3.5, -3.84].map((k, i) => url(`<svg ${NS} width='60' height='60'><filter id='f' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' seed='${3 + i}'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  7 0 0 0 ${k}'/></filter><rect width='60' height='60' filter='url(#f)'/></svg>`));
   // real paint: a shape and a shading layer (brush ridges, highlights, shadows) made by tools/paint-swatches.py, tinted with the color underneath
   // five of each shape (paint/long1-5, paint/short1-5), handed out in turn so swatches side by side never match
   const PAINT = () => `-webkit-mask:var(--pm) center/100% 100% no-repeat;mask:var(--pm) center/100% 100% no-repeat`;
@@ -93,10 +92,7 @@ ${E} .pk .ed-n{font-family:var(--serif);font-style:italic;font-size:18px;color:v
 ${E} .pk .t,${E} .pk.top .t{font-family:var(--serif);font-size:21px;font-weight:400;line-height:1.15;color:var(--plum)}
 ${E} .pk .t a{color:inherit;text-decoration:none}
 ${E} .pk .s{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-top:4px;line-height:1.5}
-${E} .pk .p,${E} .pk.top .p{display:flex;align-items:center;justify-content:flex-end;gap:10px;font-size:22px}
-${E} .pk .p::after{content:"";flex:none;width:32px;height:32px;background:var(--edc,var(--dusk));-webkit-mask:var(--edriso) center/cover;mask:var(--edriso) center/cover}
-${[1, 2, 3, 4, 5].map((n) => `${E} .pk[data-riso="${n}"]{--edriso:${RISO[n - 1]}}`).join("\n")}
-${E} .pk:not([data-riso]) .p::after{display:none}
+${E} .pk .p,${E} .pk.top .p{font-size:24px;text-align:right}
 ${E} .pk .x{display:block;margin-left:auto;font-size:10px;letter-spacing:.18em;text-transform:uppercase;min-height:28px;padding:0}
 /* a marker swipe under your top picks' names */
 ${E} .pk.top .t{display:inline;padding:0 2px;margin-left:-2px;background:linear-gradient(transparent 60%,rgba(var(--gc),.26) 60%,rgba(var(--gc),.26) 90%,transparent 90%);-webkit-box-decoration-break:clone;box-decoration-break:clone}
@@ -176,23 +172,6 @@ ${E} .fp:nth-of-type(even) .av{transform:rotate(2.5deg)}
   }
   ink();
 
-  // each pick's main color, read from its photo (whites and near-whites left out), for its grain square
-  const colorCache = new Map();
-  function colorOf(img) {
-    const key = img.currentSrc || img.src; if (!key) return null;
-    if (colorCache.has(key)) return colorCache.get(key);
-    if (!img.complete || !img.naturalWidth) { img.addEventListener("load", () => later(), { once: true }); return null; }
-    let out = null;
-    try {
-      const c = document.createElement("canvas"); c.width = c.height = 24; const g = c.getContext("2d", { willReadFrequently: true });
-      g.drawImage(img, 0, 0, 24, 24); const d = g.getImageData(0, 0, 24, 24).data;
-      let r = 0, gg = 0, b = 0, n = 0;
-      for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 200) continue; if ((d[i] + d[i + 1] + d[i + 2]) / 3 > 225) continue; r += d[i]; gg += d[i + 1]; b += d[i + 2]; n++; }
-      if (n > 20) out = `rgb(${Math.round(r / n)},${Math.round(gg / n)},${Math.round(b / n)})`;
-    } catch {}
-    colorCache.set(key, out); return out;
-  }
-
   // the handwritten note under My picks: what your picks lean toward, once there are enough of them to say (15 or more)
   let noteSeq = 0;
   async function note() {
@@ -210,12 +189,8 @@ ${E} .fp:nth-of-type(even) .av{transform:rotate(2.5deg)}
     } catch { el.hidden = true; }
   }
 
-  // which grain density each pick gets, from its score: nearly solid at 90+, sparse under 70
-  const level = (s) => (s >= 90 ? 1 : s >= 85 ? 2 : s >= 80 ? 3 : s >= 70 ? 4 : 5);
   function marks() {
     document.querySelectorAll(".pk").forEach((row) => {
-      const p = row.querySelector(".p"), s = p && parseFloat(p.textContent);
-      if (isFinite(s)) row.dataset.riso = String(level(s)); else delete row.dataset.riso;
       // the rank as its own italic number in the margin: "#3 · Name" becomes "03" beside "Name" (other looks hide the number and keep "#3 · ")
       if (!row.querySelector(".ed-n")) {
         const t = row.querySelector(".t"), first = t && t.firstChild, m = first && first.nodeType === 3 && /^#(\d+) · /.exec(first.textContent);
@@ -224,8 +199,6 @@ ${E} .fp:nth-of-type(even) .av{transform:rotate(2.5deg)}
           const n = document.createElement("span"); n.className = "ed-n"; n.textContent = m[1].padStart(2, "0"); row.prepend(n);
         }
       }
-      const img = row.querySelector("img"), col = img && colorOf(img);
-      if (col) row.style.setProperty("--edc", col);
     });
     document.querySelectorAll("#colorsSheet .cs-pal > div").forEach((d) => {
       const b = d.querySelector("b"), n = b ? parseInt(b.textContent, 10) : NaN;
