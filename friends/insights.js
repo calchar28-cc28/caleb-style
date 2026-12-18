@@ -1,8 +1,9 @@
 // The learning voice: what your own picks say, said quietly and only once there's real evidence.
-// Under 15 saved items it stays silent. From 15, a short note sits under the "Top picks" heading, next to the picks that show it:
-// on All, the color running through your top picks and their warm or cool lean ("Mostly deep blues, leaning cool");
-// on Bottoms, the cut that keeps winning ("Mostly straight-leg fits"). If nothing clearly stands out, there's no note.
-// Everything comes from your saved picks: the main color of each top pick (read from its thumbnail) and the reasons it scored well.
+// Under 15 saved items it stays silent. From 15, a short note sits under "N saved" in My picks, about all your pieces:
+// on All, the color running through them and their warm or cool lean, with your top three colors as dots ("Mostly deep blues,
+// leaning cool"); on Bottoms, the cut that keeps winning ("Mostly straight-leg fits"). Tapping it opens your top 3 colors and how
+// much of your palette shows up in your picks. If nothing clearly stands out, the note says less or nothing.
+// Colors come from each item's thumbnail (its real color: whites, greys and shadows don't count; shoes skip the sole).
 (function () {
   "use strict";
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -90,16 +91,17 @@
     if (items.length < LINE_AT) return { n: items.length, list: [] };
     const top = items.slice(0, Math.max(6, Math.min(12, Math.round(items.length * 0.25)))).filter((g) => g.s >= 70);
     const cache = await colorsFor(items), list = []; let famList = [];
-    const read = top.filter((g) => cache[g.id]), labs = read.filter((g) => cache[g.id].accent).map((g) => ({ g, l: cache[g.id].accent }));
+    // across all your pieces, not just the top ones
+    const read = items.filter((g) => cache[g.id]), labs = read.filter((g) => cache[g.id].accent).map((g) => ({ g, l: cache[g.id].accent }));
     if (labs.length >= 4 && labs.length >= read.length * 0.4) {
-      // one color family runs through the top picks
+      // one color family runs through your pieces
       const fam = {}; labs.forEach((x) => { const f = family(x.l); (fam[f] = fam[f] || []).push(x.l); });
       const fams = Object.entries(fam).sort((a, b) => b[1].length - a[1].length);
       famList = fams.map(([f2, ls2]) => { const avg = [0, 1, 2].map((k) => ls2.reduce((t, l) => t + l[k], 0) / ls2.length);
         const deep = DEEP[f2] && ls2.filter((l) => l[0] < 38).length / ls2.length >= 0.6; return { name: deep ? DEEP[f2] : PLURAL[f2], n: ls2.length, hex: labHex(avg) }; });
       const [f, ls] = fams[0];
       const share = ls.length / labs.length;
-      if (ls.length >= 3 && share >= 0.4) {
+      if (ls.length >= 3 && share >= 0.35) {
         const avg = [0, 1, 2].map((k) => ls.reduce((t, l) => t + l[k], 0) / ls.length);
         const deep = DEEP[f] && ls.filter((l) => l[0] < 38).length / ls.length >= 0.6;
         list.push({ kind: "color", w: share, hex: labHex(avg), text: deep ? DEEP[f] : PLURAL[f] });
@@ -107,7 +109,7 @@
       // a warm or cool lean across the colorful ones
       const chroma = labs.filter((x) => C(x.l) >= 10), warm = chroma.filter((x) => { const h = H(x.l); return h < 100 || h >= 330; }).length;
       const cool = chroma.filter((x) => { const h = H(x.l); return h >= 150 && h < 300; }).length;
-      if (warm + cool >= 4) { const w = Math.max(warm, cool) / (warm + cool); if (w >= 0.75) list.push({ kind: "lean", w: w * 0.9, text: warm > cool ? "warm" : "cool" }); }
+      if (warm + cool >= 4) { const w = Math.max(warm, cool) / (warm + cool); if (w >= 0.7) list.push({ kind: "lean", w: w * 0.9, text: warm > cool ? "warm" : "cool" }); }
     }
     // a cut that keeps winning for pants
     const cuts = {};
@@ -135,30 +137,28 @@
     return { n: items.length, list, families: famList, neutrals, topN: top.length, top3, palette, read: items.filter((g) => cache[g.id] && cache[g.id].accent).length };
   }
 
-  // ---------- the quiet note under "Top picks", which opens your colors ----------
+  // ---------- the quiet note under "N saved", which opens your colors ----------
   let seq = 0;
   async function paint(groups, ctx) {
-    const mine = ++seq;
-    const h = document.querySelector("#list h3.sec:not(.rest)");
-    const want = h && ctx && ctx.sortBy === "s" && (ctx.filter === "All" || ctx.filter === "Bottoms");
-    if (!want) return;
-    const o = await observe(groups); if (mine !== seq || !h.isConnected || h.nextElementSibling?.classList.contains("say")) return;
+    const mine = ++seq, meta = document.querySelector("#piecesView .metaWrap") || document.getElementById("pickMeta");
+    if (!meta || !ctx) return;
+    let btn = document.getElementById("picksSay");
+    if (!btn) { btn = document.createElement("button"); btn.type = "button"; btn.id = "picksSay"; btn.className = "say"; meta.after(btn); }
+    const o = await observe(groups); if (mine !== seq) return;
     const get = (k) => o.list.find((x) => x.kind === k);
-    let text = "", dot = "";
+    let text = "";
     if (ctx.filter === "Bottoms") { const c = get("cut"); if (c) text = "Mostly " + c.text; }
-    else {
+    else if (ctx.filter === "All") {
       const c = get("color"), l = get("lean");
-      if (c) { text = "Mostly " + c.text + (l ? ", leaning " + l.text : ""); dot = c.hex; }
+      if (c) text = "Mostly " + c.text + (l ? ", leaning " + l.text : "");
       else if (l) text = "Leaning " + l.text;
       else if (o.top3 && o.top3.length) text = "Your top colors";
     }
-    if (!text) return;
-    const btn = document.createElement("button"); btn.type = "button"; btn.className = "say";
+    btn.hidden = !text; if (!text) return;
     // your top three colors as little overlapping dots after the words, like the My colors button
     const dots = ctx.filter !== "All" ? "" : (o.top3 || []).map((q) => `<i style="background:${esc(q.hex)}"></i>`).join("");
     btn.innerHTML = `<span>${esc(text)}</span>${dots ? `<em class="dots" aria-hidden="true">${dots}</em>` : ""}<b aria-hidden="true">›</b>`;
     btn.onclick = () => open(o);
-    h.after(btn);
   }
 
   // your top 3 colors right now, and the palette colors you've barely picked yet
@@ -184,11 +184,12 @@
   }
 
   const css = document.createElement("style");
-  css.textContent = `#list h3.sec+.say{display:flex;align-items:center;gap:8px;margin:-4px 0 10px 2px;padding:0;min-height:0;background:none;box-shadow:none;font:inherit;font-size:15px;color:var(--muted);text-align:left;cursor:pointer}
-#list h3.sec+.say .dots{display:inline-flex;font-style:normal;margin-left:2px}
-#list h3.sec+.say .dots i{width:18px;height:18px;border-radius:50%;flex:none;box-shadow:0 0 0 2px var(--cream)}
-#list h3.sec+.say .dots i+i{margin-left:-5px}
-#list h3.sec+.say b{font-weight:400;font-size:19px;line-height:1;margin-left:2px}
+  css.textContent = `#picksSay[hidden]{display:none}
+#picksSay{display:flex;align-items:center;gap:8px;margin:-2px 0 12px 2px;padding:0;min-height:0;background:none;box-shadow:none;font:inherit;font-size:15px;color:var(--muted);text-align:left;cursor:pointer}
+#picksSay .dots{display:inline-flex;font-style:normal;margin-left:2px}
+#picksSay .dots i{width:18px;height:18px;border-radius:50%;flex:none;box-shadow:0 0 0 2px var(--cream)}
+#picksSay .dots i+i{margin-left:-5px}
+#picksSay b{font-weight:400;font-size:19px;line-height:1;margin-left:2px}
 #colorsSheet form{gap:10px}
 #colorsSheet h3{font-size:24px}
 #colorsSheet .cs-sub{margin:-6px 0 0;font-size:15px}
