@@ -154,7 +154,9 @@
     }
     if (!text) return;
     const btn = document.createElement("button"); btn.type = "button"; btn.className = "say";
-    btn.innerHTML = (dot ? `<i style="background:${esc(dot)}"></i>` : "") + `<span>${esc(text)}</span><b aria-hidden="true">›</b>`;
+    // your top three colors as little overlapping dots after the words, like the My colors button
+    const dots = ctx.filter !== "All" ? "" : (o.top3 || []).map((q) => `<i style="background:${esc(q.hex)}"></i>`).join("");
+    btn.innerHTML = `<span>${esc(text)}</span>${dots ? `<em class="dots" aria-hidden="true">${dots}</em>` : ""}<b aria-hidden="true">›</b>`;
     btn.onclick = () => open(o);
     h.after(btn);
   }
@@ -183,7 +185,9 @@
 
   const css = document.createElement("style");
   css.textContent = `#list h3.sec+.say{display:flex;align-items:center;gap:8px;margin:-4px 0 10px 2px;padding:0;min-height:0;background:none;box-shadow:none;font:inherit;font-size:15px;color:var(--muted);text-align:left;cursor:pointer}
-#list h3.sec+.say i{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}
+#list h3.sec+.say .dots{display:inline-flex;font-style:normal;margin-left:2px}
+#list h3.sec+.say .dots i{width:18px;height:18px;border-radius:50%;flex:none;box-shadow:0 0 0 2px var(--cream)}
+#list h3.sec+.say .dots i+i{margin-left:-5px}
 #list h3.sec+.say b{font-weight:400;font-size:19px;line-height:1;margin-left:2px}
 #colorsSheet form{gap:10px}
 #colorsSheet h3{font-size:24px}
