@@ -12,20 +12,22 @@ def smooth(rng, h, w, ch, cw):
 def swatch(name, W, H, seed):
     S = 2; w, h = W * S, H * S                      # draw at 2x, shrink at the end for clean edges
     rng = np.random.default_rng(seed)
+    j = lambda a, b: a + (b - a) * rng.random()
+    pad_k, wob, reach, ragged, dry_len, slant = j(.05, .1), j(.03, .07), j(.84, .91), j(.03, .08), j(.07, .17), j(-.04, .04)
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
-    pad = 0.07 * h
+    pad = pad_k * h
     # top and bottom edges wander a little; the paint is loaded at the left and drags out into bristles on the right
-    top = pad + 0.05 * h * smooth(rng, 1, w, 1, 7)[0] + 0.015 * h * smooth(rng, 1, w, 1, 60)[0]
-    bot = h - pad - 0.05 * h * smooth(rng, 1, w, 1, 7)[0] - 0.015 * h * smooth(rng, 1, w, 1, 60)[0]
+    top = pad + wob * h * smooth(rng, 1, w, 1, 7)[0] + slant * h * np.linspace(0, 1, w) + 0.015 * h * smooth(rng, 1, w, 1, 60)[0]
+    bot = h - pad - wob * h * smooth(rng, 1, w, 1, 7)[0] + slant * h * np.linspace(0, 1, w) - 0.015 * h * smooth(rng, 1, w, 1, 60)[0]
     mid, half = (top + bot) / 2, (bot - top) / 2
     t = np.clip((y - mid[None, :]) / half[None, :], -1, 1)
     left = 0.04 * w + 0.05 * w * (1 - np.sqrt(np.clip(1 - t ** 2, 0, 1))) + 0.01 * w * smooth(rng, h, 1, 9, 1)[:, :1]
     br = smooth(rng, h, 1, int(h / 14), 1)[:, :1] * 0.75 + smooth(rng, h, 1, int(h / 5), 1)[:, :1] * 0.25                     # one value per bristle row
-    right = w * (0.90 + 0.05 * br) - 0.06 * w * np.abs(t) ** 2.5
+    right = w * (reach + ragged * br) - 0.06 * w * np.abs(t) ** 2.5
     inside = (y > top[None, :]) & (y < bot[None, :]) & (x > left) & (x < right)
     # dry brush: toward the right end, thin streaks of bare canvas open up between bristles
     streak = smooth(rng, h, w, int(h / 7), 5)
-    dry = np.clip((x - (right - 0.12 * w)) / (0.12 * w), 0, 1) ** 1.5
+    dry = np.clip((x - (right - dry_len * w)) / (dry_len * w), 0, 1) ** 1.5
     shape = inside & ((dry <= 0) | (streak > dry * 0.9))
     # paint height: brush grooves running along the stroke, thicker paint piled at the edges and where the brush landed
     groove = smooth(rng, h, w, int(h / 10), 8) * 0.35 + smooth(rng, h, w, int(h / 26), 3) * 0.4 + smooth(rng, h, w, int(h / 14), 4) * 0.25   # straight brush lines, broad ridges
@@ -58,5 +60,7 @@ def swatch(name, W, H, seed):
     mask.save(f"paint/{name}-shape.png")
     Image.fromarray(shade.astype(np.uint8), "RGBA").resize((W, H), Image.LANCZOS).save(f"paint/{name}-shade.png")
 
-swatch("long", 520, 200, 7)    # a long stroke (about 2.6 wide to 1 tall)
-swatch("short", 360, 200, 21)  # a short chip (about 1.8 to 1)
+# five of each, so no two swatches side by side look the same
+for i, seed in enumerate([7, 31, 58, 104, 233], 1):
+    swatch(f"long{i}", 468, 180, seed)     # a long stroke (2.6 wide to 1 tall)
+    swatch(f"short{i}", 324, 180, seed + 1)  # a short chip (1.8 to 1)

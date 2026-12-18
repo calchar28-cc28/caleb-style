@@ -13,8 +13,11 @@
   // ---------- shapes and textures (no color of their own) ----------
   const RISO = [-2.49, -2.83, -3.16, -3.5, -3.84].map((k, i) => url(`<svg ${NS} width='60' height='60'><filter id='f' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' seed='${3 + i}'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  7 0 0 0 ${k}'/></filter><rect width='60' height='60' filter='url(#f)'/></svg>`));
   // real paint: a shape and a shading layer (brush ridges, highlights, shadows) made by tools/paint-swatches.py, tinted with the color underneath
-  const PAINT = (k) => `-webkit-mask:url(paint/${k}-shape.png) center/100% 100% no-repeat;mask:url(paint/${k}-shape.png) center/100% 100% no-repeat`;
-  const SHADE = (k) => `content:"";position:absolute;inset:0;z-index:-1;background:url(paint/${k}-shade.png) center/100% 100% no-repeat;pointer-events:none`;
+  // five of each shape (paint/long1-5, paint/short1-5), handed out in turn so swatches side by side never match
+  const PAINT = () => `-webkit-mask:var(--pm) center/100% 100% no-repeat;mask:var(--pm) center/100% 100% no-repeat`;
+  const SHADE = () => `content:"";position:absolute;inset:0;z-index:-1;background:var(--ps) center/100% 100% no-repeat;pointer-events:none`;
+  const VARIANTS = [1, 2, 3, 4, 5].map((k) => `${E} #colorsSheet .cs-top>div:nth-child(5n+${k}) span,${E} #story .st-four>div:nth-child(5n+${k}){--pm:url(paint/long${k}-shape.png);--ps:url(paint/long${k}-shade.png)}
+${E} #colorsSheet .cs-pal>div:nth-child(5n+${k}) span,${E} #story .st-six>div:nth-child(5n+${k}) span,${E} #story .st-dots>div:nth-child(5n+${k}) span{--pm:url(paint/short${k}-shape.png);--ps:url(paint/short${k}-shade.png)}`).join("\n");
   const DUST = url(`<svg ${NS} width='200' height='200'><filter id='a'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  2.4 0 0 0 -1.1'/></filter><filter id='b'><feTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' seed='11' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 2.4 0 0 -1.15'/></filter><rect width='100%' height='100%' filter='url(#a)' opacity='.35'/><rect width='100%' height='100%' filter='url(#b)' opacity='.22'/></svg>`);
 
   // ---------- drawn in the person's accent color ----------
@@ -33,10 +36,11 @@
 @property --edr{syntax:'<length>';inherits:false;initial-value:0px}
 #edNote{display:none}
 :root:not([data-look=editorial]) .pk .ed-n{display:none}
-${E}{--hand:Caveat,cursive;background:var(--cream)!important}   /* beats the start-up color the page paints on <html> */
+${E}{--hand:Caveat,cursive}
 
 /* the page: flat paper in your cream with a little grain, no gradient behind it */
-${E} #sky{display:none}
+${E} #sky{background:var(--cream)}
+${E} #strip{visibility:hidden}   /* hidden, not removed, so the gradient keeps its size for the other looks */
 ${E} #grain{display:none}
 ${E} main{gap:0;padding-left:24px;padding-right:24px}
 ${E} .card{background:none;border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:26px 0 30px;border-top:1px solid var(--line)}
@@ -82,9 +86,9 @@ ${E} #filters{gap:16px;margin:6px 0 4px}
 ${E} #filters .chip{background:none;box-shadow:none;min-height:34px;padding:0;${CAPS};color:var(--muted)}
 ${E} #filters .chip[aria-pressed=true]{color:var(--dusk);font-weight:700}
 ${E} #filters .chip .n{font-size:10px;margin-left:4px;letter-spacing:.05em}
-${E} .pk{grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;background:none;box-shadow:none;border-radius:0;padding:11px 0;border-top:1px solid var(--line);min-height:52px}
+${E} .pk{grid-template-columns:24px 52px minmax(0,1fr) auto;gap:10px;align-items:center;background:none;box-shadow:none;border-radius:0;padding:11px 0;border-top:1px solid var(--line);min-height:52px}
 ${E} .pk.top{background:none;box-shadow:none}
-${E} .pk img{display:none}
+${E} .pk img{width:52px;height:52px;object-fit:contain;background:#fff;border-radius:0;box-shadow:0 0 0 1px var(--line)}
 ${E} .pk .ed-n{font-family:var(--serif);font-style:italic;font-size:18px;color:var(--muted)}
 ${E} .pk .t,${E} .pk.top .t{font-family:var(--serif);font-size:21px;font-weight:400;line-height:1.15;color:var(--plum)}
 ${E} .pk .t a{color:inherit;text-decoration:none}
@@ -120,19 +124,20 @@ ${E} #rank,${E} .ph,${E} .tapbox,${E} .cr-tile{border-radius:0}
 ${E} .ph img,${E} .phs img,${E} .favs img{border-radius:0}
 
 /* Your colors: paint strokes, names written by hand, the barely-picked ones circled */
-${E} #colorsSheet .cs-top span{position:relative;overflow:hidden;aspect-ratio:2.6/1;border-radius:0;box-shadow:none;${PAINT("long")}}
-${E} #colorsSheet .cs-top span::after,${E} #story .st-four div::before{${SHADE("long")}}
-${E} #colorsSheet .cs-pal span::after,${E} #story .st-six span::after,${E} #story .st-dots span::after{${SHADE("short")}}
+${E} #colorsSheet .cs-top span{position:relative;overflow:hidden;aspect-ratio:2.6/1;border-radius:0;box-shadow:none;${PAINT()}}
+${E} #colorsSheet .cs-top span::after,${E} #story .st-four div::before{${SHADE()}}
+${E} #colorsSheet .cs-pal span::after,${E} #story .st-six span::after,${E} #story .st-dots span::after{${SHADE()}}
 ${E} #colorsSheet .cs-top strong{font-family:var(--hand);font-size:22px;font-weight:600;line-height:1}
 ${E} #colorsSheet .cs-top small{${CAPS};font-size:10.5px;letter-spacing:.16em}
 ${E} #colorsSheet .cs-pal{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px}
 ${E} #colorsSheet .cs-pal div{position:relative;display:grid;grid-template-columns:76px minmax(0,1fr);grid-template-rows:auto auto;column-gap:10px;row-gap:3px;justify-items:start;align-items:end;text-align:left}
-${E} #colorsSheet .cs-pal span{grid-row:1/3;align-self:center;position:relative;overflow:hidden;width:76px;height:42px;border-radius:0;box-shadow:none;${PAINT("short")}}
+${E} #colorsSheet .cs-pal span{grid-row:1/3;align-self:center;position:relative;overflow:hidden;width:76px;height:42px;border-radius:0;box-shadow:none;${PAINT()}}
 ${E} #colorsSheet .cs-pal small{font-family:var(--hand);font-size:21px;font-weight:600;line-height:1;color:var(--ink)}
 ${E} #colorsSheet .cs-pal b{align-self:start;${CAPS};font-size:10.5px;letter-spacing:.16em;color:var(--muted)}
 ${E} #colorsSheet .cs-pal b::after{content:" picks"}
 ${E} #colorsSheet .cs-pal div.ed-one b::after{content:" pick"}
 ${E} #colorsSheet .cs-pal div.ed-low::before{content:"";position:absolute;left:-10px;top:50%;width:96px;height:58px;margin-top:-29px;background:var(--ed-ring) center/100% 100% no-repeat;pointer-events:none}
+${VARIANTS}
 ${E} #colorsSheet .cs-nudge{font-family:var(--serif);font-style:italic;font-size:19px;line-height:1.3}
 
 /* the palette reveal: color bleeds out from your finger like ink into paper, then the rank, the name and the hex, magazine style */
@@ -147,9 +152,9 @@ ${E} #story .st-flood .st-rank em{display:none}
 ${E} #story .st-flood h2{font-size:74px;line-height:1}
 ${E} #story .st-flood .st-line{font-family:var(--serif);font-style:italic;font-size:21px}
 ${E} #story .st-four{grid-template-columns:1fr 1fr;gap:8px 10px}
-${E} #story .st-four div{position:relative;overflow:hidden;aspect-ratio:2.6/1;height:auto;border-radius:0;box-shadow:none;align-items:center;font-family:var(--hand);font-size:24px;font-weight:600;padding:0 14% 0 9%;${PAINT("long")}}
+${E} #story .st-four div{position:relative;overflow:hidden;aspect-ratio:2.6/1;height:auto;border-radius:0;box-shadow:none;align-items:center;font-family:var(--hand);font-size:24px;font-weight:600;padding:0 14% 0 9%;${PAINT()}}
 ${E} #story .st-four div>*,${E} #story .st-four div{text-shadow:0 1px 2px rgba(0,0,0,.25)}
-${E} #story .st-six span,${E} #story .st-dots span{position:relative;overflow:hidden;border-radius:0;box-shadow:none;${PAINT("short")};width:100%;height:auto;aspect-ratio:1.8/1}
+${E} #story .st-six span,${E} #story .st-dots span{position:relative;overflow:hidden;border-radius:0;box-shadow:none;${PAINT()};width:100%;height:auto;aspect-ratio:1.8/1}
 ${E} #story .st-six div,${E} #story .st-dots div{font-family:var(--hand);font-size:17px;font-weight:600}
 ${E} #story .st-dots div{font-size:21px}
 ${E} #story .st-btns button{border-radius:0!important;${CAPS};font-size:12px}
