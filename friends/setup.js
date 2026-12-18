@@ -49,7 +49,7 @@
   }
 
   // ---------- the scorer worker (shared with the main app) ----------
-  let W = null, nextId = 1; const waiting = new Map(), ready = new Promise((res) => { W = new Worker("worker.js?v=4"); W.onmessage = (e) => { if (e.data.kind === "ready") res(); if (waiting.has(e.data.id)) { waiting.get(e.data.id)(e.data); waiting.delete(e.data.id); } }; });
+  let W = null, nextId = 1; const waiting = new Map(), ready = new Promise((res) => { W = new Worker("worker.js?v=15"); W.onmessage = (e) => { if (e.data.kind === "ready") res(); if (waiting.has(e.data.id)) { waiting.get(e.data.id)(e.data); waiting.delete(e.data.id); } }; });
   const ask = (kind, d, extra) => ready.then(() => new Promise((res) => { const id = nextId++; waiting.set(id, res); W.postMessage({ kind, id, buf: d.data.buffer, w: d.width, h: d.height, ...extra }, [d.data.buffer]); }));
   const pixels = (img, max) => { const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
     const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(img, 0, 0, c.width, c.height); return { canvas: c, data: x.getImageData(0, 0, c.width, c.height), k }; };

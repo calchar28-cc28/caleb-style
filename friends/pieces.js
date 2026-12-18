@@ -42,14 +42,21 @@
     return { fg, plain: false };
   }
 
-  function face(cv, im) {
-    if (!G.HAAR) return null;
+  // faces: the backup finder's boxes (0-1 of the photo), used when Haar finds none
+  function face(cv, im, faces) {
+    const fb = () => {
+      if (!faces || !faces.length) return null;
+      // the backup box runs from the brows to the chin; shaped like a Haar box (which starts higher, on the forehead) so the chin and skin spots line up
+      const [x, y, w, h] = faces[0], W = im.cols, H = im.rows;
+      return [Math.round((x - .05 * w) * W), Math.round((y - .12 * h) * H), Math.round(1.1 * w * W), Math.round(h * H)];
+    };
+    if (!G.HAAR) return fb();
     const g = new cv.Mat(); cv.cvtColor(im, g, cv.COLOR_BGR2GRAY);
-    let faces = [];
-    try { faces = G.HAAR.detect(new Uint8Array(g.data), g.cols, g.rows, { scaleFactor: 1.1, minNeighbors: 5, minSize: [Math.max(20, Math.round(g.cols / 16)), Math.max(20, Math.round(g.cols / 16))] }); } catch (e) { faces = []; }
+    let found = [];
+    try { found = G.HAAR.detect(new Uint8Array(g.data), g.cols, g.rows, { scaleFactor: 1.1, minNeighbors: 5, minSize: [Math.max(20, Math.round(g.cols / 16)), Math.max(20, Math.round(g.cols / 16))] }); } catch (e) { found = []; }
     g.delete();
-    if (!faces.length) return null;
-    return faces.reduce((a, b) => (b[2] * b[3] > a[2] * a[3] ? b : a));
+    if (!found.length) return fb();
+    return found.reduce((a, b) => (b[2] * b[3] > a[2] * a[3] ? b : a));
   }
 
   // connected areas of a 0/1 mask: label image plus each area's size and bounds
@@ -108,7 +115,7 @@
   }
   function meanOf(rows, a, b) { let c = 0; const m = [0, 0, 0]; for (let i = a; i < b; i++) { c += rows[i].c; for (let k = 0; k < 3; k++) m[k] += rows[i].c * rows[i].m[k]; } return c ? m.map((v) => v / c) : m; }
 
-  function find(cv, rgba, w, h) {
+  function find(cv, rgba, w, h, opts) {
     const im = S().loadBGR(cv, rgba, w, h, SEG), W = im.cols, H = im.rows, N = W * H;
     try {
       const { fg, plain } = foreground(cv, im);
@@ -118,7 +125,7 @@
       const ycc = new cv.Mat(); cv.cvtColor(im, ycc, cv.COLOR_BGR2YCrCb); const yd = ycc.data;
       const px = (i) => [ld[i * 3], ld[i * 3 + 1], ld[i * 3 + 2]];
       // skin: matched to the face when there is one, otherwise the usual skin-tone range, kept to smaller areas (hands, neck, a cut-off face)
-      const F = face(cv, im), skin = new Uint8Array(N);
+      const F = face(cv, im, opts && opts.faces), skin = new Uint8Array(N);
       let ref = null;
       if (F) {
         const [fx, fy, fw, fh] = F, ss = [];
@@ -158,7 +165,7 @@
       // and deeper skin next to a brown leather jacket can read as one big area that gets set aside
       const standing = fh / Math.max(1, bx1 - bx0) >= 1.8;
       const person = !!F || (skinN > .015 * fgN && bodyLike) || (skinN > .005 * fgN && standing);
-      if (!person) { lab.delete(); ycc.delete(); return { person: false }; }
+      if (!person) { lab.delete(); ycc.delete(); return { person: false, bodyLike }; }
       // clothing = the person minus skin, minus the head (hats and hair aren't the piece you're scoring)
       // no face found (turned to the side, or cut off): a skin area up top is the face and neck, so everything above it is head (hats, hair)
       let chin = F ? Math.min(H, Math.round(F[1] + F[3] * 1.12)) : 0;
@@ -263,6 +270,15 @@
         if (k >= 0 && info[k].y1 - waist > F[3]) {
           const s = info[k], at = sm.findIndex((r) => r.y >= waist);
           if (at > s.a + 3 && at < s.b - 3) { info.splice(k, 1, { ...s, b: at, y1: sm[at].y }, { ...s, a: at, y0: sm[at].y, legs: 1 }); firstLegs = k + 1; }
+        }
+      }
+      // the band where the legs start can still hold a same-color top above them (only a collar or neckline read as its own band):
+      // a long stretch of it above the crotch is torso, so cut it at the top's hem too. Pants alone rise only a little above the crotch.
+      if (firstLegs >= 1 && !info[firstLegs].label) {
+        const s = info[firstLegs], c = crotchIn(s);
+        if (c >= 0 && sm[c].y - s.y0 > .25 * span) {
+          const hy = hemAbove(c), y = hy != null ? hy : sm[c].y - Math.round(.1 * span);
+          if (y - s.y0 > .1 * span && splitAt(firstLegs, y)) firstLegs++;
         }
       }
       info.forEach((s, i) => { if (s.label) return; s.label = firstLegs >= 0 && i >= firstLegs ? "Bottoms" : "Top"; });

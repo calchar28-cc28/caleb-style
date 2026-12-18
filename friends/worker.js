@@ -1,5 +1,5 @@
 // Friend Style scorer worker: the same OpenCV scorer as Caleb's app, but the profile comes from the friend's own setup (sent from the page).
-importScripts("../opencv-noeval.js", "../scorer.js?v=9", "lbf.js?v=1", "haar.js?v=1", "pieces.js?v=8");
+importScripts("../opencv-noeval.js", "../scorer.js?v=9", "lbf.js?v=1", "haar.js?v=1", "pieces.js?v=9");
 let PROFILE = null;
 const cvReady = new Promise((res) => { const t = () => (self.cv && self.cv.Mat ? res() : setTimeout(t, 40)); t(); });
 cvReady.then(() => postMessage({ kind: "ready" })).catch((e) => postMessage({ kind: "fail", error: String(e) }));
@@ -70,6 +70,54 @@ function regions(cv, rgba, w, h, P) {
   const eye = eyePx.length >= 6 ? mid3(eyePx) : (spot(...mp(37, 40), Math.max(2, Math.round(rr / 3))) || skin);
   return { skin, hair, eye, n: { skin: skinPx.length, hair: hairPx.length, eye: eyePx.length } };
 }
+// Backup face finder for when the Haar finder misses. Haar looks for light-and-dark patterns (eyes darker than cheeks), and it
+// misses darker faces far more often, even clear, well-lit ones. face-api's tiny face finder and its 68-point face model are
+// learned from photos of many people and find those faces. Loaded only the first time it's needed.
+let FA = null;
+async function faceApi(landmarks) {
+  if (!FA) {
+    // face-api expects a page; it only gets pixel arrays here, so these stand-ins are never drawn on
+    class Stub {}
+    const need = { window: self, document: { createElement: () => new Stub() }, HTMLImageElement: Stub, HTMLCanvasElement: Stub, HTMLVideoElement: Stub, CanvasRenderingContext2D: Stub };
+    for (const k in need) if (!(k in self)) self[k] = need[k];
+    if (!("ImageData" in self)) self.ImageData = Stub;
+    importScripts("face-api.js?v=1");
+    await faceapi.tf.setBackend("cpu"); await faceapi.tf.ready();
+    await faceapi.nets.tinyFaceDetector.loadFromUri("models");
+    FA = faceapi;
+  }
+  if (landmarks && !FA.nets.faceLandmark68Net.isLoaded) await FA.nets.faceLandmark68Net.loadFromUri("models");
+  return FA;
+}
+// the photo as an RGB tensor, at most `max` px on its long side; k is how much it was shrunk
+function rgbTensor(cv, rgba, w, h, max) {
+  const im = S().loadBGR(cv, rgba, w, h, Math.min(max, Math.max(w, h))), W = im.cols, H = im.rows, d = im.data, px = new Int32Array(W * H * 3);
+  for (let i = 0; i < W * H; i++) { px[i * 3] = d[i * 3 + 2]; px[i * 3 + 1] = d[i * 3 + 1]; px[i * 3 + 2] = d[i * 3]; }
+  im.delete();
+  return { t: FA.tf.tensor3d(px, [H, W, 3], "int32"), k: W / w };
+}
+// faces as [x, y, w, h] in 0-1 of the photo, biggest first
+async function backupFaces(cv, rgba, w, h) {
+  const fa = await faceApi(false), { t } = rgbTensor(cv, rgba, w, h, 640);
+  try {
+    let found = [];
+    for (const size of [416, 608]) {   // a small face in a full-body photo can need the bigger size
+      found = await fa.detectAllFaces(t, new fa.TinyFaceDetectorOptions({ inputSize: size, scoreThreshold: .5 }));
+      if (found.length) break;
+    }
+    const W = t.shape[1], H = t.shape[0];
+    return found.map((f) => [f.box.x / W, f.box.y / H, f.box.width / W, f.box.height / H]).sort((a, b) => b[2] * b[3] - a[2] * a[3]);
+  } finally { t.dispose(); }
+}
+// the 68 face points (same numbering as the LBF model) from the backup finder, in the photo's own pixels
+async function backupPoints(cv, rgba, w, h) {
+  const fa = await faceApi(true), { t, k } = rgbTensor(cv, rgba, w, h, 1024);
+  try {
+    let r = null;
+    for (const size of [416, 608]) { r = await fa.detectSingleFace(t, new fa.TinyFaceDetectorOptions({ inputSize: size, scoreThreshold: .5 })).withFaceLandmarks(); if (r) break; }
+    return r ? r.landmarks.positions.map((p) => [p.x / k, p.y / k]) : null;
+  } finally { t.dispose(); }
+}
 // The desktop face reading (the same method that built Caleb's original profile): OpenCV's Haar face finder, then the LBF
 // 68-point face model, then the original 7 color spots. The face points are averaged over 27 boxes around the found face,
 // so a pixel or two of difference in how a phone decodes the photo can't swing the reading.
@@ -78,9 +126,15 @@ async function desktop(cv, rgba, w, h) {
   const g = LBF.gray(rgba, w, h);
   let faces = HAAR.detect(g, w, h, { scaleFactor: 1.1, minNeighbors: 6, minSize: [Math.trunc(w / 5), Math.trunc(w / 5)] });
   if (!faces.length) faces = HAAR.detect(g, w, h, { scaleFactor: 1.1, minNeighbors: 6, minSize: [Math.trunc(w / 8), Math.trunc(w / 8)] });
-  if (!faces.length) return { error: "noface" };
-  const box = faces.reduce((a, b) => (b[2] * b[3] > a[2] * a[3] ? b : a));
-  const P = LBF.fitAveraged(g, w, h, box);
+  let box, P;
+  if (faces.length) { box = faces.reduce((a, b) => (b[2] * b[3] > a[2] * a[3] ? b : a)); P = LBF.fitAveraged(g, w, h, box); }
+  else {
+    // Haar missed (most often a darker face): the backup finder's face points, read with the same color spots
+    P = await backupPoints(cv, rgba, w, h).catch(() => null);
+    if (!P) return { error: "noface" };
+    const jaw = Math.hypot(P[16][0] - P[0][0], P[16][1] - P[0][1]), s = jaw * 1.1;   // about the width of a Haar face box, for sizing the spots
+    box = [(P[0][0] + P[16][0]) / 2 - s / 2, P[27][1] - .45 * s, s, s];
+  }
   // colors: the original spots, sized to the face the same way they were for Caleb's photo (a 784 px face box)
   const im = S().loadBGR(cv, rgba, w, h, Math.max(w, h));
   const lab = new cv.Mat(); cv.cvtColor(im, lab, cv.COLOR_BGR2Lab); im.delete();
@@ -124,7 +178,14 @@ onmessage = async (e) => {
     }
     if (m.kind === "pieces") {   // a model in a full outfit: find the top, bottoms and shoes
       await HAAR.load("haar.json?v=1");
-      postMessage({ kind: "result", id: m.id, pieces: Pieces.find(cv, new Uint8ClampedArray(m.buf), m.w, m.h) }); return;
+      const px = new Uint8ClampedArray(m.buf);
+      let r = Pieces.find(cv, px, m.w, m.h);
+      // no face, but a body-shaped figure: Haar may have missed a darker face, so ask the backup finder and look again
+      if (!r.face && (r.person || r.bodyLike)) {
+        const f = await backupFaces(cv, px, m.w, m.h).catch(() => []);
+        if (f.length) r = Pieces.find(cv, px, m.w, m.h, { faces: f });
+      }
+      postMessage({ kind: "result", id: m.id, pieces: r }); return;
     }
     if (m.kind === "piece") {    // score one of those pieces on its own
       const prof = m.profile || PROFILE; if (!prof) throw new Error("set up your profile first");
