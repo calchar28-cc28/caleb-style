@@ -171,7 +171,7 @@ body.setting-up main{display:none}
 #big{font-family:var(--serif);font-size:84px;line-height:.9;color:var(--plum)}
 #verdict{font-family:var(--serif);font-style:italic;font-size:30px;line-height:1.05;color:var(--plum)}
 #topline{color:var(--muted);font-size:16px;margin-top:6px}
-#sayline{font-family:var(--serif);font-style:italic;font-size:21px;line-height:1.25;color:var(--ink);margin-top:10px;text-wrap:balance}#sayline:empty{display:none}
+#why .sayline{font-family:var(--serif);font-style:italic;font-size:18px;line-height:1.3;color:var(--muted);margin:-6px 0 0;text-wrap:balance}
 #big{font-variant-numeric:tabular-nums}
 /* score reveal: number counts up, then the verdict and rank slide in */
 #big{white-space:nowrap}
@@ -255,7 +255,6 @@ details.more .sl{display:grid;gap:12px;padding-top:10px}
 <dialog class="sheet" id="result" aria-live="polite"><div id="halo" popover="manual" aria-hidden="true"></div><div id="pglow" popover="manual" aria-hidden="true"></div><div class="rs">
   <div class="row" tabindex="-1" autofocus><div id="big"></div><div id="verdict" class="rv" style="--i:0"></div></div>
   <div id="scoreBar" aria-hidden="true"><b id="sBar"></b></div>
-  <div id="sayline" class="rv" style="--i:1"></div>
   <form id="save" novalidate><div class="grow">
   <div id="topline" class="rv" style="--i:1"></div>
   <div id="rank" class="rv" style="--i:1" hidden></div>
@@ -764,12 +763,11 @@ function reveal(r, why, tok) {
   const res = $("result"), big = $("big"), fb = $("fBar"), vb = $("vBar"), sb = $("sBar"), top = r.s >= 85;
   const fw = Math.max(0, Math.min(100, r.f)) + "%", vw = Math.max(0, Math.min(100, r.v)) + "%", final = r.s.toFixed(1) + "%";
   $("verdict").textContent = verdict(r.s); $("verdict").classList.toggle("gold", top);
-  $("sayline").textContent = r.say || "";
   $("topline").textContent = r.top ? `Top ${r.top}%` + (window.friendEarly && window.friendEarly() ? " · early read, sharpens as you score more" : "") : "";
   const rk = r.forName ? "" : rankLine(r.s, r.outfit ? "outfit" : "item"); $("rank").innerHTML = rk; $("rank").hidden = !rk;
   $("fVal").textContent = Math.round(r.f); $("vVal").textContent = Math.round(r.v); $("fLab").textContent = r.b ? "Fit for you" : "Face fit";
   if (r.outfit) outfitBars(r.outfit, calm.matches);
-  $("why").innerHTML = `<h3>Why</h3>` + whyHTML(why);
+  $("why").innerHTML = `<h3>Why</h3>` + (r.say ? `<p class="sayline">${esc(r.say)}</p>` : "") + whyHTML(why);   // the short line sits right under Why, as its lead-in
   $("scoreBar").classList.remove("pending");
   if (top && !calm.matches) { haloPrep(); pglowPrep(); }
   if (calm.matches) { big.textContent = final; fb.style.width = fw; vb.style.width = vw; sb.style.width = final; if (top) sb.classList.add("goldbar"); return; }
