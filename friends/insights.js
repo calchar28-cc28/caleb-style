@@ -164,18 +164,18 @@
     let d = document.getElementById("colorsSheet");
     if (!d) { d = document.createElement("dialog"); d.className = "sheet"; d.id = "colorsSheet"; d.innerHTML = `<form method="dialog"></form>`; document.body.appendChild(d);
       d.addEventListener("click", (e) => { if (e.target === d) d.close(); }); }
-    const f = d.querySelector("form"), pal = o.palette || [], rare = pal.filter((q) => q.n <= 1);
+    const f = d.querySelector("form"), pal = (o.palette || []).slice().sort((a, b) => b.n - a.n), low = pal.slice(-3).reverse();   // most picked first; the three least picked get the nudge
     const lean = o.list.find((x) => x.kind === "lean"), cut = o.list.find((x) => x.kind === "cut");
     const nm = (q) => q.name.charAt(0).toLowerCase() + q.name.slice(1);
     const list = (a) => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
     f.innerHTML = `<div tabindex="-1" autofocus style="outline:none"></div>
       <h3>Your top <em>colors</em></h3>
       <p class="note cs-sub">From the ${o.read} of your ${o.n} pieces with a clear color.${lean ? " Leaning " + esc(lean.text) + "." : ""}</p>
-      <div class="cs-top">${(o.top3 || []).map((q, i) => `<div><span style="background:${esc(q.hex)}"></span><b>${i + 1}</b><div><strong>${esc(q.name.charAt(0).toUpperCase() + q.name.slice(1))}</strong><small>${q.n} piece${q.n === 1 ? "" : "s"}</small></div></div>`).join("")}</div>
+      <div class="cs-top">${(o.top3 || []).map((q, i) => `<div><span style="background:${esc(q.hex)}"></span><strong>${i + 1} · ${esc(q.name.charAt(0).toUpperCase() + q.name.slice(1))}</strong><small>${q.n} piece${q.n === 1 ? "" : "s"}</small></div>`).join("")}</div>
       ${cut ? `<p class="note">Pants: mostly ${esc(cut.text)}.</p>` : ""}
-      ${pal.length ? `<h3 style="margin-top:8px">Your <em>palette</em> in your picks</h3>
-      <div class="cs-pal">${pal.map((q) => `<div class="${q.n <= 1 ? "rare" : ""}"><span style="background:${esc(q.hex)}"></span><small>${esc(q.name)}</small><b>${q.n}</b></div>`).join("")}</div>
-      ${rare.length ? `<p class="cs-nudge">Barely in your picks yet: ${esc(list(rare.slice(0, 3).map(nm)))}. Worth a look next time you're shopping.</p>` : `<p class="note">Every color in your palette shows up in your picks.</p>`}` : ""}
+      ${pal.length ? `<h3 style="margin-top:6px">Your <em>palette</em> in your picks</h3>
+      <div class="cs-pal">${pal.map((q) => `<div><span style="background:${esc(q.hex)}"></span><small>${esc(q.name)}</small><b>${q.n}</b></div>`).join("")}</div>
+      ${low.length ? `<p class="cs-nudge">${low.every((q) => q.n <= 1) ? "Barely in your picks yet" : "Least in your picks so far"}: ${esc(list(low.map(nm)))}. Worth a look next time you're shopping.</p>` : ""}` : ""}
       <div class="btns" style="grid-template-columns:1fr;padding-bottom:calc(env(safe-area-inset-bottom) + 16px)"><button type="button" class="solid" id="csClose">Close</button></div>`;
     f.querySelector("#csClose").onclick = () => d.close();
     if (!d.open) d.showModal();
@@ -185,18 +185,18 @@
   css.textContent = `#list h3.sec+.say{display:flex;align-items:center;gap:8px;margin:-4px 0 10px 2px;padding:0;min-height:0;background:none;box-shadow:none;font:inherit;font-size:15px;color:var(--muted);text-align:left;cursor:pointer}
 #list h3.sec+.say i{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}
 #list h3.sec+.say b{font-weight:400;font-size:19px;line-height:1;margin-left:2px}
-#colorsSheet .cs-sub{margin:-4px 0 2px}
-#colorsSheet .cs-top{display:grid;gap:10px}
-#colorsSheet .cs-top>div{display:grid;grid-template-columns:72px auto 1fr;align-items:center;gap:14px;background:rgba(255,255,255,.55);border-radius:20px;padding:10px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.9)}
-#colorsSheet .cs-top span{width:72px;height:72px;border-radius:16px;box-shadow:0 8px 20px rgba(0,0,0,.14),inset 0 0 0 1px rgba(0,0,0,.08)}
-#colorsSheet .cs-top b{font-family:var(--serif);font-weight:400;font-size:34px;color:var(--plum)}
-#colorsSheet .cs-top strong{display:block;font-weight:500;font-size:19px}#colorsSheet .cs-top small{color:var(--muted);font-size:15px}
-#colorsSheet .cs-pal{display:grid;grid-template-columns:repeat(5,1fr);gap:12px 6px}
-#colorsSheet .cs-pal div{display:grid;justify-items:center;gap:4px;text-align:center;font-size:12.5px;line-height:1.15;color:var(--muted)}
-#colorsSheet .cs-pal span{width:44px;height:44px;border-radius:50%;box-shadow:0 6px 14px rgba(0,0,0,.14),inset 0 0 0 1px rgba(0,0,0,.08)}
+#colorsSheet form{gap:10px}
+#colorsSheet h3{font-size:24px}
+#colorsSheet .cs-sub{margin:-6px 0 0;font-size:15px}
+#colorsSheet .cs-top{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#colorsSheet .cs-top>div{display:grid;gap:3px;align-content:start}
+#colorsSheet .cs-top span{width:100%;aspect-ratio:1/.8;border-radius:16px;margin-bottom:4px;box-shadow:0 8px 20px rgba(0,0,0,.14),inset 0 0 0 1px rgba(0,0,0,.08)}
+#colorsSheet .cs-top strong{font-weight:500;font-size:16px;line-height:1.2}#colorsSheet .cs-top small{color:var(--muted);font-size:14px}
+#colorsSheet .cs-pal{display:grid;grid-template-columns:repeat(5,1fr);gap:10px 4px}
+#colorsSheet .cs-pal div{display:grid;justify-items:center;gap:3px;text-align:center;font-size:12px;line-height:1.15;color:var(--muted)}
+#colorsSheet .cs-pal span{width:38px;height:38px;border-radius:50%;box-shadow:0 5px 12px rgba(0,0,0,.14),inset 0 0 0 1px rgba(0,0,0,.08)}
 #colorsSheet .cs-pal b{font-weight:500;color:var(--ink);font-size:14px}
-#colorsSheet .cs-pal .rare span{box-shadow:0 0 0 3px var(--cream),0 0 0 5px var(--plum)}
-#colorsSheet .cs-nudge{margin:2px 0 0;font-size:16px;color:var(--ink)}`;
+#colorsSheet .cs-nudge{margin:0;font-size:16px;line-height:1.35;color:var(--ink)}`;
   document.head.appendChild(css);
 
   window.FriendInsights = { observe, paint, family };
